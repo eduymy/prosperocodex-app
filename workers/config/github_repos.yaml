@@ -1,0 +1,63 @@
+# SPEC002 — GitHub repositories followed by Prospero Codex (source of truth).
+#
+# tracked:  repos ingested every 6 h (metrics, README, releases). Categories:
+#           hen, exploit, payload, game-manager, emulator, themes, network, tools
+# ignored:  repos rejected during review; discovery never proposes them again.
+# discovery: how github-discover finds candidates for the review queue.
+#
+# To approve a candidate: move it to `tracked` with a category.
+# To reject it: add it to `ignored` with a reason.
+# Before approving a *sensitive* candidate, check that it does not link games or PKGs.
+
+tracked:
+  - { repo: phantomptr/ps5upload, category: game-manager }
+  - { repo: aydencharles/onionHEN, category: hen }
+  - { repo: mihawk-99/PS5_RetroArch, category: emulator }
+  - { repo: itsRealZhi/ZhiThemes, category: themes }
+  - { repo: Blaze414/ps5-theme, category: themes }
+  - { repo: Swordpdf/PS5SX2, category: emulator }
+  - { repo: Press5elect/Crux2, category: emulator }
+  - { repo: ntfargo/Relapse-Exploit, category: exploit }
+  - { repo: EchoStretch/kstuff-ng, category: payload }
+  - { repo: drakmor/ShadowMountPlus, category: game-manager }
+
+ignored: []
+
+discovery:
+  max_age_days: 180
+  max_results_per_query: 100
+  min_stars: 10          # below this, repos are too young or too niche to review
+  summary_limit: 50      # candidates listed in the Actions summary (sensitive first, then stars)
+  # One search per topic (the API does not support OR between qualifiers).
+  # "a+b" searches repos having both topics (topic:a topic:b).
+  topic_groups:
+    - name: general
+      sensitive: false
+      topics: [ps5, playstation5, ps5-jailbreak, ps5-homebrew, ps5homebrew, prospero,
+               ps5-payload, ps5-payload-sdk, elfldr, homebrew+ps5, webkit+ps5]
+    - name: hen-kernel-exploits
+      sensitive: false
+      topics: [hen, henenabler, etahen, onionhen, aniketoshen, hyperhen, nexthen, kstuff,
+               kstuff-lite, kstuff-ng, bd-jb, umtx2, ps5-payload-manager, ps5-webkit-autoloader]
+    - name: juegos-dumpers-formatos
+      sensitive: true
+      topics: [itemzflow, ps5upload, shadowmountplus, kraken-mount, ps5-dump-forge,
+               ps5-app-dumper, ps5-self-pager, fpkg, ffpkg, ffpfsc, mkpfs, ampr-emu,
+               ampr-emu-ng, prosperostore, pkg-zone, ps5-ezremote-dpi]
+    - name: temas
+      sensitive: false
+      topics: [ps5-theme, zhithemes, psgfx, shellui]
+    - name: emulacion-red
+      sensitive: false
+      topics: [ps5sx2, crux2, pcsx2+ps5, nanodns, ftpsrv, ps5debug-ng, garlic-savemgr,
+               elf-arsenal, tom-ps5-usbnet]
+    - name: trucos
+      sensitive: true
+      topics: [ps5_cheats, ps-game-patch, ps-patch-system]
+  # Free-text searches for repos without topics (fork:false, recent activity added automatically).
+  text_queries:
+    - ps5 homebrew in:name,description
+    - ps5 jailbreak in:name,description
+    - ps5 payload in:name,description
+    - ps5 etahen in:name,description
+    - ps5 kstuff in:name,description

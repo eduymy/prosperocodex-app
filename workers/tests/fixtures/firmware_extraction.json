@@ -1,0 +1,243 @@
+{
+  "$comment": "SPEC002 / CA7 — Heuristic firmware extraction cases. min/max null = open bound; result null = no reliable signal.",
+  "cases": [
+    {
+      "name": "explicit range",
+      "text": "Works on firmware 4.03-5.50",
+      "result": {
+        "min": "4.03",
+        "max": "5.50"
+      }
+    },
+    {
+      "name": "range with tilde",
+      "text": "Supported firmware: 4.03 ~ 5.50",
+      "result": {
+        "min": "4.03",
+        "max": "5.50"
+      }
+    },
+    {
+      "name": "range with to",
+      "text": "Tested on PS5 from 4.03 to 10.01 on retail units",
+      "result": {
+        "min": "4.03",
+        "max": "10.01"
+      }
+    },
+    {
+      "name": "range with en dash",
+      "text": "FW 1.00–7.61 supported",
+      "result": {
+        "min": "1.00",
+        "max": "7.61"
+      }
+    },
+    {
+      "name": "up to",
+      "text": "Supports PS5 up to 10.01",
+      "result": {
+        "min": null,
+        "max": "10.01"
+      }
+    },
+    {
+      "name": "up to firmware",
+      "text": "Compatible up to firmware 12.70",
+      "result": {
+        "min": null,
+        "max": "12.70"
+      }
+    },
+    {
+      "name": "less or equal",
+      "text": "Requires FW <= 10.01",
+      "result": {
+        "min": null,
+        "max": "10.01"
+      }
+    },
+    {
+      "name": "and below",
+      "text": "Works on consoles on 10.01 and below",
+      "result": {
+        "min": null,
+        "max": "10.01"
+      }
+    },
+    {
+      "name": "or lower",
+      "text": "Only firmware 7.61 or lower is supported",
+      "result": {
+        "min": null,
+        "max": "7.61"
+      }
+    },
+    {
+      "name": "plus",
+      "text": "Games now require firmware 13.00+",
+      "result": {
+        "min": "13.00",
+        "max": null
+      }
+    },
+    {
+      "name": "and above",
+      "text": "For consoles on 14.00 and above",
+      "result": {
+        "min": "14.00",
+        "max": null
+      }
+    },
+    {
+      "name": "greater or equal",
+      "text": "needs FW >= 13.00",
+      "result": {
+        "min": "13.00",
+        "max": null
+      }
+    },
+    {
+      "name": "single fw",
+      "text": "Tested on FW 13.60",
+      "result": {
+        "min": "13.60",
+        "max": "13.60"
+      }
+    },
+    {
+      "name": "single firmware colon",
+      "text": "Firmware: 4.03",
+      "result": {
+        "min": "4.03",
+        "max": "4.03"
+      }
+    },
+    {
+      "name": "several singles",
+      "text": "Supported firmwares 4.03, FW 4.50 and FW 5.50",
+      "result": {
+        "min": "4.03",
+        "max": "5.50"
+      }
+    },
+    {
+      "name": "two ranges",
+      "text": "PS5 firmware 1.00-5.50 and 6.00-7.61",
+      "result": {
+        "min": "1.00",
+        "max": "7.61"
+      }
+    },
+    {
+      "name": "contradictory open bounds",
+      "text": "Works on firmware up to 10.01. Requires 13.00+",
+      "result": null
+    },
+    {
+      "name": "reversed range",
+      "text": "Supports FW 10.01-4.03",
+      "result": null
+    },
+    {
+      "name": "implausible version dropped",
+      "text": "Supports FW 99.99",
+      "result": null
+    },
+    {
+      "name": "tool version ignored",
+      "text": "Release v2.15 with bug fixes",
+      "result": null
+    },
+    {
+      "name": "semver ignored",
+      "text": "Updated to 1.2.3 and 10.01.5",
+      "result": null
+    },
+    {
+      "name": "no signal",
+      "text": "Theme pack with new icons and sounds",
+      "result": null
+    },
+    {
+      "name": "empty",
+      "text": "",
+      "result": null
+    },
+    {
+      "name": "price not firmware",
+      "text": "Costs 5.99 dollars",
+      "result": null
+    },
+    {
+      "name": "range plus single inside",
+      "text": "Supports FW 3.00-4.51. Also tested on FW 4.03.",
+      "result": {
+        "min": "3.00",
+        "max": "4.51"
+      }
+    },
+    {
+      "name": "range wins over open bound (onionHEN)",
+      "text": "**Firmware:** Supports PS5 **4.03 – 13.60**. Works on older firmware such as 4.03 / 4.51 / 5.50 and newer firmware such as 13.60.",
+      "result": {
+        "min": "4.03",
+        "max": "13.60"
+      }
+    },
+    {
+      "name": "tool version after until (PS5SX2)",
+      "text": "A new graphics driver: RADV - Until 2.50, PS5SX2 drew with ps5vk",
+      "result": null
+    },
+    {
+      "name": "tool version since",
+      "text": "Everything from the test builds since 2.10 in one version",
+      "result": null
+    },
+    {
+      "name": "up to with ps5 cue",
+      "text": "Tested on every PS5 up to 13.60",
+      "result": {
+        "min": null,
+        "max": "13.60"
+      }
+    },
+    {
+      "name": "maximum without cue ignored",
+      "text": "Maximum 4.00 GB per file",
+      "result": null
+    },
+    {
+      "name": "tool version range (PS5SX2)",
+      "text": "If you use `ps5sx2-bot.elf` or `ps5sx2-aio.elf` (2.01 to 2.03): this release replaces them",
+      "result": null
+    },
+    {
+      "name": "tool version or older",
+      "text": "Updating from 2.10 or older: run the installer again",
+      "result": null
+    },
+    {
+      "name": "badge (kstuff-ng)",
+      "text": "<img src=\"https://img.shields.io/badge/PS5-1.00_to_13.60-67e8f9\" alt=\"PS5 firmware 1.00 to 13.60\">",
+      "result": {
+        "min": "1.00",
+        "max": "13.60"
+      }
+    },
+    {
+      "name": "through (ps5upload)",
+      "text": "- **PS5 firmware:** 1.00 through 14.10 supported",
+      "result": {
+        "min": "1.00",
+        "max": "14.10"
+      }
+    },
+    {
+      "name": "range without cue ignored",
+      "text": "Supports 4.03-5.50",
+      "result": null
+    }
+  ]
+}

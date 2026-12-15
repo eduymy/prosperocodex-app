@@ -16,7 +16,7 @@ def check_pgvector(conn: psycopg.Connection) -> None:
 CHECKS = [check_pgvector]
 
 
-def run(conn: psycopg.Connection, stats: dict) -> None:
+def run(conn: psycopg.Connection, stats: dict, settings: object = None) -> None:
     for check in CHECKS:
         check(conn)
         stats["items_seen"] += 1

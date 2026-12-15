@@ -1,5 +1,5 @@
 # SPEC002 — Ingesta de GitHub
-Estado: approved   ·   Depende de: SPEC001
+Estado: in-progress   ·   Depende de: SPEC001
 
 ## Contexto
 La mayoría de herramientas de la scene de PS5 (HEN, payloads, gestores de juegos, emuladores, temas) se publican en GitHub, y sus métricas (estrellas, commits, releases) indican qué está vivo. SPEC003 (ranking) necesita esas métricas como serie temporal y SPEC006 (RAG) necesita el contenido (READMEs y notas de versión) con metadatos de vigencia. Esta spec trae ambas cosas a la BD de forma automática, y además descubre repos nuevos sin que entren solos: un humano los revisa antes, porque parte del ecosistema roza contenido pirata (regla legal de `AGENTS.md`).
@@ -40,7 +40,9 @@ ignored:
     reason: "enlaza PKGs"
 discovery:
   max_age_days: 180
-  text_query_max_results: 100
+  max_results_per_query: 100
+  min_stars: 10
+  summary_limit: 50
   topic_groups:
     - name: hen-kernel-exploits
       sensitive: false
@@ -136,11 +138,11 @@ Se actualiza `github_repos` y se inserta un snapshot por repo.
   - *emulacion-red*: ps5sx2, crux2, nanodns, ftpsrv, ps5debug-ng, garlic-savemgr, elf-arsenal, tom-ps5-usbnet
   - *trucos* (**sensible**): ps5_cheats, ps-game-patch, ps-patch-system
 - Los topics genéricos solo se buscan **combinados** con `topic:ps5`: `homebrew`, `webkit` y `pcsx2`. `topic:homebrew` a solas es el gestor de paquetes de macOS.
-- **Por texto**, para encontrar repos sin topics: `ps5 in:name,description` + cada término (`homebrew`, `jailbreak`, `payload`, `etahen`, `kstuff`), con `fork:false`, ordenado por `updated` y con un máximo de `text_query_max_results` (100) resultados por consulta.
-- **Filtros comunes**: `pushed` en los últimos `max_age_days` (180), ni fork ni archivado, y que no esté ya en `tracked` ni en `ignored`.
+- **Por texto**, para encontrar repos sin topics: `ps5 in:name,description` + cada término (`homebrew`, `jailbreak`, `payload`, `etahen`, `kstuff`), con `fork:false`, ordenado por `updated`.
+- **Filtros comunes**: `pushed` en los últimos `max_age_days` (180), al menos `min_stars` (10) estrellas, ni fork ni archivado, y que no esté ya en `tracked` ni en `ignored`. Cada consulta devuelve como máximo `max_results_per_query` (100) resultados.
 - Un candidato encontrado por un grupo `sensitive` queda marcado con `sensitive = true`.
 - **Estado de los candidatos**: los que aparecen en `tracked` pasan a `approved` y los que aparecen en `ignored`, a `ignored`.
-- **Resumen**: el job escribe en `$GITHUB_STEP_SUMMARY` una tabla con los candidatos `pending` nuevos (los sensibles primero y destacados), cada uno con estrellas, actividad y enlace, junto con las instrucciones para aprobarlo o ignorarlo editando el YAML.
+- **Resumen**: el job escribe en `$GITHUB_STEP_SUMMARY` una tabla con los candidatos `pending` nuevos, como máximo `summary_limit` (50) y con un recuento del resto (los sensibles primero y destacados; después, por estrellas), cada uno con estrellas, actividad y enlace, junto con las instrucciones para aprobarlo o ignorarlo editando el YAML.
 - **Nunca** se ingieren documentos de un candidato.
 
 **RF12 — Workflow `ingest-github.yml`.**
@@ -151,7 +153,7 @@ Se actualiza `github_repos` y se inserta un snapshot por repo.
 - Cada job registra su run en `ingestion_runs` con `items_seen` / `items_upserted`.
 
 ## Requisitos no funcionales
-- **Cuota**: una ejecución de `github-sync` con 10 repos usa < 100 llamadas REST/GraphQL. Con cientos de repos, sigue muy por debajo de 1.000/h. Las búsquedas se espacian ≥ 2,1 s (límite: 30/min). Si se agota la cuota, el job termina limpio y lo pendiente se completa en la siguiente ejecución.
+- **Cuota**: una ejecución de `github-sync` con 10 repos usa < 100 llamadas REST/GraphQL (medido: 31). Con cientos de repos, sigue muy por debajo de 1.000/h. Las búsquedas se espacian ≥ 2,1 s (límite: 30/min). Si se agota la cuota, el job termina limpio y lo pendiente se completa en la siguiente ejecución.
 - **Resiliencia**:
   - Ante 403/429 o errores 5xx, reintentos con backoff exponencial respetando `Retry-After` / `X-RateLimit-Reset`.
   - El fallo de un repo no detiene el resto: se registra en `sync_error` y el run acaba en `success` si al menos se procesó la mayoría, o en `error` si fallaron todos.
@@ -183,4 +185,6 @@ Se actualiza `github_repos` y se inserta un snapshot por repo.
 - **D1 — Categorías**: las 8 de RF1 (`hen`, `exploit`, `payload`, `game-manager`, `emulator`, `themes`, `network`, `tools`), con la semilla asignada como en RF2. En la BD la categoría es `text` con un CHECK sobre esas 8: añadir una nueva es una migración de una línea más actualizar la validación del YAML.
 - **D2 — Releases iniciales**: las 10 últimas por repo. Después solo se traen las nuevas o editadas.
 - **D3 — Frecuencia de `github-discover`**: una vez al día, en el run de las 00:00 UTC, y cuando se lanza a mano con `discover: true`.
+- **D5 — Filtro de estrellas y límite del resumen** (decidido al implementar): sin filtro, la primera ejecución real propuso 663 candidatos (487 con < 10 estrellas) y un resumen de 94 KB. Con `min_stars: 10` y `summary_limit: 50` quedan 314 candidatos y un resumen de unos 8 KB. Ambos son configurables en el YAML.
+- **D6 — Pista de firmware obligatoria** (decidido al implementar): las notas de versión están llenas de versiones de la propia herramienta con dos decimales ("PS5SX2 2.10", "until 2.50", "(2.01 to 2.03)"). Toda señal de RF9 exige una pista (fw, firmware, PS5, console) en la coincidencia o en los 40 caracteres anteriores, y un rango explícito prevalece sobre las demás señales. Validado con los 84 documentos reales de la semilla.
 - **D4 — Grupos sensibles**: *juegos-dumpers-formatos* y *trucos*. Sus candidatos salen destacados y, antes de aprobarlos, hay que comprobar que el repo no enlaza juegos ni PKGs.

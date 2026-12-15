@@ -37,6 +37,8 @@ cd workers
 uv sync
 uv run python -m pytest            # incluye los tests de BD si DATABASE_URL está definida
 uv run python -m workers healthcheck
+GITHUB_TOKEN=$(gh auth token) uv run python -m workers github-sync       # SPEC002
+GITHUB_TOKEN=$(gh auth token) uv run python -m workers github-discover   # ~2 min
 
 # 4. Web
 cd ../apps/web
@@ -48,6 +50,14 @@ pnpm dev                           # http://localhost:3000 y /api/health
 Otros comandos: `pnpm db:reset` (recrea la BD aplicando todas las migraciones) y `pnpm db:stop`.
 
 > En Windows, si `uv run pytest` falla con "Acceso denegado", usa `uv run python -m pytest`.
+
+## Repos de GitHub seguidos (SPEC002)
+
+La lista vive en [`workers/config/github_repos.yaml`](workers/config/github_repos.yaml). El workflow `ingest-github` sincroniza cada 6 h y busca repos nuevos una vez al día. Los candidatos aparecen en el **resumen del run** (Actions → ingest-github → Summary) y en la tabla privada `github_candidates`:
+
+- **Aprobar**: añadirlo a `tracked` con su `category`.
+- **Rechazar**: añadirlo a `ignored` con un `reason`.
+- Los marcados como **sensibles** (dumpers, formatos de paquetes, trucos) requieren comprobar antes que no enlazan juegos ni PKGs.
 
 ## Despliegue (SPEC001 / T15)
 

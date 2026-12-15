@@ -1,0 +1,42 @@
+# SPEC002 / RF12 — GitHub ingestion every 6 h; discovery once a day (00:00 UTC) or on demand.
+name: ingest-github
+
+on:
+  schedule:
+    - cron: "0 0 * * *"        # sync + discover
+    - cron: "0 6,12,18 * * *"  # sync only
+  workflow_dispatch:
+    inputs:
+      discover:
+        description: "Run github-discover too"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ingest-github
+  cancel-in-progress: false
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: workers
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked --no-dev
+      - name: github-sync
+        run: uv run python -m workers github-sync
+      - name: github-discover
+        if: ${{ !cancelled() && ((github.event_name == 'schedule' && github.event.schedule == '0 0 * * *') || inputs.discover) }}
+        run: uv run python -m workers github-discover

@@ -13,6 +13,7 @@ class ConfigError(RuntimeError):
 @dataclass(frozen=True)
 class Settings:
     database_url: str
+    github_token: str | None = None
 
 
 def load_settings() -> Settings:
@@ -20,4 +21,7 @@ def load_settings() -> Settings:
     database_url = os.environ.get("DATABASE_URL", "").strip()
     if not database_url:
         raise ConfigError("DATABASE_URL is not set")
-    return Settings(database_url=database_url)
+    return Settings(
+        database_url=database_url,
+        github_token=os.environ.get("GITHUB_TOKEN", "").strip() or None,
+    )

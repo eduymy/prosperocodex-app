@@ -5,28 +5,40 @@ import logging
 
 from workers import db
 from workers.config import ConfigError, load_settings
-from workers.jobs import healthcheck
+from workers.github.config import ConfigError as GitHubConfigError
+from workers.github.config import load_config
+from workers.jobs import github, healthcheck
 from workers.redact import redact
 
-JOBS = {"healthcheck": healthcheck.run}
+JOBS = {
+    "healthcheck": healthcheck.run,
+    "github-sync": github.sync,
+    "github-discover": github.discover,
+}
+NEEDS_GITHUB = {"github-sync", "github-discover"}
 
 log = logging.getLogger("workers")
 
 
 def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    logging.getLogger("httpx").setLevel(logging.WARNING)  # one line per request is too noisy
     parser = argparse.ArgumentParser(prog="workers")
     parser.add_argument("job", choices=sorted(JOBS))
     args = parser.parse_args(argv)
 
     try:
         settings = load_settings()
-    except ConfigError as exc:
+        if args.job in NEEDS_GITHUB:
+            load_config()  # validate the YAML before touching the database (SPEC002 / CA6)
+            if not settings.github_token:
+                raise ConfigError("GITHUB_TOKEN is not set (locally: `gh auth token`)")
+    except (ConfigError, GitHubConfigError) as exc:
         log.error("%s", exc)
         return 2
 
     def redactor(text: str) -> str:
-        return redact(text, settings.database_url)
+        return redact(text, settings.database_url, settings.github_token)
 
     try:
         conn = db.connect(settings.database_url)
@@ -36,7 +48,7 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         with conn, db.tracked_run(conn, args.job, redactor) as stats:
-            JOBS[args.job](conn, stats)
+            JOBS[args.job](conn, stats, settings)
     except Exception as exc:
         log.error("job %s failed: %s", args.job, redactor(f"{type(exc).__name__}: {exc}"))
         return 1
