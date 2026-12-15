@@ -1,5 +1,5 @@
 # SPEC003 — Ranking de apps (Score de actividad)
-Estado: in-progress   ·   Depende de: SPEC002
+Estado: done   ·   Depende de: SPEC002
 
 ## Contexto
 SPEC002 deja en `github_repos` las métricas actuales de cada repo seguido y en `github_repo_snapshots` su histórico cada 6 h. Ordenar solo por estrellas premia a proyectos antiguos o abandonados: Relapse-Exploit tiene más estrellas que nadie y está archivado. Hace falta un **Score de actividad** que combine popularidad, actividad reciente y frescura de las releases. Ese Score alimenta la primera pantalla visible de la app: el bloque **"Top apps activas"** del dashboard "Pulso de la Scene".

@@ -14,7 +14,7 @@ Orden recomendado: de arriba abajo. Cada tarea termina con sus tests en verde.
 
 ## Verificación
 - [x] **T7 — Verificación local.** Con los datos reales de la BD local: orden igual que la vista, filtro por categoría, archivados, `/estado`, `/api/ranking`. Lint, typecheck, tests y build. *(CA9)*
-- [ ] **T8 — Despliegue.** Push → CI → aprobar el job `migrate` → la portada en Vercel muestra el ranking real. *(CA10)*
+- [x] **T8 — Despliegue.** Push → CI → aprobar el job `migrate` → la portada en Vercel muestra el ranking real. *(CA10)*
 
 ## Cobertura de criterios
 | CA | Tareas |
