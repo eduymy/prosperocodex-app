@@ -44,7 +44,7 @@ GITHUB_TOKEN=$(gh auth token) uv run python -m workers github-discover   # ~2 mi
 cd ../apps/web
 pnpm install
 cp ../../.env .env.local           # Next.js lee .env.local
-pnpm dev                           # http://localhost:3000 y /api/health
+pnpm dev                           # http://localhost:3000 (ranking), /estado, /api/health y /api/ranking
 ```
 
 Otros comandos: `pnpm db:reset` (recrea la BD aplicando todas las migraciones) y `pnpm db:stop`.

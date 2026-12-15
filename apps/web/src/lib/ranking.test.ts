@@ -1,0 +1,146 @@
+import { describe, expect, it } from "vitest";
+import {
+  buildRanking,
+  CATEGORY_LABELS,
+  formatRelative,
+  formatScore,
+  formatTrend,
+  parseCategory,
+  type RankingRow,
+} from "./ranking";
+
+function row(overrides: Partial<RankingRow>): RankingRow {
+  return {
+    full_name: "o/r",
+    html_url: "https://github.com/o/r",
+    category: "emulator",
+    description: null,
+    archived: false,
+    stars: 10,
+    forks: 0,
+    commits_30d: 0,
+    latest_release_tag: null,
+    latest_release_at: null,
+    last_commit_at: null,
+    last_synced_at: null,
+    score: 50,
+    stars_n: 0.5,
+    commits_n: 0.5,
+    recency_n: 0.5,
+    recency_source: "release",
+    rank: 1,
+    category_rank: 1,
+    stars_delta: null,
+    ...overrides,
+  };
+}
+
+describe("CATEGORY_LABELS", () => {
+  it("has a Spanish label for every category in the DB check", () => {
+    expect(CATEGORY_LABELS).toEqual({
+      hen: "HEN",
+      exploit: "Exploits",
+      payload: "Payloads",
+      "game-manager": "Gestores de juegos",
+      emulator: "Emuladores",
+      themes: "Temas",
+      network: "Red",
+      tools: "Herramientas",
+    });
+  });
+});
+
+describe("parseCategory", () => {
+  it("returns null when missing or empty", () => {
+    expect(parseCategory(undefined)).toBeNull();
+    expect(parseCategory(null)).toBeNull();
+    expect(parseCategory("")).toBeNull();
+  });
+
+  it("accepts known slugs, also from repeated params", () => {
+    expect(parseCategory("emulator")).toBe("emulator");
+    expect(parseCategory(["game-manager", "hen"])).toBe("game-manager");
+  });
+
+  it("flags unknown values, including prototype keys", () => {
+    expect(parseCategory("xxx")).toBe("invalid");
+    expect(parseCategory("Emulator")).toBe("invalid");
+    expect(parseCategory("toString")).toBe("invalid");
+  });
+});
+
+describe("formatRelative", () => {
+  const now = new Date("2026-12-15T12:00:00Z");
+
+  it("formats elapsed time in Spanish", () => {
+    expect(formatRelative("2026-12-15T11:59:30Z", now)).toBe("hace un momento");
+    expect(formatRelative("2026-12-15T11:55:00Z", now)).toBe("hace 5 minutos");
+    expect(formatRelative("2026-12-15T10:00:00Z", now)).toBe("hace 2 horas");
+    expect(formatRelative("2026-12-14T11:00:00Z", now)).toBe("hace 1 día");
+    expect(formatRelative("2026-12-12T12:00:00Z", now)).toBe("hace 3 días");
+    expect(formatRelative("2026-10-15T12:00:00Z", now)).toBe("hace 2 meses");
+    expect(formatRelative("2024-12-01T12:00:00Z", now)).toBe("hace 2 años");
+  });
+
+  it("treats future dates as just now", () => {
+    expect(formatRelative("2026-12-15T12:05:00Z", now)).toBe("hace un momento");
+  });
+});
+
+describe("formatTrend", () => {
+  it("hides missing or zero trends", () => {
+    expect(formatTrend(null, 7)).toBeNull();
+    expect(formatTrend(0, 7)).toBeNull();
+  });
+
+  it("formats gains and losses", () => {
+    expect(formatTrend(12, 7)).toBe("▲ +12 ★ en 7 días");
+    expect(formatTrend(-3, 7)).toBe("▼ −3 ★ en 7 días");
+  });
+});
+
+describe("formatScore", () => {
+  it("uses one decimal with a comma", () => {
+    expect(formatScore(99.25)).toBe("99,3");
+    expect(formatScore(0)).toBe("0,0");
+  });
+});
+
+describe("buildRanking", () => {
+  const rows = [
+    row({ full_name: "a/hen", category: "hen", rank: 2, category_rank: 1, last_synced_at: "2026-12-15T06:00:00Z" }),
+    row({ full_name: "b/emu", category: "emulator", rank: 1, category_rank: 1, last_synced_at: "2026-12-15T10:00:00Z" }),
+    row({ full_name: "c/emu", category: "emulator", rank: 3, category_rank: 2 }),
+    row({ full_name: "d/old", category: "emulator", archived: true, rank: null, category_rank: null, stars: 99 }),
+    row({ full_name: "e/old", category: "exploit", archived: true, rank: null, category_rank: null, stars: 500 }),
+  ];
+
+  it("orders by global rank and lists archived apart", () => {
+    const r = buildRanking(rows, null);
+    expect(r.items.map((i) => [i.full_name, i.position])).toEqual([
+      ["b/emu", 1],
+      ["a/hen", 2],
+      ["c/emu", 3],
+    ]);
+    expect(r.archived.map((i) => i.full_name)).toEqual(["e/old", "d/old"]);
+  });
+
+  it("filters by category with its own numbering", () => {
+    const r = buildRanking(rows, "emulator");
+    expect(r.items.map((i) => [i.full_name, i.position])).toEqual([
+      ["b/emu", 1],
+      ["c/emu", 2],
+    ]);
+    expect(r.archived.map((i) => i.full_name)).toEqual(["d/old"]);
+  });
+
+  it("reports the latest sync and the categories present, in canonical order", () => {
+    const r = buildRanking(rows, "hen");
+    expect(r.updatedAt).toBe("2026-12-15T10:00:00Z");
+    expect(r.categories).toEqual(["hen", "exploit", "emulator"]);
+  });
+
+  it("handles an empty view", () => {
+    expect(buildRanking([], null)).toEqual({ updatedAt: null, categories: [], items: [], archived: [] });
+  });
+});

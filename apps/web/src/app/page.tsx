@@ -1,30 +1,28 @@
+import Link from "next/link";
 import { Suspense } from "react";
-import { getHealth } from "@/lib/get-health";
+import { TopApps } from "@/components/ranking/top-apps";
 
-async function HealthStatus() {
-  const { db, lastRun } = await getHealth();
+/** SPEC003 / RF4 — "Pulso de la Scene" dashboard. */
+export default function Home({ searchParams }: PageProps<"/">) {
   return (
-    <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 font-mono text-sm">
-      <dt>Base de datos</dt>
-      <dd>{db === "ok" ? "ok" : "error"}</dd>
-      <dt>Último run</dt>
-      <dd>
-        {lastRun
-          ? `${lastRun.job} · ${lastRun.status} · ${lastRun.finished_at ?? "en curso"}`
-          : "ninguno todavía"}
-      </dd>
-    </dl>
-  );
-}
+    <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 px-4 py-8 sm:px-8">
+      <header>
+        <h1 className="text-3xl font-semibold">Prospero Codex</h1>
+        <p className="text-lg text-neutral-600 dark:text-neutral-300">Pulso de la Scene</p>
+      </header>
 
-export default function Home() {
-  return (
-    <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 p-8">
-      <h1 className="text-2xl font-semibold">Prospero Codex</h1>
-      <p>Base de conocimiento de la scene de PS5. Estado del sistema:</p>
-      <Suspense fallback={<p className="font-mono text-sm">Comprobando…</p>}>
-        <HealthStatus />
-      </Suspense>
-    </main>
+      <main className="flex-1">
+        <Suspense fallback={<p className="text-sm text-neutral-500">Cargando ranking…</p>}>
+          <TopApps searchParams={searchParams} />
+        </Suspense>
+      </main>
+
+      <footer className="border-t border-neutral-200 pt-4 text-sm text-neutral-500 dark:border-neutral-800 dark:text-neutral-400">
+        Solo homebrew y proyectos públicos ·{" "}
+        <Link href="/estado" className="underline underline-offset-4">
+          Estado del sistema
+        </Link>
+      </footer>
+    </div>
   );
 }
