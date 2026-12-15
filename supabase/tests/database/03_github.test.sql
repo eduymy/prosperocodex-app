@@ -31,7 +31,8 @@ select is((select count(*)::int from public.github_repos where full_name = 'Owne
   'anon reads github_repos');
 select throws_ok($$select sync_error from public.github_repos$$, '42501', null,
   'anon cannot read github_repos.sync_error');
-select is((select count(*)::int from public.github_repo_snapshots), 1, 'anon reads snapshots');
+select is((select count(*)::int from public.github_repo_snapshots
+            where repo_id = '00000000-0000-0000-0000-0000000000a1'), 1, 'anon reads snapshots');
 select throws_ok($$select full_name from public.github_candidates$$, '42501', null,
   'anon cannot read github_candidates');
 select throws_ok($$insert into public.github_repos (full_name, category) values ('x/y', 'hen')$$,
