@@ -59,12 +59,24 @@ La lista vive en [`workers/config/github_repos.yaml`](workers/config/github_repo
 - **Rechazar**: añadirlo a `ignored` con un `reason`.
 - Los marcados como **sensibles** (dumpers, formatos de paquetes, trucos) requieren comprobar antes que no enlazan juegos ni PKGs.
 
+## Migraciones en producción
+
+Cuando un push a `main` cambia `supabase/migrations/`, el workflow **CI** añade el job `migrate`:
+
+1. Espera a que pasen `workers`, `web` y `db`. El job `db` aplica todas las migraciones en un Postgres limpio y ejecuta los tests pgTAP.
+2. Se detiene hasta que lo apruebes: Actions → el run de CI → **Review deployments** → `production` → *Approve*.
+3. Muestra las migraciones pendientes (`--dry-run`) y las aplica al Supabase remoto con el secreto `DATABASE_URL`.
+
+Para relanzarlo sin cambios en las migraciones: Actions → CI → **Run workflow** en `main`.
+
+> No hay rollback automático: las migraciones deben ser **compatibles hacia atrás** (añadir, no borrar ni renombrar lo que usa el código desplegado). Vercel puede desplegar el código antes de que termine la migración.
+
 ## Despliegue (SPEC001 / T15)
 
 1. **GitHub**: crea un repositorio **público** y sube el código. La CI (`ci.yml`) se ejecuta en cada push y PR.
 2. **Supabase**: crea un proyecto (plan Free) con Postgres 17, que es la versión de `supabase/config.jsonc`.
    - Copia la cadena de conexión del **Session pooler** (Connect → Session pooler). GitHub Actions no tiene IPv6, así que la conexión directa no funciona.
-   - Aplica las migraciones desde **tu terminal** (la contraseña no debe quedar en logs ni en chats):
+   - Las migraciones **se aplican solas desde GitHub Actions** (ver "Migraciones en producción" más abajo). Solo la primera vez, o si Actions no está disponible, aplícalas desde **tu terminal** (la contraseña no debe quedar en logs ni en chats):
      ```bash
      pnpm supabase db push --remote="<cadena del Session pooler>" --dry-run   # revisa qué se aplicará
      pnpm supabase db push --remote="<cadena del Session pooler>"

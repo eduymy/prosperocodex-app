@@ -1,17 +1,21 @@
 # SPEC001 / RF12 — Lint and tests on every push and PR. No calls to real external services.
+# On main, the `migrate` job then applies new Supabase migrations to production after a
+# manual approval (GitHub Environment `production`).
 name: CI
 
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch: # runs CI and offers `migrate` even without migration changes
 
 permissions:
   contents: read
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Never cancel runs on main: a newer push must not kill a migration halfway through.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   workers:
@@ -77,3 +81,49 @@ jobs:
         run: |
           uv sync --locked
           uv run python -m pytest -m db
+
+  changes:
+    name: detect migration changes
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    outputs:
+      migrations: ${{ steps.diff.outputs.migrations }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] \
+             || [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ] \
+             || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            echo "migrations=true" >> "$GITHUB_OUTPUT"
+          elif git diff --quiet "$BEFORE" "$GITHUB_SHA" -- supabase/migrations; then
+            echo "migrations=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "migrations=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  migrate:
+    name: migrate (Supabase production)
+    needs: [workers, web, db, changes]
+    if: needs.changes.outputs.migrations == 'true'
+    runs-on: ubuntu-latest
+    # Required reviewer: the job waits for "Approve" in the Actions UI.
+    environment: production
+    concurrency:
+      group: supabase-production-migrate
+      cancel-in-progress: false
+    timeout-minutes: 15
+    env:
+      # Supabase "Session pooler" connection string. Never echo it.
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: supabase/setup-cli@v3
+      - name: Pending migrations (dry run)
+        run: supabase db push --remote="$DATABASE_URL" --dry-run
+      - name: Apply migrations
+        run: supabase db push --remote="$DATABASE_URL" --yes

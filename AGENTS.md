@@ -77,6 +77,7 @@ Estructura del monorepo: `apps/web`, `workers/`, `supabase/`, `.github/workflows
 ## Convenciones
 
 - Código en inglés; docs, specs y UI en español.
+- Migraciones: nunca se edita una ya aplicada; se crea otra nueva. Deben ser **compatibles hacia atrás** (añadir, no borrar ni renombrar lo que usa el código desplegado), porque se aplican solas a producción tras la CI y tu aprobación (job `migrate`) y no hay rollback automático. Si el código nuevo depende de una migración, se despliega en dos pasos: primero la migración y después el código.
 - Secretos solo en `.env` (nunca en git). Hay que mantener `.env.example` al día.
 - Tests: `pytest` (workers) y `vitest` (web). Cada conector se prueba con fixtures grabadas, sin llamadas reales en CI.
 - Commits pequeños con referencia a la spec/tarea: `feat(SPEC003/T2): …`.
