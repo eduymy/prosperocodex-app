@@ -53,8 +53,15 @@ Otros comandos: `pnpm db:reset` (recrea la BD aplicando todas las migraciones) y
 
 1. **GitHub**: crea un repositorio **público** y sube el código. La CI (`ci.yml`) se ejecuta en cada push y PR.
 2. **Supabase**: crea un proyecto (plan Free) con Postgres 17, que es la versión de `supabase/config.jsonc`.
-   - `pnpm supabase login` → `pnpm supabase link --project-ref <ref>` → `pnpm supabase db push` para aplicar las migraciones.
    - Copia la cadena de conexión del **Session pooler** (Connect → Session pooler). GitHub Actions no tiene IPv6, así que la conexión directa no funciona.
+   - Aplica las migraciones desde **tu terminal** (la contraseña no debe quedar en logs ni en chats):
+     ```bash
+     pnpm supabase db push --remote="<cadena del Session pooler>" --dry-run   # revisa qué se aplicará
+     pnpm supabase db push --remote="<cadena del Session pooler>"
+     ```
+     En la CLI v3, `db push` sin `--remote` va contra la BD **local**. Pasarle la URL directamente evita `supabase login`/`link`.
+
+   > **Redes con inspección TLS** (p. ej. Cloudflare Zero Trust en equipos corporativos): `supabase login`, `link` y cualquier comando que use `api.supabase.com` fallan con `Transport error`, porque la CLI no confía en la CA del gateway. `db push --remote=<url>` funciona porque usa el protocolo de Postgres. GitHub Actions y Vercel no se ven afectados.
 3. **Secretos de GitHub** (Settings → Secrets and variables → Actions): `DATABASE_URL` = cadena del Session pooler.
 4. **Vercel**: importa el repo con *Root Directory* = `apps/web` y define `SUPABASE_URL` y `SUPABASE_ANON_KEY` (Project Settings → API en Supabase). **Nunca** pongas la `service_role` key en Vercel.
 5. **Verificación**: lanza a mano el workflow *ingest-healthcheck* (Actions → Run workflow) y abre `https://<tu-app>.vercel.app/api/health`. Debe devolver `db: "ok"` con ese run.
