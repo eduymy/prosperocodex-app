@@ -18,8 +18,8 @@ Orden recomendado: de arriba abajo. Cada tarea termina con sus tests en verde.
 - [x] **T9 — Descubrimiento.** `github/discover.py` + `python -m workers github-discover`: búsquedas por topic (los genéricos combinados con `topic:ps5`) y por texto (máximo 100 resultados), filtros comunes, `sensitive`, estados según el YAML, sin ingerir documentos. Resumen en `$GITHUB_STEP_SUMMARY` con los sensibles primero. Tests con `respx` y de BD. *(RF11, CA9)*
 
 ## Workflow y verificación
-- [ ] **T10 — Workflow `ingest-github.yml`.** Cron `0 */6 * * *` + `workflow_dispatch` con input `discover`. `github-discover` solo en el run de las 00:00 UTC o con el input. Usa `GITHUB_TOKEN` (`contents: read`) y `DATABASE_URL`. Añadir `GITHUB_TOKEN` a `.env.example` y al README (en local: `gh auth token`). *(RF12)* — ⏳ código listo, falta ejecutarlo en GitHub (T11)
-- [ ] **T11 — Verificación remota.** Aplicar la migración al Supabase remoto (`db push --remote=<url>`, lo lanza el usuario), lanzar el workflow a mano con `discover: true` y comprobar los datos de repos, snapshots, documentos y candidatos. *(CA11)*
+- [x] **T10 — Workflow `ingest-github.yml`.** Cron `0 */6 * * *` + `workflow_dispatch` con input `discover`. `github-discover` solo en el run de las 00:00 UTC o con el input. Usa `GITHUB_TOKEN` (`contents: read`) y `DATABASE_URL`. Añadir `GITHUB_TOKEN` a `.env.example` y al README (en local: `gh auth token`). *(RF12)*
+- [x] **T11 — Verificación remota.** Aplicar la migración al Supabase remoto (`db push --remote=<url>`, lo lanza el usuario), lanzar el workflow a mano con `discover: true` y comprobar los datos de repos, snapshots, documentos y candidatos. *(CA11)*
 
 ## Cobertura de criterios
 | CA | Tareas |

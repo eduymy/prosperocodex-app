@@ -1,5 +1,5 @@
 # SPEC002 — Ingesta de GitHub
-Estado: in-progress   ·   Depende de: SPEC001
+Estado: done   ·   Depende de: SPEC001
 
 ## Contexto
 La mayoría de herramientas de la scene de PS5 (HEN, payloads, gestores de juegos, emuladores, temas) se publican en GitHub, y sus métricas (estrellas, commits, releases) indican qué está vivo. SPEC003 (ranking) necesita esas métricas como serie temporal y SPEC006 (RAG) necesita el contenido (READMEs y notas de versión) con metadatos de vigencia. Esta spec trae ambas cosas a la BD de forma automática, y además descubre repos nuevos sin que entren solos: un humano los revisa antes, porque parte del ecosistema roza contenido pirata (regla legal de `AGENTS.md`).
