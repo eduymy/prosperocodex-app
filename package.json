@@ -1,0 +1,21 @@
+{
+  "name": "prosperocodex",
+  "private": true,
+  "description": "Tooling only (Supabase CLI). apps/web and workers/ are independent projects.",
+  "scripts": {
+    "supabase": "supabase",
+    "db:start": "supabase start",
+    "db:stop": "supabase stop",
+    "db:reset": "supabase db reset",
+    "db:test": "supabase test db"
+  },
+  "devDependencies": {
+    "supabase": "^3"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "supabase"
+    ]
+  },
+  "packageManager": "pnpm@10.30.2"
+}

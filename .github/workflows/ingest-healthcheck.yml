@@ -1,0 +1,35 @@
+# SPEC001 / RF9 — Runs the healthcheck worker against the remote Supabase.
+# Template for the ingestion workflows of later specs.
+name: ingest-healthcheck
+
+on:
+  workflow_dispatch:
+  # Uncomment (and tune) in ingestion specs:
+  # schedule:
+  #   - cron: "0 */6 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ingest-healthcheck
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: workers
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked --no-dev
+      - name: healthcheck
+        env:
+          # Supabase "Session pooler" connection string (IPv4). Never echo it.
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: uv run python -m workers healthcheck
