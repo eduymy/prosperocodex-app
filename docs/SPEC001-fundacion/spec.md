@@ -1,5 +1,5 @@
 # SPEC001 — Fundación del proyecto
-Estado: in-progress   ·   Depende de: —
+Estado: done   ·   Depende de: —
 
 ## Contexto
 Prospero Codex aún no tiene código. Todas las specs posteriores (ingesta, ranking, radar de firmware, RAG, vídeos y chat) necesitan cuatro cosas comunes: un monorepo organizado, una base de datos con migraciones, un modelo de **metadatos de vigencia** compartido y un pipeline de CI. Esta spec las define una sola vez para no reinventarlas en cada spec.

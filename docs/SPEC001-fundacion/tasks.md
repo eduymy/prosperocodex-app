@@ -23,7 +23,7 @@ Orden recomendado: de arriba abajo. Cada tarea termina con sus tests en verde.
 ## CI y despliegue
 - [x] **T13 — CI.** `.github/workflows/ci.yml`: `ruff` + `pytest` en `workers/` y `eslint` + `vitest` + `next build` en `apps/web`, sin llamadas a servicios reales. Job `db` aparte: `supabase db start` en el runner + `supabase test db` + `pytest -m db`. *(RF12, CA11)*
 - [x] **T14 — Workflow de ingesta.** `.github/workflows/ingest-healthcheck.yml` con `workflow_dispatch`, `schedule` comentado como plantilla, secretos de GitHub. *(RF9)*
-- [ ] **T15 — Despliegue y verificación final.** ⚠️ Requiere acciones manuales del usuario: crear el repo público en GitHub, el proyecto Supabase y el proyecto Vercel; aplicar las migraciones al remoto; configurar los secretos. Después: lanzar el workflow `ingest-healthcheck` y comprobar `/api/health` en Vercel. *(CA1, CA9, CA10)*
+- [x] **T15 — Despliegue y verificación final.** ⚠️ Requiere acciones manuales del usuario: crear el repo público en GitHub, el proyecto Supabase y el proyecto Vercel; aplicar las migraciones al remoto; configurar los secretos. Después: lanzar el workflow `ingest-healthcheck` y comprobar `/api/health` en Vercel. *(CA1, CA9, CA10)*
 
 ## Cobertura de criterios
 | CA | Tareas |
