@@ -13,7 +13,7 @@ Estados: `planned` (prevista, sin redactar) · `draft` · `approved` · `in-prog
 | [SPEC003](SPEC003-ranking-apps/spec.md) | Ranking de apps | done | SPEC002 | Score de actividad y "Top apps activas" en la portada. |
 | [SPEC004](SPEC004-radar-firmware/spec.md) | Radar de firmware | done | SPEC001, SPEC002, SPEC003 | Matriz de compatibilidad verificada y selector de firmware. |
 | [SPEC005](SPEC005-alertas-scene/spec.md) | Alertas de la scene | done | SPEC002, SPEC004 | Alertas en el dashboard a partir de releases de GitHub, catálogos homebrew (ProsperoStore, `repository.json`), vídeos de YouTube (Data API) y cambios del radar. |
-| [SPEC006](SPEC006-panel-admin/spec.md) | Panel de administración | in-progress | SPEC002, SPEC003, SPEC005 | Acceso con usuario y contraseña (Supabase Auth + RLS) y edición visual de candidatos y repos de GitHub, descubrimiento, alertas y pesos del ranking; estado de las ingestas e historial de cambios. `github_repos.yaml` y `alerts.yaml` pasan a la BD. |
+| [SPEC006](SPEC006-panel-admin/spec.md) | Panel de administración | done | SPEC002, SPEC003, SPEC005 | Acceso con usuario y contraseña (Supabase Auth + RLS) y edición visual de candidatos y repos de GitHub, descubrimiento, alertas y pesos del ranking; estado de las ingestas e historial de cambios. `github_repos.yaml` y `alerts.yaml` pasan a la BD. |
 | SPEC011 | Panel de la matriz de firmware | planned | SPEC004, SPEC006 | Edición de la matriz de firmware y revisión de señales desde el panel; `firmware_matrix.yaml` pasa a la BD. Va justo después de SPEC006. |
 | SPEC007 | RAG y embeddings | planned | SPEC002, SPEC005 | Chunking, embeddings, búsqueda híbrida con time-decay y extracción de firmware con LLM. |
 | SPEC008 | YouTube en la búsqueda | planned | SPEC005, SPEC007 | Transcripciones y segmentos de los vídeos (que ya ingiere SPEC005) para la búsqueda. |
@@ -29,6 +29,7 @@ Estados: `planned` (prevista, sin redactar) · `draft` · `approved` · `in-prog
 
 - Discord: solo con un bot invitado por los administradores de cada servidor (ver D9 de SPEC005).
 - Panel: MFA y recuperación de contraseña por email (requiere SMTP; ver D7 de SPEC006).
+- Panel: hacer más visible ignorar candidatos (botón por candidato y el lote encima de la lista; ahora el lote está al final de la página).
 - Gitea/Forgejo (Codeberg…): conector de releases cuando aparezca un proyecto relevante fuera de GitHub (ver D13 de SPEC005).
 
 ## Cambios fuera de specs

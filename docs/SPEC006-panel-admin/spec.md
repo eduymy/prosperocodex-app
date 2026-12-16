@@ -1,5 +1,5 @@
 # SPEC006 — Panel de administración
-Estado: in-progress   ·   Depende de: SPEC002, SPEC003, SPEC005
+Estado: done   ·   Depende de: SPEC002, SPEC003, SPEC005
 
 ## Contexto
 La configuración de Prospero Codex vive hoy en tres YAML que se cambian por PR: `workers/config/github_repos.yaml` (repos seguidos, ignorados y búsquedas de descubrimiento), `workers/config/alerts.yaml` (ajustes, tipos, canales y catálogos de SPEC005) y `workers/config/firmware_matrix.yaml`. Los pesos del ranking (`score_settings`) solo se cambian con migraciones. La revisión de candidatos se hace editando YAML a mano. Tras SPEC005 hay unos 227 candidatos pendientes en `github_candidates`, casi todos llegados de los catálogos homebrew.

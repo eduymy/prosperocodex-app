@@ -62,7 +62,7 @@ Orden recomendado: de arriba abajo. Cada tarea termina con sus tests en verde.
   - admin y usuario no admin creados en local;
   - comprobaciones de CA8 con `next build` + `next start`;
   - en verde: ruff, pytest, pgTAP, lint, typecheck, vitest y build. *(CA8)*
-- [ ] **T18 — Despliegue en dos pasos.**
+- [x] **T18 — Despliegue en dos pasos.**
   1. Push de la migración y los workers → CI → aprobar `migrate` → `ingest-github` e `ingest-alerts` en verde leyendo de la BD.
   2. El usuario deshabilita el registro en Supabase, crea su usuario y se da de alta en `admin_users`.
   3. Push de la web → entrar en el panel de Vercel y revisar candidatos.
