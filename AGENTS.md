@@ -56,6 +56,13 @@ La sesión principal (Opus) **orquesta**: redacta y mantiene las specs y los `ta
 | `frontend` | `apps/web`: páginas, route handlers, server actions, cargadores, caché y tests vitest |
 | `ux-design` | Usabilidad, accesibilidad y diseño visual de `apps/web` con shadcn/ui y Tailwind (según SPEC012) |
 
+**Skills** (`.claude/skills/`, se cargan bajo demanda y los agentes las precargan):
+- `ps5-scene-domain`: reglas de dominio (vigencia, firmware, matriz y señales, solo PS5, contenido legal, score y configuración en la BD);
+- `ingestion-connectors`: patrones de los conectores y jobs de ingesta;
+- `testing-conventions`: cómo se prueba cada capa y las trampas del entorno.
+
+Las skills de UI y gráficos llegan con SPEC012, y la de RAG con SPEC007. Si una skill contradice una spec, manda la spec, y la skill se corrige.
+
 **Reglas del reparto**
 - Cada encargo a un agente es **una tarea** de un `tasks.md` aprobado, con la ruta de la spec, el criterio de aceptación y lo ya decidido. El agente solo sabe lo que dice el encargo.
 - Las tareas que cruzan capas se dividen: primero `backend` (migración), después `frontend` sobre esa migración. El diseño (`ux-design`) va sobre una pantalla que ya funciona, o en paralelo si no toca la misma.
