@@ -10,10 +10,10 @@ Estados: `planned` (prevista, sin redactar) · `draft` · `approved` · `in-prog
 | [SPEC002](SPEC002-ingesta-github/spec.md) | Ingesta de GitHub | done | SPEC001 | Repos seguidos, métricas, README y releases cada 6 h; descubrimiento de candidatos. |
 | [SPEC003](SPEC003-ranking-apps/spec.md) | Ranking de apps | done | SPEC002 | Score de actividad y "Top apps activas" en la portada. |
 | [SPEC004](SPEC004-radar-firmware/spec.md) | Radar de firmware | done | SPEC001, SPEC002, SPEC003 | Matriz de compatibilidad verificada y selector de firmware. |
-| [SPEC005](SPEC005-alertas-scene/spec.md) | Alertas de la scene | approved | SPEC001 | Feeds RSS curados (Reddit y webs de noticias) y feed de alertas del dashboard (caídas de DNS, parches nuevos…). |
+| [SPEC005](SPEC005-alertas-scene/spec.md) | Alertas de la scene | approved | SPEC002, SPEC004 | Alertas en el dashboard a partir de releases (GitHub, Gitea/Forgejo), catálogos homebrew (ProsperoStore, `repository.json`), vídeos de YouTube (Data API) y cambios del radar. |
 | SPEC006 | Panel de administración | planned | SPEC002, SPEC003, SPEC004, SPEC005 | Acceso con usuario y contraseña. Edición visual de alertas (fuentes, tipos, keywords, pesos), repos de GitHub y candidatos, matriz de firmware y señales, pesos del ranking y estado de las ingestas. Los YAML pasan a la BD como fuente de verdad. |
 | SPEC007 | RAG y embeddings | planned | SPEC002, SPEC005 | Chunking, embeddings, búsqueda híbrida con time-decay y extracción de firmware con LLM. |
-| SPEC008 | YouTube | planned | SPEC007 | Ingesta de vídeos y sus segmentos para la búsqueda. |
+| SPEC008 | YouTube en la búsqueda | planned | SPEC005, SPEC007 | Transcripciones y segmentos de los vídeos (que ya ingiere SPEC005) para la búsqueda. |
 | SPEC009 | Chat a dos columnas | planned | SPEC007, SPEC008 | Respuesta con fuentes citadas a la izquierda y vídeos relacionados a la derecha. |
 | SPEC010 | Fuente X | planned | SPEC005, SPEC006 | Conector de la API de X (de pago por uso) para cuentas curadas. Condicionada a decidir el gasto en créditos. |
 
@@ -21,6 +21,10 @@ Estados: `planned` (prevista, sin redactar) · `draft` · `approved` · `in-prog
 
 - [ ] Cambiar `latest_firmware.source_url` en [`workers/config/firmware_matrix.yaml`](../workers/config/firmware_matrix.yaml) a la página oficial de Sony (`https://www.playstation.com/en-us/support/hardware/ps5/system-software-info/`) cuando muestre la 26.08-14.42.00. El 16-12-2026 aún mostraba la 14.40.
 - [ ] Revisar la matriz de firmware cada 30 días (`stale_after_days`) y cuando aparezcan señales "Pendiente de revisar".
+
+## Ideas sin spec
+
+- Discord: solo con un bot invitado por los administradores de cada servidor (ver D9 de SPEC005).
 
 ## Cambios fuera de specs
 

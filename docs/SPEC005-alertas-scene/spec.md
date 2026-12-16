@@ -1,236 +1,230 @@
 # SPEC005 — Alertas de la scene
-Estado: approved   ·   Depende de: SPEC001
+Estado: approved   ·   Depende de: SPEC002, SPEC004
 
 ## Contexto
-En la scene de PS5, lo urgente se cuenta primero en foros y webs de noticias: que se cae un servidor DNS de bloqueo de actualizaciones, que Sony publica un firmware que parchea un exploit, que sale un exploit o un HEN nuevo, o que una herramienta tiene un fallo que brickea o borra datos. GitHub (SPEC002) refleja estos cambios horas o días después, y la matriz verificada (SPEC004) más tarde todavía, porque la revisa una persona.
+La portada ("Pulso de la Scene") necesita un feed de **alertas**: firmware nuevo de Sony, un exploit o HEN publicado, una herramienta parcheada o archivada, una release con avisos de riesgo, una app homebrew nueva o un vídeo que cuenta un cambio importante. Los datos que ya hay (releases de GitHub de SPEC002, matriz de firmware de SPEC004) responden en parte, pero nadie los convierte en avisos.
 
-La idea inicial era leer Reddit con sus endpoints públicos `.json`. Al preparar esta spec (16-12-2026) se comprobó que ya no es viable (D1):
-- `https://www.reddit.com/r/<sub>/about.json` devuelve **403 con una página HTML** para todos los subreddits probados;
-- el feed `…/new/.rss` responde en Atom, pero da **429** en cuanto se hacen unas pocas peticiones seguidas;
-- fuentes de terceros cuentan que Reddit cerró el `.json` sin autenticar hacia el 30-05-2026 y que las apps OAuth nuevas requieren aprobación previa.
+Esta spec se redactó primero sobre Reddit y después sobre feeds RSS. Las dos vías se descartaron con datos (D1):
+- **16-12-2026, desde el equipo local:** `…/about.json` de Reddit → 403 HTML; `…/new/.rss` → 429 tras pocas peticiones.
+- **16-12-2026, desde GitHub Actions (sondeo T1, run 49774431383):** el RSS de r/PS5_Jailbreak, r/ps4homebrew, r/PS4_Jailbreak y r/consolehacking → **404 en Atom para todos**. En local, también r/PS5. Reddit ha cerrado su RSS.
+- Wololo y el PlayStation Blog sí responden, pero casi no publican nada útil para la scene de PS5 (la última noticia de PS5 en Wololo es de mayo de 2025).
 
-Por eso esta spec ingiere **feeds RSS/Atom curados**: Reddit por RSS como un feed más (best-effort) y webs de noticias de homebrew legales. Detecta cuáles son **alertas** con reglas configurables y las muestra en la portada ("Pulso de la Scene") con fuente, fecha y caducidad. Las entradas se quedan en `documents` con sus metadatos de vigencia para que SPEC007 las indexe en el RAG.
+Se pasa a **fuentes estructuradas, sin scraping y con coste 0**:
+1. **Forjas de código**: releases de GitHub (ya ingeridas) y de Gitea/Forgejo (Codeberg y similares), que es donde los desarrolladores publican binarios y changelogs.
+2. **Catálogos JSON**: el catálogo de ProsperoStore (`darkxex/ps5-homebrew-catalog`, solo apps nativas, sin binarios, cada ficha apunta al repo del desarrollador) y los `repository.json` de PS5 Payload Manager (por ejemplo, `Blaze414/ps5-theme/pldmgr/repository.json`).
+3. **YouTube**: vídeos nuevos de canales curados con la YouTube Data API v3 (título, descripción y enlaces). Sin transcripciones (D5).
+4. **Radar**: cambios del firmware más reciente y entradas que pasan a `patched` en la matriz de SPEC004.
 
-La configuración (fuentes, tipos de alerta, keywords y pesos) se editará más adelante desde un **panel de administración** (SPEC006). Por eso vive en tablas de la BD, que es de donde lee el worker. Hasta que exista el panel se carga desde un YAML revisado por PR (D8).
+La configuración (fuentes, canales, tipos, keywords, pesos) se editará más adelante desde el **panel de administración** (SPEC006). Por eso vive en tablas de la BD, que es de donde leen los workers. Hasta que exista el panel se carga desde un YAML revisado por PR (D8).
 
 ## Objetivo
-- Ingerir cada hora las entradas nuevas de los feeds curados en `documents`, con metadatos de vigencia.
-- Clasificar como alerta, con reglas configurables, las entradas que avisan de algo urgente, y darles un tipo, una puntuación con time-decay y una fecha de caducidad.
-- Mostrar las alertas activas en `/`, en `/alertas` y en `GET /api/alerts`, siempre con enlace a la fuente y su fecha.
-- No admitir nunca una fuente ni publicar una entrada relacionadas con la piratería (regla legal 5).
-- Dejar la configuración lista para que SPEC006 la edite desde el panel, y la interfaz de fuentes lista para añadir X en SPEC010.
+- Generar alertas a partir de eventos de forjas, catálogos, YouTube y el radar, con tipo, puntuación con time-decay y caducidad.
+- Mostrarlas en `/`, `/alertas` y `GET /api/alerts`, siempre con fuente enlazada y fecha.
+- Ingerir en `documents`, con metadatos de vigencia, las releases de Gitea/Forgejo y los vídeos, para el RAG de SPEC007.
+- Alimentar la cola de candidatos de SPEC002 con los repos que aparecen en catálogos y en descripciones de vídeos.
+- No admitir ninguna fuente ni mostrar ningún enlace relacionados con la piratería (regla legal 5).
 
 ## Alcance
 
 **Dentro**
-- Verificación de las fuentes candidatas desde GitHub Actions (T1).
-- Tablas de configuración `alert_settings`, `alert_feeds` y `alert_types`, más la tabla `feed_entries` y la vista `active_alerts`.
-- Valor `news` en el enum `source_kind`.
-- YAML transitorio `workers/config/alert_feeds.yaml` y job `alerts-config-sync` (YAML → BD) con `--check` en la CI.
-- Interfaz de fuentes `FeedSource` con la implementación `RssFeedSource`.
-- Job `alerts-sync`: entradas → `documents`, detección → `feed_entries`.
-- Módulo legal compartido con la lista de dominios prohibidos (se mueve desde `firmware_matrix/config.py`).
-- Workflows `ingest-alerts.yml` (cada hora) y `alerts-config-sync` (tras la CI y a diario).
-- Bloque "Alertas activas" en `/`, página `/alertas` y ruta `GET /api/alerts`.
+- Sondeo de fuentes desde Actions (T1): catálogos, canales de YouTube y repos en Gitea/Forgejo.
+- Configuración en BD: `alert_settings`, `alert_types`, `youtube_channels`, `catalog_sources` y `forge_repos`. YAML transitorio `workers/config/alerts.yaml` con el job `alerts-config-sync`.
+- Conector de Gitea/Forgejo (API de releases) → `documents`.
+- Conector de catálogos (ProsperoStore y `repository.json`) → `catalog_apps`.
+- Conector de YouTube Data API v3 → `documents`.
+- Motor de alertas: tabla `alerts` con productores por origen y vista `active_alerts`.
+- Descubrimiento: repos de catálogos y de descripciones de vídeos → `github_candidates` (SPEC002).
+- Módulo legal compartido (`legal.py`).
+- Workflow `ingest-alerts.yml` (cada hora).
+- Web: bloque "Alertas activas" en `/`, página `/alertas` y `GET /api/alerts`.
 
 **Fuera**
+- Reddit y feeds RSS en general (D1).
+- Transcripciones de YouTube y segmentos para la búsqueda: SPEC008 (D5).
+- Discord (D9): solo sería viable con un bot invitado por los administradores de cada servidor.
+- X: SPEC010 (de pago).
 - Panel de administración, login y policies de escritura: SPEC006.
-- Conector de X (Twitter): SPEC010 (D9).
-- API de Reddit con OAuth (D1).
-- Comentarios de los posts (D5).
-- Clasificación con LLM, chunking y embeddings: SPEC007.
-- Notificaciones push, email o RSS propio.
-- Agrupar en una sola alerta varias entradas sobre el mismo suceso (D6).
-- Descubrimiento automático de fuentes nuevas.
+- Clasificación con LLM y embeddings: SPEC007.
+- Notificaciones push o email.
+- Agrupar en una alerta varias sobre el mismo suceso (D6).
 
 ## Requisitos funcionales
 
-**RF1 — Verificación de fuentes (T1).** Antes de escribir el conector, un workflow manual temporal lee desde GitHub Actions cada feed candidato, con el User-Agent y el espaciado de RF5, y anota en el resumen del run:
-- código HTTP, tipo de contenido y cabeceras de límite (`Retry-After`, `x-ratelimit-*`);
-- número de entradas y fecha de la más reciente;
-- una muestra de títulos para ajustar las keywords.
+**RF1 — Sondeo de fuentes (T1).** El workflow temporal `alerts-probe.yml` se reescribe para comprobar desde Actions:
+- **YouTube**: con `YOUTUBE_API_KEY`, resuelve los canales candidatos por handle (`channels?forHandle=`): MODDED WARFARE, Console Hacks & Homebrew (Michael Crump) y Mod My PS. Anota el `channel_id`, la playlist de subidas, los últimos 10 títulos con fecha, cuántas descripciones enlazan a GitHub y la cuota consumida.
+- **Catálogos**: lee `darkxex/ps5-homebrew-catalog/apps/*.json` y `Blaze414/ps5-theme/pldmgr/repository.json` con la API de GitHub. Anota el formato (campos), el número de apps y cuántas tienen repo de código.
+- **Gitea/Forgejo**: busca proyectos de la scene en Codeberg (`/api/v1/repos/search?q=ps5`) y anota los candidatos con actividad.
 
-Candidatos iniciales: `r/PS5_Jailbreak`, `r/ps4homebrew`, `r/PS4_Jailbreak` y `r/consolehacking` (RSS de Reddit), Wololo (`https://wololo.net/feed/`) y el PlayStation Blog (firmware oficial). Cada candidato se revisa además con el criterio de RF2.
+Resultado: listas iniciales de canales, catálogos y repos de forja, cada una con su `review_note` (criterio de RF2), keywords por tipo ajustadas con títulos reales y fixtures. Todo se anota como decisión en esta spec. Si no aparece ningún repo de la scene en Gitea/Forgejo, el conector se construye igual (para el panel), pero la lista inicial queda vacía y se anota. Después, el workflow temporal se borra.
 
-Resultado: la lista inicial de feeds y keywords se fija en el YAML y se anota como decisión en esta spec, con los títulos reales como fixtures de detección. Si el RSS de Reddit no responde de forma estable desde Actions, los feeds de Reddit no entran y se anota. **No bloquea la spec**, porque quedan las webs. Después, el workflow temporal se borra.
-
-**RF2 — Criterio de admisión de fuentes (D10).** Una fuente (subreddit, web o, en SPEC010, cuenta de X) solo entra si:
+**RF2 — Criterio de admisión de fuentes (D10).** Un canal, catálogo, repo de forja o, en SPEC010, cuenta de X, solo entra si:
 - no pertenece a un sitio de descarga de juegos, PKGs o firmwares, ni a su equipo o marca;
 - no enlaza habitualmente a descargas de ese tipo ni a sitios de `BANNED_DOMAINS`;
 - su contenido principal son noticias, homebrew, exploits públicos o documentación.
 
-Cada feed lleva un `review_note` obligatorio con el motivo de admisión y la fecha de revisión. Fuentes descartadas y documentadas:
+Cada fuente lleva un `review_note` obligatorio con el motivo de admisión y la fecha de revisión. Fuentes descartadas y documentadas:
 - **@DLPSTeam** (X): pertenece a DLPSGame, que distribuye juegos pirateados (`dlpsgame.com` ya está en `BANNED_DOMAINS`).
 
-**RF3 — Configuración en la BD.** Es lo que lee el worker. Todas las tablas tienen `updated_at`:
-- **`alert_settings`** (una sola fila):
-  - `user_agent`;
-  - `alert_ttl_days` (7, D4);
-  - `half_life_hours` (D7);
-  - `first_run_days`: en la primera ingesta de un feed, solo entradas de los últimos N días;
-  - `resolved_markers text[]` (`[solved]`, `[resuelto]`, `[fixed]`, `[outdated]`…);
-  - `host_min_interval jsonb`: espaciado mínimo por host en segundos (por ejemplo `{"www.reddit.com": 60, "default": 2}`).
-- **`alert_feeds`**:
-  - `id text pk` (kebab-case);
-  - `kind`: CHECK con `reddit`, `news` o `x`. `x` se acepta para que el panel y SPEC010 no necesiten migración, pero el worker de esta spec lo ignora;
-  - `name` (visible: "r/PS5_Jailbreak", "Wololo"), `url` (https; para `x`, la URL del perfil), `enabled`, `review_note`;
-  - estado interno: `etag`, `last_modified`, `last_fetched_at`, `last_error`.
-- **`alert_types`**:
-  - `type text pk`: CHECK con `dns`, `firmware`, `patch`, `exploit`, `warning`;
-  - `label` (texto en español para la UI), `weight` (> 0), `keywords text[]` (al menos una si `enabled`), `enabled`.
+**RF3 — Configuración en la BD.** Todas las tablas tienen `updated_at`, y `enabled` y `review_note` cuando son fuentes:
+- **`alert_settings`** (una sola fila): `alert_ttl_days` (7, D4), `half_life_hours` (D7), `first_run_days` (no se generan alertas de eventos más antiguos en la primera ejecución), `youtube_max_results` y `release_alert_categories text[]` (categorías de `github_repos` cuyas releases generan alerta; por defecto `exploit`, `hen` y `payload`).
+- **`alert_types`**: `type text pk` con CHECK sobre `firmware`, `exploit`, `patch`, `warning`, `dns`, `release`, `new_app` y `video`. Columnas `label` (español), `weight` (> 0), `keywords text[]` y `enabled`.
+- **`youtube_channels`**: `channel_id pk`, `handle`, `name`, `uploads_playlist_id`, y como estado interno `last_video_at`, `last_error`.
+- **`catalog_sources`**: `id text pk` (kebab-case), `kind` (`prosperostore` | `payload_manager`), `name`, `repo` (repo de GitHub del catálogo), `path` (fichero o carpeta), y como estado interno `last_sha`, `last_error`.
+- **`forge_repos`**: `id text pk`, `host` (por ejemplo `codeberg.org`), `full_name`, `category` (las mismas 8 de SPEC002), y como estado interno `last_synced_at`, `last_error`.
 
-La web toma el `label` de `alert_types`, sin duplicarlo en el código.
-
-**RF4 — YAML transitorio y `alerts-config-sync`.** Hasta SPEC006, `workers/config/alert_feeds.yaml` es la fuente de verdad y se cambia por PR:
+**RF4 — YAML transitorio y `alerts-config-sync`.** Hasta SPEC006, `workers/config/alerts.yaml` es la fuente de verdad y se cambia por PR:
 ```yaml
 settings:
-  user_agent: "prosperocodex-ingest/1.0 (+https://github.com/eduymy/prosperocodex-app)"
   alert_ttl_days: 7
   half_life_hours: 48
   first_run_days: 14
-  resolved_markers: ["[solved]", "[resuelto]", "[fixed]", "[outdated]"]
-  host_min_interval: { www.reddit.com: 60, default: 2 }
-feeds:
-  - id: wololo
-    kind: news
-    name: Wololo
-    url: https://wololo.net/feed/
-    review_note: "Noticias de homebrew y exploits; revisado 2026-12-XX."
+  youtube_max_results: 10
+  release_alert_categories: [exploit, hen, payload]
 alert_types:
-  - type: dns
-    label: Caída de DNS
-    weight: 1.5
-    keywords: ["dns down", "dns not working", "update blocker"]
-  # firmware, patch, exploit, warning…
+  - { type: firmware, label: Firmware nuevo, weight: 1.5, keywords: ["new firmware", "system update"] }
+  - { type: exploit, label: Exploit o HEN, weight: 1.4, keywords: ["exploit", "jailbreak", "hen"] }
+  - { type: warning, label: Aviso de riesgo, weight: 1.4, keywords: ["brick", "don't update", "do not update"] }
+  # patch, dns, release, new_app, video…
+youtube_channels:
+  - { handle: "@example", name: Ejemplo, review_note: "…; revisado 2026-12-XX" }
+catalog_sources:
+  - { id: prosperostore, kind: prosperostore, name: ProsperoStore, repo: darkxex/ps5-homebrew-catalog, path: apps, review_note: "…" }
+forge_repos: []
 ```
 - `alerts-config-sync --check` valida sin tocar la BD y se ejecuta en la CI. Falla, con un mensaje que nombra el elemento culpable, si:
-  - un `id` está repetido o no es kebab-case;
-  - `kind` o `type` son desconocidos, o un tipo está repetido;
-  - una URL no es https o es de un dominio prohibido;
+  - hay un `id`/handle repetido o un `id` que no es kebab-case;
+  - `type`, `kind` o `category` son desconocidos;
   - falta `review_note`;
-  - un peso no es positivo, o un tipo activo no tiene keywords;
+  - un peso no es positivo;
+  - un host o una URL son de un dominio prohibido;
   - algún valor de `settings` no es válido.
-- `alerts-config-sync` hace un upsert idempotente en las tres tablas. Los feeds y tipos que desaparecen del YAML se borran, y con los feeds, sus documentos (RF7). Nunca toca el estado interno de `alert_feeds` (`etag`, `last_*`). Registra el run con `tracked_run`.
-- Se ejecuta tras cada CI en verde de un push a `main`, en un cron diario y a mano, igual que `firmware-sync.yml`.
-- **Transición al panel**: SPEC006 retira el YAML y este job, y las tablas pasan a ser la fuente de verdad, editadas desde el panel. Ni el worker de alertas ni la web cambian.
+- `alerts-config-sync` hace un upsert idempotente. Lo que desaparece del YAML se borra junto con sus datos derivados (documentos, apps y alertas), sin tocar el estado interno. Resuelve con la API de YouTube el `channel_id` y la playlist de subidas de los handles nuevos. Registra el run con `tracked_run` y se ejecuta tras la CI en verde de `main`, a diario y a mano, como `firmware-sync.yml`.
+- **Transición al panel**: SPEC006 retira el YAML y este job, y las tablas pasan a ser la fuente de verdad.
 
-**RF5 — Conector.** Interfaz `FeedSource` con `fetch(feed, state) -> FetchResult` (entradas normalizadas + estado HTTP nuevo). Está pensada para que `XSource` se añada en SPEC010 sin tocar la sincronización. Implementación `RssFeedSource` (httpx + `feedparser`):
-- GET condicional con `If-None-Match` / `If-Modified-Since`. Un 304 cuenta como lectura correcta sin cambios.
-- Espaciado mínimo por host según `host_min_interval`.
-- Reintentos con backoff exponencial ante 429 y 5xx, respetando `Retry-After`. Un 403/429 que persiste tras los reintentos se guarda en `alert_feeds.last_error` y el feed se salta hasta la siguiente ejecución.
-- Entrada normalizada: `guid`, `title`, `link`, `content` (HTML pasado a texto), `links` (todas las URL del HTML), `author`, `published_at` y `updated_at`.
+**RF5 — Gitea/Forgejo.** Cliente `ForgeClient` para la API compatible de Gitea/Forgejo (`/api/v1/repos/{owner}/{repo}` y `/releases`), sin token (repos públicos):
+- reintentos con backoff ante 429/5xx, respetando `Retry-After`;
+- upsert en `documents` con `source_kind = 'forge'` (valor nuevo del enum), `external_id = '<host>/<owner>/<repo>:release:<id>'`, las 10 últimas releases en la primera ingesta y después solo las nuevas;
+- `content_hash`, firmware heurístico y reglas de vigencia de SPEC002 (repo archivado → `deprecated`, prerelease → `warning`, repo inaccesible → `deprecated` y `last_error`).
 
-**RF6 — Documentos.** Upsert en `documents`:
-- `source_kind`: `reddit` para los feeds `reddit` y `news` para los feeds `news` (valor nuevo del enum, añadido con `ALTER TYPE … ADD VALUE IF NOT EXISTS`);
-- `external_id`: el guid de la entrada (en Reddit, `t3_<id>`). `source_url`: el enlace de la entrada. `published_at`: la fecha de publicación;
-- `content_hash` (sha256 del contenido normalizado): si no cambia, solo se actualiza `last_verified_at`;
-- rango de firmware con `workers/firmware_extract.py` (SPEC002) y `firmware_source = 'heuristic'`, que nunca sobrescribe `manual` ni `llm`;
-- `raw`: la entrada tal como la devuelve el feed;
-- una fila en `feed_entries` por documento, con su `feed_id`.
+**RF6 — Catálogos.** Lectura con la API de GitHub (el `GITHUB_TOKEN` de Actions):
+- Solo se relee si cambia el sha del árbol o del fichero (`last_sha`).
+- **ProsperoStore**: cada `apps/<TITLEID>.json` es una app. **`payload_manager`**: cada entrada del `repository.json`. El formato exacto de cada uno se fija en T1, con un parser por `kind`.
+- Upsert en **`catalog_apps`**: `source_id`, `app_key` (title ID o id de la entrada), `name`, `author`, `version`, `description`, `source_repo` (URL del código, si la hay), `first_seen_at`, `version_changed_at`, `raw`.
+- **Nunca se guardan ni se muestran enlaces de descarga** (D11): `raw` se guarda sin los campos de descarga, y `source_repo` solo se acepta si apunta a una forja (GitHub, Codeberg u otra de `forge_repos`) y no está en `BANNED_DOMAINS`.
+- Un `source_repo` de GitHub que no está en `tracked` ni en `ignored` se propone en `github_candidates` con `matched_by = 'catalog:<id>'`.
 
-**RF7 — Reglas de vigencia.**
+**RF7 — YouTube.** Cliente `YouTubeClient` con `YOUTUBE_API_KEY` (secreto nuevo):
+- `playlistItems.list` sobre la playlist de subidas (1 unidad) y `videos.list` en lote para los detalles (1 unidad). Con 3–5 canales y ejecuciones horarias, unas 240 unidades al día de las 10.000 gratuitas.
+- Upsert en `documents` con `source_kind = 'youtube'`, `external_id = <videoId>`, `source_url = https://www.youtube.com/watch?v=<id>`, título, descripción, `published_at` y firmware heurístico.
+- **Enlaces de la descripción**:
+  - los de dominios prohibidos se eliminan del contenido guardado;
+  - los repos de GitHub que no están en `tracked` ni en `ignored` van a `github_candidates` con `matched_by = 'youtube:<handle>'`;
+  - la descripción nunca se muestra en la UI.
+- Un vídeo eliminado o privado (ya no aparece en `videos.list`) pasa a `deprecated`.
 
-| Situación | Efecto |
-|---|---|
-| La entrada vuelve a aparecer en el feed | `last_verified_at = now()` |
-| El título contiene un `resolved_marker` | `status = warning` y la alerta se desactiva |
-| Feed deshabilitado o quitado de la config | se borran sus documentos y, en cascada, sus `feed_entries` |
-| La entrada desaparece del feed | nada: el RSS solo muestra las últimas N entradas, así que no indica que se haya borrado (limitación conocida) |
+**RF8 — Motor de alertas.** Tabla `alerts` con una clave de idempotencia `dedupe_key` única. Productores, que se ejecutan después de las ingestas:
 
-**RF8 — Detección de alertas.** Para cada entrada nueva o modificada:
-- Coincidencia: alguna keyword de un tipo activo en el título o el contenido, sin distinguir mayúsculas ni tildes y por palabra o frase completa. Si coinciden varios tipos, gana el de mayor `weight` y todas las coincidencias se guardan en `matched_rules`.
-- `feed_entries.alert_type`, `active = true` y `expires_at = published_at + alert_ttl_days`. El reloj cuenta desde la publicación.
-- Si la entrada se modifica y deja de coincidir, `active = false`.
-- La puntuación **no se guarda**: la calcula `active_alerts` (RF10) con la config del momento, así que un cambio de pesos se aplica sin reingestar.
+| Origen | Evento | Tipo | `dedupe_key` |
+|---|---|---|---|
+| GitHub / forja | Release nueva de un repo de `release_alert_categories` | `exploit` (categoría `exploit`/`hen`) o `release` | `release:<external_id>` |
+| GitHub / forja | Prerelease o notas con keywords de `warning` | `warning` | `release:<external_id>` |
+| GitHub / forja | Repo seguido que pasa a archivado | `warning` | `archived:<repo>` |
+| Catálogo | App nueva | `new_app` | `app:<source>:<app_key>` |
+| YouTube | Vídeo nuevo cuyo título coincide con keywords de un tipo | ese tipo (`video` si solo coincide la de `video`) | `video:<videoId>` |
+| Radar | Cambia `firmware_info.latest_firmware` | `firmware` | `firmware:<version>` |
+| Radar | Una entrada de la matriz pasa a `patched` | `patch` | `patched:<entry_id>` |
+
+- Las keywords de `alert_types` también reclasifican el texto de releases y vídeos: si coinciden varios tipos, gana el de mayor peso. La comparación no distingue mayúsculas ni tildes y va por palabra o frase completa.
+- Columnas de `alerts`: `id`, `dedupe_key`, `type`, `origin` (`github`, `forge`, `catalog`, `youtube`, `radar`), `title`, `source_name` (repo, catálogo o canal), `source_url`, `published_at`, `expires_at = published_at + alert_ttl_days`, `document_id` (nullable, FK con cascada), `firmware_min`, `firmware_max`, `active`, `hidden` (para el panel; en esta spec siempre `false`), `created_at` y `updated_at`.
+- **`source_url` de cada origen**: la release, el repo, el vídeo, la nota oficial de Sony o la fuente de la entrada de la matriz. **En las apps del catálogo, el repo de código (`source_repo`)**; si no hay, la ficha JSON del catálogo en GitHub. Nunca una descarga ni la página de la tienda (D11).
+- En la primera ejecución no se generan alertas de eventos anteriores a `first_run_days`.
+- Si el documento de origen pasa a `deprecated` o se borra, la alerta se desactiva o desaparece.
 
 **RF9 — Filtro legal (D3).**
 - `BANNED_DOMAINS` y `banned_domain()` pasan de `firmware_matrix/config.py` a `workers/src/workers/legal.py`. `firmware_matrix` lo importa sin cambiar su comportamiento.
-- Una entrada cuyo enlace o cualquier URL de su contenido pertenezca a un dominio prohibido **no se ingiere** y, si ya existía, se borra. El run lo cuenta en el resumen.
-- La UI solo enlaza a la entrada original (el post de Reddit o el artículo), nunca a otros enlaces que contenga.
+- Ninguna alerta tiene un `source_url` de un dominio prohibido, y la UI solo enlaza a ese `source_url`.
+- Los enlaces prohibidos de descripciones y notas se eliminan del contenido guardado (RF7). Las apps cuyo `source_repo` es prohibido se guardan sin él.
 
-**RF10 — Vista `active_alerts`.** Con `security_invoker`, une `feed_entries`, `documents`, `alert_feeds`, `alert_types` y `alert_settings`. Solo devuelve las alertas que cumplen todo esto:
-- `active` y no `hidden`;
-- `expires_at > now()` y `status = 'active'`;
-- feed y tipo con `enabled`.
-
-Columnas: `type`, `label`, `title`, `source_url`, `feed_name`, `feed_kind`, `published_at`, `expires_at`, `firmware_min`, `firmware_max` y `alert_score = weight × 0.5 ^ (edad_en_horas / half_life_hours)` (time-decay, regla 2).
-
-`feed_entries.hidden` existe para que el panel (SPEC006) oculte una alerta concreta. En esta spec siempre es `false`.
+**RF10 — Vista `active_alerts`.** Con `security_invoker`, une `alerts`, `alert_types` y `alert_settings`, y devuelve las alertas `active`, no `hidden`, con `expires_at > now()` y tipo `enabled`. Calcula `alert_score = weight × 0.5 ^ (edad_en_horas / half_life_hours)` (time-decay, regla 2), así que un cambio de peso se aplica sin reprocesar nada.
 
 **RF11 — Workflow `ingest-alerts.yml`.**
-- Cron `17 * * * *` (minuto alejado de la hora en punto, cuando Actions va más saturado) y `workflow_dispatch`.
-- Usa el secreto `DATABASE_URL`, sin secretos nuevos.
-- `concurrency` sin cancelar y un `timeout-minutes` que cubra el espaciado de Reddit.
-- Registra el run con `tracked_run` (`items_seen` = entradas leídas, `items_upserted` = documentos creados o modificados).
+- Cron `17 * * * *` y `workflow_dispatch`.
+- En orden: `forge-sync`, `catalog-sync`, `youtube-sync` y `alerts-build`. Cada paso registra su run con `tracked_run`, y el fallo de uno no impide los siguientes (`if: !cancelled()`).
+- Secretos `DATABASE_URL` y `YOUTUBE_API_KEY`. Token `GITHUB_TOKEN` integrado (`contents: read`).
+- Las releases de GitHub siguen llegando con `ingest-github.yml` cada 6 h: `alerts-build` las convierte en alertas en su siguiente ejecución.
 
 **RF12 — Web.**
-- **Bloque "Alertas activas" en `/`**, encima del radar porque es lo más urgente:
-  - las 5 primeras de `active_alerts` por `alert_score` y un enlace "Ver todas" a `/alertas`;
-  - cada alerta muestra la etiqueta del tipo **en texto** (además de color), el título, el nombre de la fuente, "hace X horas" con `<time datetime>` y el enlace a la fuente (`rel="noopener noreferrer"`);
-  - si tiene rango de firmware, "FW 13.00–13.60" con enlace a `/firmware/<version>`;
-  - sin alertas: "Sin alertas en los últimos N días" y la hora de la última ingesta correcta (`ingestion_runs`);
-  - si la última ingesta correcta tiene más de 3 h, el aviso "Las alertas pueden no estar al día".
-- **`/alertas`**: todas las alertas activas, filtrables con `?tipo=` (funciona sin JS). Un tipo desconocido muestra el listado completo con un aviso.
+- **Bloque "Alertas activas" en `/`**, encima del radar:
+  - las 5 primeras por `alert_score` y "Ver todas" → `/alertas`;
+  - cada alerta muestra la etiqueta del tipo **en texto**, el título, la fuente (repo, catálogo o canal), "hace X horas" con `<time datetime>`, el enlace a `source_url` (`rel="noopener noreferrer"`) y el rango de firmware con enlace a `/firmware/<version>` si lo tiene;
+  - sin alertas: "Sin alertas en los últimos N días" y la hora de la última ejecución correcta de `alerts-build`;
+  - si esa ejecución tiene más de 3 h, el aviso "Las alertas pueden no estar al día".
+- **`/alertas`**: todas, filtrables por `?tipo=` (sin JS). Un tipo desconocido muestra el listado completo con un aviso.
 - Lectura con `"use cache"` + `cacheLife("minutes")`.
 
-**RF13 — `GET /api/alerts`.** Devuelve `{ generatedAt, lastIngestAt, items: [{ type, label, title, source, sourceKind, url, publishedAt, expiresAt, alertScore, firmwareMin, firmwareMax }] }`. Admite `?type=`. Un tipo desconocido devuelve 400. Comparte la función de datos con las páginas.
+**RF13 — `GET /api/alerts`.** Devuelve `{ generatedAt, lastBuildAt, items: [{ type, label, origin, title, source, url, publishedAt, expiresAt, alertScore, firmwareMin, firmwareMax }] }`. Admite `?type=`. Un tipo desconocido devuelve 400.
 
 ## Requisitos no funcionales
-- **Coste 0**: feeds públicos y Actions en un repo público. Unas 24 ejecuciones al día de pocos minutos.
-- **Respeto a las fuentes**: User-Agent descriptivo y sin datos personales, GET condicional, espaciado por host (60 s en Reddit) y nunca más de una lectura por feed y ejecución.
-- **Resiliencia**: el fallo de un feed no detiene el resto. El run acaba en `success` si se procesó la mayoría de feeds y en `error` si fallaron todos. Los errores se redactan con `workers.redact`.
-- **Idempotencia**: repetir una ejecución sin cambios no crea documentos ni cambia ningún `content_hash`. `alerts-config-sync` repetido deja la BD igual.
-- **Tests sin red**: el conector se prueba con feeds grabados (RSS y Atom) con `httpx` + `respx`, incluidos 304, 429 con `Retry-After`, 403 y 5xx. Los tests de BD siguen el patrón de SPEC001 (marca `db`).
-- **Privacidad**: del autor solo se guarda el nombre público que trae el feed (`documents.author`).
-- **Legal**: RF2 y RF9. La lista de dominios prohibidos sigue en el código, con tests.
-- **Accesibilidad y responsive**: mismo criterio que SPEC003/004. El tipo de alerta nunca se indica solo con color.
-- **Seguridad**: `anon` solo lee (RLS y grants según el patrón de `20261216000100_github.sql`). No lee `alert_feeds.last_error`, `etag` ni `last_modified`. Las policies de escritura para el rol de administración llegan en SPEC006.
+- **Coste 0**: APIs gratuitas (GitHub con el token de Actions, Gitea/Forgejo público y la cuota gratuita de la YouTube Data API) y Actions en un repo público.
+- **Cuotas**:
+  - YouTube: < 500 unidades al día. Si la API devuelve `quotaExceeded`, el paso termina limpio y lo anota en `last_error`.
+  - GitHub: los catálogos solo se releen si cambia el sha.
+  - Gitea/Forgejo: espaciado ≥ 1 s por host.
+- **Resiliencia**: el fallo de una fuente no detiene el resto. Un paso acaba en `success` si se procesó la mayoría de sus fuentes. Los errores se redactan con `workers.redact`; la API key de YouTube nunca aparece en logs ni en columnas.
+- **Idempotencia**: repetir una ejecución sin cambios no crea documentos, apps ni alertas (por `dedupe_key`) ni cambia ningún `content_hash`.
+- **Tests sin red**: respuestas grabadas (`httpx` + `respx`) de Gitea/Forgejo, de la API de contenidos de GitHub y de YouTube, incluidos 404, 429, 5xx y `quotaExceeded`. Los tests de BD siguen el patrón de SPEC001.
+- **Legal**: RF2, RF9 y D11. La lista de dominios prohibidos sigue en el código, con tests.
+- **Accesibilidad y responsive**: mismo criterio que SPEC003/004. El tipo nunca se indica solo con color.
+- **Seguridad**: `anon` solo lee (patrón de `20261216000100_github.sql`). No lee `last_error`, `last_sha` ni el `raw` de `catalog_apps`. Escritura de administración en SPEC006.
 
 ## Modelo de datos / contratos
-- **Migración `supabase/migrations/2026XXXX_alerts.sql`:**
-  - `alter type public.source_kind add value if not exists 'news'`. Va en una migración propia, porque un valor nuevo de un enum no se puede usar en la misma transacción en que se añade;
-  - tablas `alert_settings` (una fila, con CHECK de valores positivos), `alert_feeds` y `alert_types` (RF3);
-  - `feed_entries`: `document_id uuid pk references documents on delete cascade`, `feed_id text references alert_feeds on delete cascade`, `alert_type text references alert_types`, `matched_rules text[]`, `active boolean`, `hidden boolean default false`, `expires_at timestamptz`, `updated_at`. Índice `(active, expires_at desc)`;
-  - vista `active_alerts` (RF10);
+- **Migración `2026XXXX_alerts_enum.sql`**: `alter type public.source_kind add value if not exists 'forge'`. Va en una migración propia, porque un valor nuevo de un enum no se puede usar en la misma transacción en que se añade.
+- **Migración `2026XXXX_alerts.sql`**:
+  - tablas de RF3, `catalog_apps` (único `(source_id, app_key)`) y `alerts` (`dedupe_key` único, índice `(active, expires_at desc)`);
+  - vista `active_alerts`;
   - triggers `updated_at`, RLS, grants y policies de lectura para `anon`.
 - **Workers:**
-  - `workers/config/alert_feeds.yaml`;
+  - `workers/config/alerts.yaml`;
   - `src/workers/legal.py`;
-  - `src/workers/alerts/`: `config.py` (YAML y validación), `config_sync.py`, `source.py` (`FeedSource`, `RssFeedSource`), `detect.py` (detección pura), `sync.py`;
-  - jobs `alerts-config-sync` (con `--check`) y `alerts-sync` en `cli.py`;
-  - dependencia `feedparser`;
-  - workflows `.github/workflows/ingest-alerts.yml` y `alerts-config-sync.yml`, y paso `--check` en `ci.yml`.
+  - `src/workers/alerts/`: `config.py` (YAML y validación), `config_sync.py`, `classify.py` (keywords, puro), `build.py` (productores);
+  - `src/workers/forge/` (cliente y sync), `src/workers/catalogs/` (parsers por `kind` y sync), `src/workers/youtube/` (cliente y sync);
+  - jobs en `cli.py`: `alerts-config-sync` (con `--check`), `forge-sync`, `catalog-sync`, `youtube-sync` y `alerts-build`;
+  - workflows `ingest-alerts.yml` y `alerts-config-sync.yml`, y paso `--check` en `ci.yml`;
+  - `YOUTUBE_API_KEY` en `.env.example` y en los secretos de GitHub.
 - **Web:**
-  - `src/lib/alerts.ts` (tipos y funciones puras), `src/lib/get-alerts.ts` (lectura con caché);
+  - `src/lib/alerts.ts`, `src/lib/get-alerts.ts`;
   - `src/components/alerts/`;
   - `src/app/alertas/page.tsx`, `src/app/api/alerts/route.ts`;
   - bloque en `src/app/page.tsx`.
 
 ## Criterios de aceptación
-- **CA1** La verificación de fuentes (RF1) se ejecuta en GitHub Actions. La lista inicial de feeds y keywords queda anotada en "Decisiones" con los códigos HTTP medidos, y cada feed tiene su `review_note`.
-- **CA2** `alerts-config-sync --check` acepta el YAML del repo y rechaza, con un mensaje que nombra el elemento culpable: un `id` duplicado o que no es kebab-case, un `kind` o `type` desconocido, una URL sin https o de un dominio prohibido, la falta de `review_note`, un peso no positivo y un tipo activo sin keywords (tests con fixtures). La CI ejecuta `--check`.
-- **CA3** `alerts-config-sync` es idempotente. Un feed quitado del YAML desaparece con sus documentos y sus `feed_entries`. El estado interno de los feeds (`etag`, `last_*`) no se pisa.
-- **CA4** Con feeds grabados, `alerts-sync` crea un documento por entrada (sin las anteriores a `first_run_days`) con `published_at`, `last_verified_at`, `status` y `source_url`, y `source_kind` `reddit` o `news` según el feed. Una segunda ejecución con 304 o con el mismo contenido no crea nada ni cambia ningún `content_hash`.
-- **CA5** La detección pasa la tabla de fixtures (con títulos reales de T1): keyword sin distinguir mayúsculas ni tildes y por palabra completa, varios tipos (gana el de mayor peso), tipo deshabilitado (no cuenta) y marcador de resuelto (`warning` y sin alerta).
-- **CA6** pgTAP: `active_alerts` excluye las alertas caducadas, ocultas, inactivas, de feeds o tipos deshabilitados y de documentos que no están `active`. `alert_score` sigue la fórmula de time-decay, y **cambiar un `weight` en `alert_types` cambia el orden sin reingestar**.
-- **CA7** Una entrada con un enlace a un dominio prohibido no crea documento ni alerta, y una ya existente se borra al volver a verla así. `firmware_matrix` sigue pasando sus tests con `legal.py`.
-- **CA8** Conector: con 429 (`Retry-After`) y 5xx simulados reintenta y continúa. Un 403 persistente se guarda en `last_error` sin detener los demás feeds. Se respeta el espaciado por host.
-- **CA9** pgTAP: `anon` puede leer `alert_settings`, `alert_types`, `alert_feeds` (sin `last_error`, `etag` ni `last_modified`), `feed_entries` y `active_alerts`, pero no puede escribir.
-- **CA10** Tests de vitest: "hace X horas", orden por `alertScore`, aviso de datos atrasados, mensaje vacío y validación de `?type=` / `?tipo=`.
-- **CA11** En local con `next build` + `next start` y datos reales de la BD local: el bloque aparece encima del radar, `/alertas?tipo=dns` filtra y `/api/alerts?type=foo` devuelve 400.
-- **CA12** Tras desplegar en dos pasos (migración aprobada en `migrate`, `alerts-config-sync` e `ingest-alerts` en verde en GitHub), la portada de Vercel muestra alertas reales o el mensaje vacío con la hora de la última ingesta.
+- **CA1** El sondeo (RF1) se ejecuta en Actions. Las listas iniciales de canales, catálogos y repos de forja, con su `review_note`, y las keywords quedan anotadas en "Decisiones" con los datos medidos.
+- **CA2** `alerts-config-sync --check` acepta el YAML del repo y rechaza, con un mensaje que nombra el elemento culpable, cada caso de RF4 (tests con fixtures). La CI lo ejecuta.
+- **CA3** `alerts-config-sync` es idempotente, resuelve los handles de YouTube y borra los datos derivados de una fuente quitada sin pisar el estado interno.
+- **CA4** Forja: con respuestas grabadas, se crean los documentos `forge` de las releases con sus metadatos de vigencia. Una segunda ejecución no cambia nada, y las reglas de archivado, prerelease e inaccesible se aplican.
+- **CA5** Catálogos: con ficheros grabados de ProsperoStore y de `repository.json`, se crean las `catalog_apps` sin enlaces de descarga. Un sha sin cambios no relee nada. Un `source_repo` nuevo aparece en `github_candidates`.
+- **CA6** YouTube: con respuestas grabadas, se crean los documentos de vídeo, se eliminan los enlaces prohibidos de la descripción, los repos nuevos van a `github_candidates` y `quotaExceeded` termina limpio. La API key no aparece en ningún log.
+- **CA7** `alerts-build` genera cada fila de la tabla de RF8 a partir de fixtures en la BD, no duplica en una segunda ejecución (`dedupe_key`), respeta `first_run_days` y desactiva la alerta de un documento `deprecated`.
+- **CA8** La clasificación pasa la tabla de fixtures (títulos reales de T1): keywords sin distinguir mayúsculas ni tildes, por palabra completa, gana el tipo de mayor peso y los tipos deshabilitados no cuentan.
+- **CA9** pgTAP: `active_alerts` excluye las alertas caducadas, ocultas, inactivas o de tipos deshabilitados. `alert_score` sigue la fórmula y cambiar un `weight` cambia el orden. `anon` lee las tablas públicas sin `last_error`, `last_sha` ni `raw`, y no puede escribir.
+- **CA10** Legal: ninguna alerta generada con fixtures tiene un `source_url` prohibido ni de descarga. Las apps del catálogo enlazan a su repo de código. `firmware_matrix` sigue en verde con `legal.py`.
+- **CA11** Tests de vitest: "hace X horas", orden por `alertScore`, aviso de datos atrasados, mensaje vacío y validación de `?type=` / `?tipo=`.
+- **CA12** En local con `next build` + `next start` y datos reales: el bloque aparece encima del radar, `/alertas?tipo=new_app` filtra y `/api/alerts?type=foo` devuelve 400.
+- **CA13** Tras desplegar en dos pasos (migraciones aprobadas en `migrate`, `alerts-config-sync` e `ingest-alerts` en verde en GitHub), la portada de Vercel muestra alertas reales.
 
 ## Decisiones
-- **D1 — Feeds RSS curados en lugar de la API de Reddit.** Comprobado el 16-12-2026: el `.json` público devuelve 403 y el RSS da 429 con pocas peticiones. Fuentes de terceros sitúan el cierre del `.json` sin autenticar hacia el 30-05-2026, y las apps OAuth nuevas necesitan aprobación previa, que puede no llegar. Reddit queda como feed RSS best-effort, junto a webs de noticias. Referencias: [DEV Community](https://dev.to/tonywangca/why-reddit-blocked-unauthenticated-json-in-2026-and-how-to-still-get-reddit-data-58b9), [FetchLayer](https://fetchlayer.dev/blog/reddit-api-closed-2026).
-- **D2 — Detección con reglas configurables.** Keywords y peso por tipo en la config. Es determinista y se prueba con fixtures. La clasificación con LLM llega en SPEC007.
-- **D3 — Publicación automática con filtro legal.** Sin cola de revisión, para que una caída de DNS se vea a tiempo. Las fuentes se revisan al admitirlas (D10) y las entradas con enlaces prohibidos se descartan.
-- **D4 — Cada hora y 7 días.** Cron horario. Una alerta se ve 7 días desde su publicación (`alert_ttl_days`) y la entrada se queda en `documents` para el RAG.
-- **D5 — Sin comentarios.** Solo se ingieren las entradas de los feeds.
-- **D6 — Sin agrupar duplicados.** Cada entrada es una alerta. Se revisa con datos reales tras unas semanas. La agrupación semántica encaja mejor con los embeddings de SPEC007.
-- **D7 — Orden por time-decay.** Sin métricas de interacción en RSS, `alert_score = weight × 0.5^(edad_h / half_life_hours)`. La regla 4 (score de actividad normalizado) no aplica a esta spec.
-- **D8 — Configuración en BD con YAML transitorio.** El worker y la web leen la config de la BD. Hasta SPEC006 (panel de administración), un YAML validado y revisado por PR se vuelca a esas tablas. SPEC006 retirará el YAML.
-- **D9 — X preparado, conector en SPEC010.** La API de X es de pago por uso (unos 1–3 $/mes con pocas cuentas) y rompe el objetivo de coste 0. `alert_feeds.kind` ya admite `x` y `FeedSource` está pensada para `XSource`. Referencia: [docs.x.com — Pricing](https://docs.x.com/x-api/getting-started/pricing).
+- **D1 — Sin Reddit ni RSS.** Reddit bloquea el `.json` sin autenticar (403) y su RSS devuelve 404 desde Actions y desde local (mediciones del Contexto). Las webs con RSS útiles apenas cubren PS5. El usuario decide dejar el RSS y usar fuentes estructuradas. Referencias: [DEV Community](https://dev.to/tonywangca/why-reddit-blocked-unauthenticated-json-in-2026-and-how-to-still-get-reddit-data-58b9), [FetchLayer](https://fetchlayer.dev/blog/reddit-api-closed-2026).
+- **D2 — Alertas por eventos y reglas configurables.** Cada origen produce eventos concretos (RF8), y las keywords configurables reclasifican el texto. Es determinista y se prueba con fixtures. El LLM llega en SPEC007.
+- **D3 — Publicación automática con filtro legal.** Sin cola de revisión. Las fuentes se revisan al admitirlas (D10).
+- **D4 — Cada hora y 7 días.**
+- **D5 — YouTube sin transcripciones.** La API oficial solo da subtítulos al dueño del canal, y las vías no oficiales se bloquean desde las IPs de Actions y rozan los términos de YouTube. Se usan título, descripción y enlaces. Las transcripciones se estudian en SPEC008.
+- **D6 — Sin agrupar duplicados.** Se revisa con datos reales. La agrupación semántica encaja con SPEC007.
+- **D7 — Orden por time-decay.** `alert_score = weight × 0.5^(edad_h / half_life_hours)`. La regla 4 (score de actividad) no aplica.
+- **D8 — Configuración en BD con YAML transitorio** hasta SPEC006.
+- **D9 — Discord fuera.** Leer servidores sin un bot invitado por sus administradores incumple los términos de Discord. Se anota como idea en el índice.
 - **D10 — Admisión de fuentes con criterio legal.** Ver RF2. @DLPSTeam queda excluida.
+- **D11 — ProsperoStore y catálogos solo como información.** Se guardan nombre, autor, versión, descripción y repo de código. Nunca se guardan ni se muestran enlaces de descarga ni la página de la tienda. El enlace de la alerta es el repo de código del desarrollador (regla 3: toda alerta cita su fuente), igual que ya se enlazan los repos seguidos. El catálogo de ProsperoStore solo lista apps nativas, no aloja binarios y tiene un proceso de retirada por copyright, lo que lo hace compatible con la regla 5.
+- **D12 — X preparado, conector en SPEC010** (de pago por uso). Referencia: [docs.x.com — Pricing](https://docs.x.com/x-api/getting-started/pricing).
 
 ## Preguntas abiertas
-- Ninguna. La lista inicial de feeds y keywords se fija en T1 y se anota aquí como decisión (RF1).
+- Ninguna. Las listas iniciales de fuentes, el formato de los catálogos y las keywords se fijan en T1 y se anotan aquí como decisión (RF1).

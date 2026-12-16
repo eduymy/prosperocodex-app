@@ -1,6 +1,6 @@
 # AGENTS.md — Prospero Codex
 
-Base de conocimiento **viva** de la scene de PS5 (jailbreak, homebrew, firmware). Ingesta continua desde GitHub, Reddit y YouTube + buscador RAG híbrido con **control estricto de vigencia temporal**. La regla central es que un dato sin fecha ni rango de firmware no vale nada.
+Base de conocimiento **viva** de la scene de PS5 (jailbreak, homebrew, firmware). Ingesta continua desde forjas de código (GitHub, Gitea/Forgejo), catálogos homebrew y YouTube + buscador RAG híbrido con **control estricto de vigencia temporal**. La regla central es que un dato sin fecha ni rango de firmware no vale nada.
 
 ## Metodología: Spec-Driven Development (SDD)
 
@@ -52,7 +52,7 @@ Estado: draft | approved | in-progress | done   ·   Depende de: SPEC00Y
 
 | Capa | Dónde corre | Responsabilidad |
 |---|---|---|
-| Ingesta | `workers/` en GitHub Actions (cron) | Conectores GitHub, Reddit y YouTube. Idempotentes, con reintentos y respeto de los rate limits. |
+| Ingesta | `workers/` en GitHub Actions (cron) | Conectores de forjas (GitHub, Gitea/Forgejo), catálogos homebrew y YouTube. Idempotentes, con reintentos y respeto de los rate limits. |
 | Procesamiento | `workers/` | Normalización, chunking, metadatos de vigencia y embeddings. |
 | Datos | Supabase | PostgreSQL + pgvector: relacional y vectorial en un único sitio. |
 | Consulta | `apps/web` en Vercel | Route handlers de Next.js (búsqueda híbrida, ranking, firmware, chat) + UI. |

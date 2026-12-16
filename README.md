@@ -1,6 +1,6 @@
 # Prospero Codex
 
-Base de conocimiento viva de la scene de PS5: ingesta continua desde GitHub, Reddit y YouTube, más un buscador RAG con control de vigencia por firmware y fecha.
+Base de conocimiento viva de la scene de PS5: ingesta continua desde forjas de código (GitHub, Gitea/Forgejo), catálogos homebrew y YouTube, más un buscador RAG con control de vigencia por firmware y fecha.
 
 - Metodología, arquitectura y reglas: [`AGENTS.md`](AGENTS.md)
 - Specs y hoja de ruta: [`docs/README.md`](docs/README.md)
