@@ -10,7 +10,7 @@ Estados: `planned` (prevista, sin redactar) · `draft` · `approved` · `in-prog
 | [SPEC002](SPEC002-ingesta-github/spec.md) | Ingesta de GitHub | done | SPEC001 | Repos seguidos, métricas, README y releases cada 6 h; descubrimiento de candidatos. |
 | [SPEC003](SPEC003-ranking-apps/spec.md) | Ranking de apps | done | SPEC002 | Score de actividad y "Top apps activas" en la portada. |
 | [SPEC004](SPEC004-radar-firmware/spec.md) | Radar de firmware | done | SPEC001, SPEC002, SPEC003 | Matriz de compatibilidad verificada y selector de firmware. |
-| [SPEC005](SPEC005-alertas-scene/spec.md) | Alertas de la scene | approved | SPEC002, SPEC004 | Alertas en el dashboard a partir de releases (GitHub, Gitea/Forgejo), catálogos homebrew (ProsperoStore, `repository.json`), vídeos de YouTube (Data API) y cambios del radar. |
+| [SPEC005](SPEC005-alertas-scene/spec.md) | Alertas de la scene | approved | SPEC002, SPEC004 | Alertas en el dashboard a partir de releases de GitHub, catálogos homebrew (ProsperoStore, `repository.json`), vídeos de YouTube (Data API) y cambios del radar. |
 | SPEC006 | Panel de administración | planned | SPEC002, SPEC003, SPEC004, SPEC005 | Acceso con usuario y contraseña. Edición visual de alertas (fuentes, tipos, keywords, pesos), repos de GitHub y candidatos, matriz de firmware y señales, pesos del ranking y estado de las ingestas. Los YAML pasan a la BD como fuente de verdad. |
 | SPEC007 | RAG y embeddings | planned | SPEC002, SPEC005 | Chunking, embeddings, búsqueda híbrida con time-decay y extracción de firmware con LLM. |
 | SPEC008 | YouTube en la búsqueda | planned | SPEC005, SPEC007 | Transcripciones y segmentos de los vídeos (que ya ingiere SPEC005) para la búsqueda. |
@@ -19,12 +19,13 @@ Estados: `planned` (prevista, sin redactar) · `draft` · `approved` · `in-prog
 
 ## Pendientes y mantenimiento
 
-- [ ] Cambiar `latest_firmware.source_url` en [`workers/config/firmware_matrix.yaml`](../workers/config/firmware_matrix.yaml) a la página oficial de Sony (`https://www.playstation.com/en-us/support/hardware/ps5/system-software-info/`) cuando muestre la 26.08-14.42.00. El 16-12-2026 aún mostraba la 14.40.
+- [ ] Sony publicó el firmware 14.42 el 15-12-2026 (visto en los vídeos del sondeo de SPEC005): actualizar `latest_firmware` y cambiar `latest_firmware.source_url` en [`workers/config/firmware_matrix.yaml`](../workers/config/firmware_matrix.yaml) a la página oficial de Sony (`https://www.playstation.com/en-us/support/hardware/ps5/system-software-info/`) cuando muestre la 26.08-14.42.00. El 16-12-2026 aún mostraba la 14.40.
 - [ ] Revisar la matriz de firmware cada 30 días (`stale_after_days`) y cuando aparezcan señales "Pendiente de revisar".
 
 ## Ideas sin spec
 
 - Discord: solo con un bot invitado por los administradores de cada servidor (ver D9 de SPEC005).
+- Gitea/Forgejo (Codeberg…): conector de releases cuando aparezca un proyecto relevante fuera de GitHub (ver D13 de SPEC005).
 
 ## Cambios fuera de specs
 
