@@ -7,9 +7,9 @@ import { RadarResult } from "@/components/radar/radar-result";
 import { getRadarData } from "@/lib/get-radar";
 import { buildRadar, firmwarePath, normalizeVersion } from "@/lib/radar";
 
-// The version is validated before anything streams, so an invalid one gets a real 404 and a
-// non-canonical one a real redirect. This blocks only on `params` (no I/O); the radar data
-// still streams inside <Suspense>.
+// The heading reads `params` outside <Suspense>; that only blocks on the URL (no I/O) and the
+// radar data still streams. Real 404/308 statuses come from src/proxy.ts, because this page is
+// served from a prerendered shell; the checks below are a fallback for client navigations.
 export const instant = false;
 
 export async function generateMetadata({ params }: PageProps<"/firmware/[version]">): Promise<Metadata> {
