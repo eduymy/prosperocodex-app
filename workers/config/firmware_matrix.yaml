@@ -1,0 +1,50 @@
+# SPEC004 — Verified PS5 firmware compatibility matrix (source of truth, D1).
+#
+# Every change goes through a PR. `uv run python -m workers firmware-sync --check` validates it
+# (also in CI) and the firmware-sync workflow loads it into the database after merge.
+#
+# Rules:
+# - Only public exploits, HENs and homebrew payloads. Never link firmware images, PKGs or
+#   games (banned domains are enforced by the validator).
+# - verified_at = the day a person checked the range against source_url.
+# - firmware_max empty = "and later" (up to latest_firmware).
+# - kind: exploit | hen | payload        state: works | partial | patched
+# - repo (optional) must be tracked in github_repos.yaml; it enables "pending review" signals.
+
+settings:
+  stale_after_days: 30   # D2: older verifications are flagged as possibly outdated
+
+latest_firmware:
+  # 26.08-14.42.00, released 2026-12-15. On 2026-12-16 Sony's official page
+  # (https://www.playstation.com/en-us/support/hardware/ps5/system-software-info/) still
+  # listed 26.08-14.40.00; switch source_url to it once updated.
+  version: "14.42"
+  source_url: https://www.playstationlifestyle.net/2026/12/15/ps5-system-update-december-14-15-2026-patch-notes
+  verified_at: 2026-12-16
+
+entries:
+  - id: relapse-exploit
+    name: Relapse Exploit
+    kind: exploit
+    repo: ntfargo/Relapse-Exploit
+    firmware_min: "7.00"
+    firmware_max: "13.60"
+    state: works
+    source_url: https://github.com/ntfargo/Relapse-Exploit
+    verified_at: 2026-12-16
+    notes: >-
+      Cadena WebKit + kernel. El README avisa de que el navegador puede necesitar varios
+      intentos y de que la fase de kernel puede colgar la consola. Repo archivado.
+
+  - id: kstuff-ng
+    name: kstuff-ng
+    kind: payload
+    repo: EchoStretch/kstuff-ng
+    firmware_min: "1.00"
+    firmware_max: "13.60"
+    state: works
+    source_url: https://github.com/EchoStretch/kstuff-ng/releases/tag/v1.05
+    verified_at: 2026-12-16
+    notes: >-
+      Necesita un exploit y un loader previos. En retail 1.05, 1.10, 1.11 y 1.13 el gestor
+      de FPKG está desactivado.

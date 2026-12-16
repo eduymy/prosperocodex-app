@@ -39,12 +39,14 @@ uv run python -m pytest            # incluye los tests de BD si DATABASE_URL est
 uv run python -m workers healthcheck
 GITHUB_TOKEN=$(gh auth token) uv run python -m workers github-sync       # SPEC002
 GITHUB_TOKEN=$(gh auth token) uv run python -m workers github-discover   # ~2 min
+uv run python -m workers firmware-sync --check   # SPEC004: valida la matriz sin BD
+uv run python -m workers firmware-sync           # SPEC004: carga la matriz en la BD
 
 # 4. Web
 cd ../apps/web
 pnpm install
 cp ../../.env .env.local           # Next.js lee .env.local
-pnpm dev                           # http://localhost:3000 (ranking), /estado, /api/health y /api/ranking
+pnpm dev                           # http://localhost:3000 (radar y ranking), /firmware/13.60, /estado y /api/*
 ```
 
 Otros comandos: `pnpm db:reset` (recrea la BD aplicando todas las migraciones) y `pnpm db:stop`.
@@ -58,6 +60,16 @@ La lista vive en [`workers/config/github_repos.yaml`](workers/config/github_repo
 - **Aprobar**: añadirlo a `tracked` con su `category`.
 - **Rechazar**: añadirlo a `ignored` con un `reason`.
 - Los marcados como **sensibles** (dumpers, formatos de paquetes, trucos) requieren comprobar antes que no enlazan juegos ni PKGs.
+
+## Matriz de firmware (SPEC004)
+
+El radar se alimenta de [`workers/config/firmware_matrix.yaml`](workers/config/firmware_matrix.yaml), revisada por PR. Para añadir o actualizar una entrada:
+
+1. Comprueba el rango en la fuente (README, notas de release u otra fuente reconocida) y pon `verified_at` con la fecha de hoy.
+2. Ejecuta `uv run python -m workers firmware-sync --check`. La CI lo comprueba también y rechaza rangos incoherentes, fechas futuras, repos no seguidos y dominios prohibidos.
+3. Tras el merge, el workflow `firmware-sync` carga la matriz en la BD. Actualiza también `latest_firmware` cuando Sony publique un firmware nuevo.
+
+Los datos con más de `stale_after_days` días se marcan como posiblemente desfasados. Las releases que declaran otro rango aparecen como "Pendiente de revisar".
 
 ## Migraciones en producción
 

@@ -32,6 +32,8 @@ jobs:
       - run: uv sync --locked
       - run: uv run ruff check .
       - run: uv run ruff format --check .
+      - name: firmware matrix (SPEC004 / RF2)
+        run: uv run python -m workers firmware-sync --check
       - run: uv run python -m pytest -m "not db"
 
   web:
