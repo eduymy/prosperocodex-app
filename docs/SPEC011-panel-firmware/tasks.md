@@ -32,7 +32,7 @@ Orden recomendado: de arriba abajo. Cada tarea termina con sus tests en verde. E
 
 ## Verificación y despliegue
 - [x] **T8 — Verificación local** (orquestador). En verde: pgTAP, ruff, pytest, lint, typecheck, vitest y build. Las comprobaciones de CA6 se hacen con `next build` + `next start` y la BD local con datos reales. *(CA6)*
-- [ ] **T9 — Despliegue en dos pasos** (orquestador y usuario):
+- [x] **T9 — Despliegue en dos pasos** (orquestador y usuario):
   1. Migración y workers → CI → `migrate` (lo aprueba el usuario) → `alerts-build` en verde.
   2. Web → Vercel → un cambio de prueba en el panel se ve en el radar y después se deshace.
 

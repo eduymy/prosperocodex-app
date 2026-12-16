@@ -14,8 +14,8 @@ Estados: `planned` (prevista, sin redactar) · `draft` · `approved` · `in-prog
 | [SPEC004](SPEC004-radar-firmware/spec.md) | Radar de firmware | done | SPEC001, SPEC002, SPEC003 | Matriz de compatibilidad verificada y selector de firmware. |
 | [SPEC005](SPEC005-alertas-scene/spec.md) | Alertas de la scene | done | SPEC002, SPEC004 | Alertas en el dashboard a partir de releases de GitHub, catálogos homebrew (ProsperoStore, `repository.json`), vídeos de YouTube (Data API) y cambios del radar. |
 | [SPEC006](SPEC006-panel-admin/spec.md) | Panel de administración | done | SPEC002, SPEC003, SPEC005 | Acceso con usuario y contraseña (Supabase Auth + RLS) y edición visual de candidatos y repos de GitHub, descubrimiento, alertas y pesos del ranking; estado de las ingestas e historial de cambios. `github_repos.yaml` y `alerts.yaml` pasan a la BD. |
-| [SPEC011](SPEC011-panel-firmware/spec.md) | Panel de la matriz de firmware | in-progress | SPEC004, SPEC006 | Edición de la matriz de firmware y revisión de señales desde el panel; `firmware_matrix.yaml` pasa a la BD. Va justo después de SPEC006. |
-| SPEC012 | Sistema de diseño con shadcn/ui | planned | SPEC006 | Tema (claro/oscuro con interruptor), componentes shadcn/ui sobre Tailwind, menú lateral en el panel y revisión de usabilidad y accesibilidad, para un acabado más profesional. |
+| [SPEC011](SPEC011-panel-firmware/spec.md) | Panel de la matriz de firmware | done | SPEC004, SPEC006 | Edición de la matriz de firmware y revisión de señales desde el panel; `firmware_matrix.yaml` pasa a la BD. Va justo después de SPEC006. |
+| SPEC012 | Sistema de diseño con shadcn/ui | planned | SPEC006 | Tema (claro/oscuro con interruptor), componentes shadcn/ui sobre Tailwind, menú lateral en el panel, indicador de guardado en los botones del panel (spinner y botón desactivado mientras se envía, para que no se pulse dos veces) y revisión de usabilidad y accesibilidad, para un acabado más profesional. |
 | SPEC007 | RAG y embeddings | planned | SPEC002, SPEC005 | Chunking, embeddings, búsqueda híbrida con time-decay y extracción de firmware con LLM. |
 | SPEC008 | YouTube en la búsqueda | planned | SPEC005, SPEC007 | Transcripciones y segmentos de los vídeos (que ya ingiere SPEC005) para la búsqueda. |
 | SPEC009 | Chat a dos columnas | planned | SPEC007, SPEC008 | Respuesta con fuentes citadas a la izquierda y vídeos relacionados a la derecha. |
@@ -30,7 +30,7 @@ Estados: `planned` (prevista, sin redactar) · `draft` · `approved` · `in-prog
 
 - Discord: solo con un bot invitado por los administradores de cada servidor (ver D9 de SPEC005).
 - Panel: MFA y recuperación de contraseña por email (requiere SMTP; ver D7 de SPEC006).
-- Panel: hacer más visible ignorar candidatos (botón por candidato y el lote encima de la lista; ahora el lote está al final de la página).
+- Panel: hacer más visible ignorar candidatos (botón por candidato y el lote encima de la lista; ahora el lote está al final de la página). Entra en SPEC012.
 - Firmware: detectar automáticamente la última versión publicada por Sony y proponerla en el panel (ver D3 de SPEC011).
 - Gitea/Forgejo (Codeberg…): conector de releases cuando aparezca un proyecto relevante fuera de GitHub (ver D13 de SPEC005).
 
