@@ -26,3 +26,6 @@ supabase/.branches/
 Thumbs.db
 .vscode/
 .idea/
+
+# Claude Code: personal settings (not shared)
+.claude/settings.local.json

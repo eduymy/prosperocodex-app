@@ -22,6 +22,8 @@ docs/
 
 Numeración correlativa (`SPEC001`, `SPEC002`…), sin reutilizar números. Una spec puede declarar dependencias de otras.
 
+**Índice**: [`docs/README.md`](docs/README.md) lista todas las specs, también las previstas (`planned`), con su estado y dependencias. Se actualiza en el mismo commit en que una spec se crea o cambia de estado.
+
 ### Plantilla `spec.md`
 ```markdown
 # SPEC00X — Título

@@ -1,0 +1,18 @@
+# Índice de specs
+
+Hoja de ruta de Prospero Codex. Cada spec vive en `docs/SPEC00X-nombre/` (ver el método en [`AGENTS.md`](../AGENTS.md)). Este índice se actualiza cada vez que una spec se crea o cambia de estado.
+
+Estados: `planned` (prevista, sin redactar) · `draft` · `approved` · `in-progress` · `done`.
+
+| Spec | Título | Estado | Depende de | Qué aporta |
+|---|---|---|---|---|
+| [SPEC001](SPEC001-fundacion/spec.md) | Fundación | done | — | Monorepo, BD con metadatos de vigencia, CI y despliegue. |
+| [SPEC002](SPEC002-ingesta-github/spec.md) | Ingesta de GitHub | done | SPEC001 | Repos seguidos, métricas, README y releases cada 6 h; descubrimiento de candidatos. |
+| [SPEC003](SPEC003-ranking-apps/spec.md) | Ranking de apps | done | SPEC002 | Score de actividad y "Top apps activas" en la portada. |
+| [SPEC004](SPEC004-radar-firmware/spec.md) | Radar de firmware | done | SPEC001, SPEC002, SPEC003 | Matriz de compatibilidad verificada y selector de firmware. |
+| SPEC005 | Alertas de Reddit | planned | SPEC001 | Ingesta de Reddit y feed de alertas del dashboard (caídas de DNS, parches nuevos…). |
+| SPEC006 | RAG y embeddings | planned | SPEC002, SPEC005 | Chunking, embeddings, búsqueda híbrida con time-decay y extracción de firmware con LLM. |
+| SPEC007 | YouTube | planned | SPEC006 | Ingesta de vídeos y sus segmentos para la búsqueda. |
+| SPEC008 | Chat a dos columnas | planned | SPEC006, SPEC007 | Respuesta con fuentes citadas a la izquierda y vídeos relacionados a la derecha. |
+
+Fuera de specs (cambios directos acordados): aplicación de migraciones a producción desde GitHub Actions con aprobación manual (job `migrate`).
