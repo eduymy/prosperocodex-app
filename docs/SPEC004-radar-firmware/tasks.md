@@ -10,7 +10,7 @@ Orden recomendado: de arriba abajo. Cada tarea termina con sus tests en verde.
 - [x] **T3 — Configuración y validación.** `src/workers/firmware_matrix/config.py`: carga del YAML, validación de RF2 (incluye la lista de dominios prohibidos y el cruce con `github_repos.yaml`) y mensajes que nombran la entrada culpable. Tests con fixtures válidas e inválidas. *(RF1, RF2, CA1)*
 - [x] **T4 — Matriz inicial.** `workers/config/firmware_matrix.yaml` con `latest_firmware` (nota oficial de Sony, citada) y las entradas del ejemplo, después de re-verificar cada fuente. Debe pasar `--check`. *(RF1)*
 - [x] **T5 — Sync y CLI.** `sync.py` (upsert por `id`, borrado de las entradas eliminadas, fila de `firmware_info`, `tracked_run`); job `firmware-sync` con `--check` en `cli.py`. Tests contra la BD con rollback. *(RF3, CA2)*
-- [ ] **T6 — Workflows.** Paso `firmware-sync --check` en `ci.yml`; `.github/workflows/firmware-sync.yml` después de la CI en verde en `main`, con cron diario y lanzamiento manual. *(RF3, CA9)*
+- [x] **T6 — Workflows.** Paso `firmware-sync --check` en `ci.yml`; `.github/workflows/firmware-sync.yml` después de la CI en verde en `main`, con cron diario y lanzamiento manual. *(RF3, CA9)*
 
 ## Web
 - [x] **T7 — Capa de datos.** `src/lib/radar.ts` (normalización y URL canónica con `lib/firmware.ts`, agrupación por tipo, textos de los casos especiales, aviso de antigüedad) y `src/lib/get-radar.ts` (`"use cache"` + `cacheLife("hours")` con la versión como argumento; los errores se cachean solo segundos). Tests con vitest. *(RF6, RF7, CA7)*

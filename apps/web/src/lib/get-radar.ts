@@ -1,0 +1,55 @@
+import "server-only";
+import { cacheLife } from "next/cache";
+import type { FirmwareInfo, RadarEntry, Signal } from "./radar";
+import { getSupabase } from "./supabase";
+
+export type RadarData =
+  | {
+      ok: true;
+      info: FirmwareInfo | null;
+      ranges: { firmware_min: number; firmware_max: number | null }[];
+      entries: RadarEntry[];
+      signals: Signal[];
+    }
+  | { ok: false };
+
+/**
+ * SPEC004 / RF7 — Radar data for a normalized version ("13.60"), or only the matrix info and
+ * ranges (for the selector) when `fw` is null. The version is the cache key. Failures are
+ * returned, not thrown, and cached only for seconds.
+ */
+export async function getRadarData(fw: string | null): Promise<RadarData> {
+  "use cache";
+  try {
+    const supabase = getSupabase();
+    const [info, ranges, entries, signals] = await Promise.all([
+      supabase
+        .from("firmware_info")
+        .select("latest_firmware, latest_source_url, latest_verified_at, stale_after_days")
+        .maybeSingle(),
+      supabase.from("firmware_compat").select("firmware_min, firmware_max"),
+      fw === null
+        ? Promise.resolve({ data: [], error: null })
+        : supabase.rpc("firmware_radar", { fw: Number(fw) }),
+      fw === null
+        ? Promise.resolve({ data: [], error: null })
+        : supabase
+            .from("firmware_signals")
+            .select("entry_id, repo, title, source_url, published_at, firmware_min, firmware_max"),
+    ]);
+    if (info.error || ranges.error || entries.error || signals.error) {
+      throw new Error("radar query failed");
+    }
+    cacheLife("hours");
+    return {
+      ok: true,
+      info: info.data as FirmwareInfo | null,
+      ranges: (ranges.data ?? []) as { firmware_min: number; firmware_max: number | null }[],
+      entries: (entries.data ?? []) as RadarEntry[],
+      signals: (signals.data ?? []) as Signal[],
+    };
+  } catch {
+    cacheLife("seconds");
+    return { ok: false };
+  }
+}
