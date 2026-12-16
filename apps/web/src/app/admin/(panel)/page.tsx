@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { AdminGate } from "@/components/admin/gate";
 import { card, muted } from "@/components/admin/ui";
 import { getAdminSupabase } from "@/lib/admin/supabase";
+import { isStale, todayMadrid } from "@/lib/admin/firmware";
 import { ACTIONS_URL, formatDateTime, formatDuration } from "@/lib/admin/format";
 
 const JOBS = ["github-sync", "github-discover", "firmware-sync", "catalog-sync", "youtube-sync", "alerts-build"];
@@ -18,7 +19,7 @@ type Run = {
 
 async function Summary() {
   const supabase = await getAdminSupabase();
-  const [runs, pending, sensitive, requests, catalogs, channels, repos] = await Promise.all([
+  const [runs, pending, sensitive, requests, catalogs, channels, repos, signals, fwInfo, fwEntries] = await Promise.all([
     Promise.all(
       JOBS.map((job) =>
         supabase
@@ -36,20 +37,28 @@ async function Summary() {
     supabase.from("catalog_sources").select("id", { count: "exact", head: true }).not("last_error", "is", null),
     supabase.from("youtube_channels").select("channel_id", { count: "exact", head: true }).not("last_error", "is", null),
     supabase.from("github_repos").select("id", { count: "exact", head: true }).eq("tracked", true).not("sync_error", "is", null),
+    supabase.from("firmware_signals").select("entry_id", { count: "exact", head: true }),
+    supabase.from("firmware_info").select("stale_after_days").maybeSingle(),
+    supabase.from("firmware_compat").select("verified_at"),
   ]);
+  const today = todayMadrid();
+  const staleDays = (fwInfo.data as { stale_after_days: number } | null)?.stale_after_days ?? 30;
+  const stale = fwEntries.error ? null : ((fwEntries.data ?? []) as { verified_at: string }[]).filter((e) => isStale(e.verified_at, today, staleDays)).length;
 
   const counters: [string, number | null, string][] = [
     ["Candidatos pendientes", pending.count, `${sensitive.count ?? 0} sensibles`],
     ["Canales pendientes de resolver", requests.count, "los resuelve youtube-sync"],
     ["Fuentes con error", (catalogs.count ?? 0) + (channels.count ?? 0), "catálogos y canales"],
     ["Repos con error de sincronización", repos.count, "github-sync"],
+    ["Señales de firmware pendientes", signals.count, "releases que declaran otro rango"],
+    ["Entradas de la matriz desfasadas", stale, `verificadas hace más de ${staleDays} días`],
   ];
 
   return (
     <>
       <section aria-labelledby="pendiente" className="flex flex-col gap-3">
         <h2 id="pendiente" className="text-lg font-semibold">Pendiente</h2>
-        <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {counters.map(([name, value, hint]) => (
             <div key={name} className={card}>
               <dt className="text-sm text-neutral-600 dark:text-neutral-300">{name}</dt>

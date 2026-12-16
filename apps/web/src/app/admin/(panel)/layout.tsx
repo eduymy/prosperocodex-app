@@ -13,6 +13,7 @@ const SECTIONS = [
   ["/admin", "Resumen"],
   ["/admin/candidatos", "Candidatos"],
   ["/admin/repos", "Repos seguidos"],
+  ["/admin/firmware", "Firmware"],
   ["/admin/descubrimiento", "Descubrimiento"],
   ["/admin/alertas", "Alertas"],
   ["/admin/ranking", "Ranking"],

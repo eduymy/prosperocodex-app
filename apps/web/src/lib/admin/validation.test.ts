@@ -7,6 +7,9 @@ import {
   parseCategory,
   parseChannelRequest,
   parseDiscoverySettings,
+  parseDismissal,
+  parseFirmwareEntry,
+  parseFirmwareInfo,
   parseIds,
   parseReason,
   parseScoreSettings,
@@ -119,5 +122,70 @@ describe("ranking", () => {
 
   it("names the wrong field", () => {
     expect(err(parseScoreSettings(form({ ...base, fallback_factor: "2" })))).toMatch(/^Factor sin releases/);
+  });
+});
+
+describe("firmware matrix", () => {
+  const today = "2026-12-16";
+  const base = {
+    id: "kstuff-ng",
+    name: "kstuff-ng",
+    kind: "payload",
+    repo_full_name: "EchoStretch/kstuff-ng",
+    firmware_min: "1",
+    firmware_max: "13.6",
+    state: "works",
+    source_url: "https://github.com/EchoStretch/kstuff-ng/releases/tag/v1.05",
+    verified_at: "2026-12-16",
+    notes: "",
+  };
+
+  it("accepts a valid entry and normalizes versions", () => {
+    expect(parseFirmwareEntry(form(base), today)).toEqual({
+      ok: true,
+      value: { ...base, firmware_min: 1, firmware_max: 13.6, notes: null },
+    });
+  });
+
+  it("accepts an open range, no repo and notes", () => {
+    const r = parseFirmwareEntry(form({ ...base, firmware_max: "", repo_full_name: "", notes: " hola " }), today);
+    expect(r).toMatchObject({ ok: true, value: { firmware_max: null, repo_full_name: null, notes: "hola" } });
+  });
+
+  it("rejects each invalid field naming it", () => {
+    const e = (over: Record<string, string>) => err(parseFirmwareEntry(form({ ...base, ...over }), today));
+    expect(e({ id: "Bad Id" })).toMatch(/^Identificador/);
+    expect(e({ name: " " })).toMatch(/^Nombre/);
+    expect(e({ kind: "game" })).toMatch(/^Tipo/);
+    expect(e({ repo_full_name: "no-slash" })).toMatch(/^Repositorio/);
+    expect(e({ firmware_min: "abc" })).toMatch(/^Firmware mínimo/);
+    expect(e({ firmware_max: "13.600" })).toMatch(/^Firmware máximo/);
+    expect(e({ firmware_min: "14", firmware_max: "13.6" })).toMatch(/^Firmware: el mínimo/);
+    expect(e({ state: "ok" })).toMatch(/^Estado/);
+    expect(e({ source_url: "http://example.com" })).toMatch(/^Fuente: debe empezar por https/);
+    expect(e({ source_url: "nope" })).toMatch(/^Fuente: no es una URL/);
+    expect(e({ verified_at: "2026-12-17" })).toMatch(/^Fecha de verificación: no puede ser futura/);
+    expect(e({ verified_at: "2026-02-31" })).toMatch(/^Fecha de verificación: fecha no válida/);
+    expect(e({ verified_at: "16/12/2026" })).toMatch(/^Fecha de verificación/);
+  });
+
+  it("validates the latest firmware form", () => {
+    const info = { latest_firmware: "14.4", latest_source_url: "https://example.com/x", latest_verified_at: "2026-12-16", stale_after_days: "30" };
+    expect(parseFirmwareInfo(form(info), today)).toEqual({
+      ok: true,
+      value: { latest_firmware: 14.4, latest_source_url: "https://example.com/x", latest_verified_at: "2026-12-16", stale_after_days: 30 },
+    });
+    expect(err(parseFirmwareInfo(form({ ...info, latest_firmware: "x" }), today))).toMatch(/^Último firmware/);
+    expect(err(parseFirmwareInfo(form({ ...info, latest_source_url: "ftp://x" }), today))).toMatch(/^Fuente/);
+    expect(err(parseFirmwareInfo(form({ ...info, latest_verified_at: "2027-01-01" }), today))).toMatch(/^Fecha de verificación/);
+    expect(err(parseFirmwareInfo(form({ ...info, stale_after_days: "0" }), today))).toMatch(/^Días hasta/);
+  });
+
+  it("validates a dismissal", () => {
+    const d = { entry_id: "kstuff-ng", source_url: "https://github.com/a/b/releases/tag/v1", reason: " falso positivo " };
+    expect(parseDismissal(form(d))).toEqual({ ok: true, value: { ...d, reason: "falso positivo" } });
+    expect(err(parseDismissal(form({ ...d, reason: "" })))).toMatch(/^Motivo/);
+    expect(err(parseDismissal(form({ ...d, reason: "x".repeat(301) })))).toMatch(/^Motivo/);
+    expect(err(parseDismissal(form({ ...d, source_url: "x" })))).toMatch(/^Fuente/);
   });
 });

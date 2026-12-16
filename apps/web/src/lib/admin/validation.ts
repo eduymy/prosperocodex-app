@@ -1,3 +1,5 @@
+import { format, parse } from "../firmware";
+
 /** SPEC006 / RF11 — Validation of the admin forms (pure; errors name the field, in Spanish). */
 
 export type Result<T> = { ok: true; value: T } | { ok: false; error: string };
@@ -205,4 +207,118 @@ export function parseScoreSettings(form: Form): Result<ScoreSettings> {
   const sum = Math.round((r.value.w_stars + r.value.w_commits + r.value.w_recency) * 100) / 100;
   if (sum !== 1) return fail(`Pesos: deben sumar 1 (ahora suman ${sum.toString().replace(".", ",")})`);
   return r;
+}
+
+// ---- firmware matrix (SPEC011 / RF8) ---------------------------------------------------------
+
+export const FIRMWARE_KINDS = ["exploit", "hen", "payload"] as const;
+export const FIRMWARE_STATES = ["works", "partial", "patched"] as const;
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+function version(raw: string, label: string): Result<number> {
+  try {
+    return ok(parse(raw.replace(",", ".")));
+  } catch {
+    return fail(`${label}: no es una versión válida (por ejemplo 13.60)`);
+  }
+}
+
+function httpsUrl(raw: string, label: string): Result<string> {
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    return fail(`${label}: no es una URL válida`);
+  }
+  if (url.protocol !== "https:") return fail(`${label}: debe empezar por https://`);
+  if (raw.length > 500) return fail(`${label}: máximo 500 caracteres`);
+  return ok(raw);
+}
+
+/** A real calendar day (YYYY-MM-DD) that is not after `today` (YYYY-MM-DD, Madrid). */
+function pastDate(raw: string, label: string, today: string): Result<string> {
+  if (!DATE.test(raw) || new Date(`${raw}T00:00:00Z`).toISOString().slice(0, 10) !== raw) {
+    return fail(`${label}: fecha no válida (AAAA-MM-DD)`);
+  }
+  if (raw > today) return fail(`${label}: no puede ser futura`);
+  return ok(raw);
+}
+
+export type FirmwareEntryForm = {
+  id: string;
+  name: string;
+  kind: (typeof FIRMWARE_KINDS)[number];
+  repo_full_name: string | null;
+  firmware_min: number;
+  firmware_max: number | null;
+  state: (typeof FIRMWARE_STATES)[number];
+  source_url: string;
+  verified_at: string;
+  notes: string | null;
+};
+
+/** `today` is the current day in Europe/Madrid (YYYY-MM-DD). Empty max means "and later". */
+export function parseFirmwareEntry(form: Form, today: string): Result<FirmwareEntryForm> {
+  const id = text(form, "id");
+  if (!KEBAB.test(id) || id.length > 60) return fail("Identificador: en minúsculas y con guiones (kebab-case)");
+  const name = text(form, "name");
+  if (!name || name.length > 100) return fail("Nombre: obligatorio, máximo 100 caracteres");
+  const kind = text(form, "kind");
+  if (!(FIRMWARE_KINDS as readonly string[]).includes(kind)) return fail("Tipo: elige exploit, HEN o payload");
+  const repo = text(form, "repo_full_name");
+  if (repo && !REPO.test(repo)) return fail("Repositorio: con el formato propietario/nombre de GitHub");
+  const min = version(text(form, "firmware_min"), "Firmware mínimo");
+  if (!min.ok) return min;
+  const rawMax = text(form, "firmware_max");
+  const max = rawMax ? version(rawMax, "Firmware máximo") : ok(null);
+  if (!max.ok) return max;
+  if (max.value !== null && min.value > max.value) {
+    return fail(`Firmware: el mínimo (${format(min.value)}) no puede ser mayor que el máximo (${format(max.value)})`);
+  }
+  const state = text(form, "state");
+  if (!(FIRMWARE_STATES as readonly string[]).includes(state)) return fail("Estado: elige funciona, parcial o parcheado");
+  const source = httpsUrl(text(form, "source_url"), "Fuente");
+  if (!source.ok) return source;
+  const verified = pastDate(text(form, "verified_at"), "Fecha de verificación", today);
+  if (!verified.ok) return verified;
+  const notes = text(form, "notes");
+  if (notes.length > 1000) return fail("Notas: máximo 1000 caracteres");
+  return ok({
+    id,
+    name,
+    kind: kind as FirmwareEntryForm["kind"],
+    repo_full_name: repo || null,
+    firmware_min: min.value,
+    firmware_max: max.value,
+    state: state as FirmwareEntryForm["state"],
+    source_url: source.value,
+    verified_at: verified.value,
+    notes: notes || null,
+  });
+}
+
+export type FirmwareInfoForm = { latest_firmware: number; latest_source_url: string; latest_verified_at: string; stale_after_days: number };
+
+export function parseFirmwareInfo(form: Form, today: string): Result<FirmwareInfoForm> {
+  const fw = version(text(form, "latest_firmware"), "Último firmware");
+  if (!fw.ok) return fw;
+  const source = httpsUrl(text(form, "latest_source_url"), "Fuente");
+  if (!source.ok) return source;
+  const verified = pastDate(text(form, "latest_verified_at"), "Fecha de verificación", today);
+  if (!verified.ok) return verified;
+  const days = int(form, "stale_after_days", "Días hasta considerar desfasada", 1, 3650);
+  if (!days.ok) return days;
+  return ok({ latest_firmware: fw.value, latest_source_url: source.value, latest_verified_at: verified.value, stale_after_days: days.value });
+}
+
+/** Dismissing a signal: entry, release URL and a reason of 1 to 300 characters. */
+export function parseDismissal(form: Form): Result<{ entry_id: string; source_url: string; reason: string }> {
+  const entry_id = text(form, "entry_id");
+  if (!KEBAB.test(entry_id)) return fail("Entrada: identificador no válido");
+  const source = httpsUrl(text(form, "source_url"), "Fuente de la señal");
+  if (!source.ok) return source;
+  const reason = text(form, "reason");
+  if (!reason) return fail("Motivo: es obligatorio al descartar");
+  if (reason.length > 300) return fail("Motivo: máximo 300 caracteres");
+  return ok({ entry_id, source_url: source.value, reason });
 }

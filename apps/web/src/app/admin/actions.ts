@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { safeNext } from "@/lib/admin/access";
 import { getAdminAccess } from "@/lib/admin/auth";
 import { CACHE_TAGS } from "@/lib/cache-tags";
+import { todayMadrid } from "@/lib/admin/firmware";
 import { getAdminSupabase } from "@/lib/admin/supabase";
 import {
   parseAlertSettings,
@@ -13,6 +14,9 @@ import {
   parseCategory,
   parseChannelRequest,
   parseDiscoverySettings,
+  parseDismissal,
+  parseFirmwareEntry,
+  parseFirmwareInfo,
   parseIds,
   parseReason,
   parseScoreSettings,
@@ -50,10 +54,30 @@ async function adminClient() {
 /** Where to come back: the page that sent the form (only /admin paths). */
 const returnTo = (form: FormData, fallback: string) => safeNext(text(form, "return_to") || fallback);
 
+// SPEC011: translation of the database errors of the firmware tables (codes defined in *_firmware_admin.sql).
+// SQLSTATE codes raised by the firmware triggers (message starts with "firmware_verified_future" / "firmware_repo_not_tracked").
+const FW_VERIFIED_FUTURE_CODE = "FW001";
+const FW_REPO_NOT_TRACKED_CODE = "FW002";
+// CHECK constraint names (PostgREST puts them in the message of a 23514 error).
+const CHECK_MESSAGES: [constraint: string, message: string][] = [
+  ["firmware_compat_source_url_legal", "Fuente: apunta a un dominio prohibido (regla legal)."],
+  ["firmware_info_source_url_legal", "Fuente: apunta a un dominio prohibido (regla legal)."],
+  ["firmware_compat_range_check", "Firmware: el mínimo no puede ser mayor que el máximo."],
+];
+
 function dbError(error: { message: string; code?: string } | null): string | null {
   if (!error) return null;
+  if (error.code === FW_VERIFIED_FUTURE_CODE || error.message.includes("firmware_verified_future")) {
+    return "Fecha de verificación: no puede ser futura.";
+  }
+  if (error.code === FW_REPO_NOT_TRACKED_CODE || error.message.includes("firmware_repo_not_tracked")) {
+    return "Repositorio: debe ser un repo seguido (añádelo en Candidatos o Repos).";
+  }
   if (error.code === "23505") return "Ya existe un elemento con ese identificador.";
-  if (error.code === "23514") return "La base de datos ha rechazado el valor (fuera de rango o con formato no válido).";
+  if (error.code === "23514") {
+    const known = CHECK_MESSAGES.find(([constraint]) => error.message.includes(constraint));
+    return known ? known[1] : "La base de datos ha rechazado el valor (fuera de rango o con formato no válido).";
+  }
   if (error.code === "42501") return "No tienes permiso para hacer este cambio.";
   return `No se ha podido guardar: ${error.message}`;
 }
@@ -271,4 +295,63 @@ export async function saveScoreSettings(form: FormData) {
   invalid(path, r);
   const { error } = await supabase.from("score_settings").update(r.value).eq("id", 1);
   await finish(path, error, "Pesos del ranking guardados: la portada ya usa los nuevos.", [CACHE_TAGS.ranking]);
+}
+
+// ---- firmware matrix (SPEC011 / RF8) ---------------------------------------------------------
+
+const FIRMWARE = "/admin/firmware";
+
+export async function saveFirmwareEntry(form: FormData) {
+  const supabase = await adminClient();
+  const r = parseFirmwareEntry(form, todayMadrid());
+  const original = text(form, "original_id");
+  const path = original ? `${FIRMWARE}?editar=${encodeURIComponent(original)}` : FIRMWARE;
+  invalid(path, r);
+  const { id, ...rest } = r.value;
+  const { error } = original
+    ? await supabase.from("firmware_compat").update(rest).eq("id", original)
+    : await supabase.from("firmware_compat").insert({ id, ...rest });
+  // On a database error come back to the form (editing) so nothing typed is lost; on success go to the list.
+  const message = dbError(error);
+  if (message) back(path, { error: message });
+  await finish(FIRMWARE, null, original ? "Entrada actualizada." : "Entrada creada.", [CACHE_TAGS.radar]);
+}
+
+export async function deleteFirmwareEntry(form: FormData) {
+  const supabase = await adminClient();
+  if (form.get("confirm") !== "on") back(FIRMWARE, { error: "Confirmación: marca la casilla para borrar la entrada y sus descartes." });
+  const { error } = await supabase.from("firmware_compat").delete().eq("id", text(form, "id"));
+  await finish(FIRMWARE, error, "Entrada borrada.", [CACHE_TAGS.radar]);
+}
+
+export async function reverifyFirmwareEntry(form: FormData) {
+  const supabase = await adminClient();
+  const { error } = await supabase.from("firmware_compat").update({ verified_at: todayMadrid() }).eq("id", text(form, "id"));
+  await finish(FIRMWARE, error, "Entrada reverificada hoy.", [CACHE_TAGS.radar]);
+}
+
+export async function saveFirmwareInfo(form: FormData) {
+  const supabase = await adminClient();
+  const r = parseFirmwareInfo(form, todayMadrid());
+  invalid(FIRMWARE, r);
+  const { error } = await supabase.from("firmware_info").update(r.value).eq("id", 1);
+  await finish(FIRMWARE, error, "Último firmware guardado.", [CACHE_TAGS.radar]);
+}
+
+export async function dismissFirmwareSignal(form: FormData) {
+  const supabase = await adminClient();
+  const r = parseDismissal(form);
+  invalid(FIRMWARE, r);
+  const { error } = await supabase.from("firmware_signal_dismissals").insert(r.value);
+  await finish(FIRMWARE, error, "Señal descartada: ya no aparece en el panel ni en la web.", [CACHE_TAGS.radar]);
+}
+
+export async function restoreFirmwareSignal(form: FormData) {
+  const supabase = await adminClient();
+  const { error } = await supabase
+    .from("firmware_signal_dismissals")
+    .delete()
+    .eq("entry_id", text(form, "entry_id"))
+    .eq("source_url", text(form, "source_url"));
+  await finish(FIRMWARE, error, "Descarte deshecho: la señal vuelve a mostrarse si sigue cumpliendo la condición.", [CACHE_TAGS.radar]);
 }
