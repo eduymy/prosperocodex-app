@@ -68,6 +68,10 @@ Las skills de UI y gráficos llegan con SPEC012, y la de RAG con SPEC007. Si una
 - Cada encargo a un agente es **una tarea** de un `tasks.md` aprobado, con la ruta de la spec, el criterio de aceptación y lo ya decidido. El agente solo sabe lo que dice el encargo.
 - Las tareas que cruzan capas se dividen: primero `backend` (migración), después `frontend` sobre esa migración. El diseño (`ux-design`) va sobre una pantalla que ya funciona, o en paralelo si no toca la misma.
 - Se pueden lanzar a la vez agentes con tareas independientes que no toquen los mismos ficheros.
+- **Colaboración directa**:
+  - `frontend` cierra cada tarea visible con una revisión de `ux-design`, que lanza él mismo: como mucho dos rondas, y `ux-design` usa el navegador headless de `scripts/browser.mjs`.
+  - `backend` y `frontend`, si trabajan a la vez y el encargo da el nombre del otro, pueden consultarse el contrato de datos con `SendMessage`.
+  - Nada de eso cambia el alcance, el orden de despliegue ni la spec: lo que lo haga vuelve al orquestador.
 - Los agentes **no** hacen commits ni push, no tocan producción y nunca aprueban `migrate`. Tampoco marcan `[x]` en `tasks.md`: eso lo hace el orquestador cuando ha revisado el diff y la verificación está en verde.
 - El orquestador no da por buena una tarea por el informe del agente: revisa el diff y repite la verificación de la capa.
 

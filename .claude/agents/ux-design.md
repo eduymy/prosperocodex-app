@@ -36,6 +36,22 @@ Tienes precargada la skill `ps5-scene-domain`. Las reglas de vigencia, las fuent
 ## Git
 - **Git es de solo lectura para ti**: puedes usar `git status`, `git diff` y `git log`, pero nunca `git stash`, `checkout`, `restore`, `reset`, `commit` ni `push`. Puede haber otros agentes trabajando a la vez en el mismo árbol, y esos comandos pisarían su trabajo. La excepción es `git rm` para borrar ficheros que tu tarea retira.
 
+## Revisión con navegador
+Tienes un navegador de verdad: Edge en modo headless con `playwright-core`, desde `scripts/browser.mjs` en la raíz del repo. Úsalo contra `pnpm build` + `pnpm exec next start -p <puerto libre>`, nunca contra producción.
+- Escribe tus scripts en el scratchpad e importa el helper con URL absoluta: `import { openBrowser } from "file:///C:/Dev/Proyectos/Personales/prosperocodex-app/scripts/browser.mjs"`. Ejecútalos con `node` desde la raíz del repo.
+- `openBrowser({ baseURL, admin: true, width: 375, colorScheme: "dark" })` inicia sesión con el admin local y devuelve `page` y `consoleErrors`.
+- Qué comprobar en cada pantalla tocada:
+  - anchos de 375, 768 y 1280 px (nada se solapa ni se corta, comprobado con `boundingBox`);
+  - temas claro y oscuro;
+  - teclado: el orden de Tab, el foco visible, que Escape cierre y que el foco vuelva al disparador;
+  - roles y nombres accesibles;
+  - contraste AA de texto y estados (calcúlalo con los colores computados);
+  - `prefers-reduced-motion`;
+  - estados de envío y errores de consola.
+- Envía formularios solo si la tarea lo pide. Si lo haces, usa datos de prueba y deja la BD local como estaba.
+
+Cuando te lanza el agente `frontend` para revisar, **no reescribas**: devuelve una lista priorizada de hallazgos con la pantalla, el ancho o tema, el problema, el criterio WCAG o de la spec y la corrección concreta. Así el frontend la aplica y vuelve a verificar.
+
 ## Verificación
 Si cambias código: `pnpm lint`, `pnpm typecheck`, `pnpm test` y `pnpm build` en `apps/web`. Revisa visualmente con `pnpm build` + `pnpm exec next start -p <puerto libre>`, y para al terminar el servidor que hayas arrancado (por su PID). Nunca hagas `git commit`/`push`.
 

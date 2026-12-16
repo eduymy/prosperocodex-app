@@ -1,7 +1,7 @@
 {
   "name": "prosperocodex",
   "private": true,
-  "description": "Tooling only (Supabase CLI). apps/web and workers/ are independent projects.",
+  "description": "Tooling only (Supabase CLI, playwright-core for headless UI checks). apps/web and workers/ are independent projects.",
   "scripts": {
     "supabase": "supabase",
     "db:start": "supabase start",
@@ -10,6 +10,7 @@
     "db:test": "supabase test db"
   },
   "devDependencies": {
+    "playwright-core": "^1.66.0",
     "supabase": "^3"
   },
   "pnpm": {
