@@ -38,7 +38,7 @@ def load_runtime(conn: psycopg.Connection) -> Runtime:
         "from public.alert_settings where id = 1"
     ).fetchone()
     if row is None:
-        raise NotConfiguredError("alert_settings is empty: run alerts-config-sync first")
+        raise NotConfiguredError("alert_settings is empty: apply the migrations (SPEC006 seeds it)")
     rules = tuple(
         TypeRule(type=t, weight=w, keywords=tuple(k), enabled=e)
         for t, w, k, e in conn.execute(

@@ -16,12 +16,12 @@ def _client(settings: Settings) -> GitHubClient:
 
 
 def sync(conn: psycopg.Connection, stats: dict, settings: Settings) -> None:
-    config = load_config()
+    config = load_config(conn)
     with _client(settings) as client:
         run_sync(conn, client, config, stats)
 
 
 def discover(conn: psycopg.Connection, stats: dict, settings: Settings) -> None:
-    config = load_config()
+    config = load_config(conn)
     with _client(settings) as client:
         run_discover(conn, client, config, stats)

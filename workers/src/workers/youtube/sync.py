@@ -28,6 +28,48 @@ def watch_url(video_id: str) -> str:
     return f"https://www.youtube.com/watch?v={video_id}"
 
 
+def resolve_requests(conn: psycopg.Connection, client: YouTubeClient) -> tuple[int, int]:
+    """SPEC006 / RF7 — Turn the handles added from the admin panel into channels.
+
+    Returns (resolved, failed). A quota error stops here and is raised to the caller.
+    """
+    resolved = failed = 0
+    for handle, name, review_note in conn.execute(
+        "select handle, name, review_note from public.youtube_channel_requests "
+        "order by requested_at"
+    ).fetchall():
+        try:
+            channel = client.channel_by_handle(handle)
+        except QuotaExceededError:
+            raise
+        except YouTubeError as exc:
+            channel, error = None, redact(str(exc))[:500]
+        else:
+            error = None if channel else "channel not found"
+        if channel is None:
+            conn.execute(
+                "update public.youtube_channel_requests set last_error = %s where handle = %s",
+                (error, handle),
+            )
+            failed += 1
+            continue
+        conn.execute(
+            """
+            insert into public.youtube_channels
+              (channel_id, handle, name, uploads_playlist_id, enabled, review_note)
+            values (%s, %s, %s, %s, true, %s)
+            on conflict (channel_id) do update set
+              handle = excluded.handle, name = excluded.name, enabled = true,
+              review_note = excluded.review_note
+            """,
+            (channel.channel_id, handle, name, channel.uploads_playlist_id, review_note),
+        )
+        conn.execute("delete from public.youtube_channel_requests where handle = %s", (handle,))
+        log.info("resolved %s -> %s", handle, channel.channel_id)
+        resolved += 1
+    return resolved, failed
+
+
 def run_youtube_sync(
     conn: psycopg.Connection,
     client: YouTubeClient,
@@ -37,6 +79,13 @@ def run_youtube_sync(
 ) -> None:
     now = now or datetime.now(UTC)
     rt = load_runtime(conn)
+    try:
+        resolved, unresolved = resolve_requests(conn, client)
+    except QuotaExceededError as exc:
+        log.warning("YouTube quota exhausted while resolving new channels: %s", exc)
+        raise YouTubeError("quota exceeded") from None
+    if resolved or unresolved:
+        log.info("new channels: %d resolved, %d not found", resolved, unresolved)
     channels = conn.execute(
         "select channel_id, handle, uploads_playlist_id, last_video_at "
         "from public.youtube_channels where enabled order by handle"

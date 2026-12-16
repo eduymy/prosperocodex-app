@@ -11,8 +11,6 @@ from urllib.parse import urlsplit
 import yaml
 
 from workers import firmware
-from workers.github.config import DEFAULT_PATH as GITHUB_CONFIG_PATH
-from workers.github.config import load_config as load_github_config
 from workers.legal import BANNED_DOMAINS, banned_domain  # noqa: F401 (re-exported)
 
 DEFAULT_PATH = Path(__file__).resolve().parents[3] / "config" / "firmware_matrix.yaml"
@@ -102,8 +100,12 @@ def _text(value: object, where: str, field: str, *, required: bool) -> str | Non
     return value.strip()
 
 
-def parse_matrix(data: object, tracked_repos: frozenset[str], today: date) -> FirmwareMatrix:
-    """Validate the YAML content. `tracked_repos` are lower-case names from github_repos.yaml."""
+def parse_matrix(data: object, tracked_repos: frozenset[str] | None, today: date) -> FirmwareMatrix:
+    """Validate the YAML content.
+
+    `tracked_repos` are the lower-case names tracked in `github_repos` (SPEC006). `None` skips
+    that check: `--check` in CI has no database, and the sync validates it again with one.
+    """
     if not isinstance(data, dict):
         raise ConfigError("firmware matrix must be a mapping")
 
@@ -157,8 +159,8 @@ def parse_matrix(data: object, tracked_repos: frozenset[str], today: date) -> Fi
             )
 
         repo = _text(item.get("repo"), where, "repo", required=False)
-        if repo is not None and repo.lower() not in tracked_repos:
-            raise ConfigError(f"{where}: repo {repo} is not tracked in github_repos.yaml")
+        if repo is not None and tracked_repos is not None and repo.lower() not in tracked_repos:
+            raise ConfigError(f"{where}: repo {repo} is not tracked in github_repos")
 
         entries.append(
             MatrixEntry(
@@ -180,12 +182,11 @@ def parse_matrix(data: object, tracked_repos: frozenset[str], today: date) -> Fi
 
 def load_matrix(
     path: Path = DEFAULT_PATH,
-    github_config_path: Path = GITHUB_CONFIG_PATH,
+    tracked_repos: frozenset[str] | None = None,
     today: date | None = None,
 ) -> FirmwareMatrix:
     try:
         data = yaml.safe_load(path.read_text(encoding="utf-8"))
     except (OSError, yaml.YAMLError) as exc:
         raise ConfigError(f"cannot read {path.name}: {exc}") from exc
-    tracked = load_github_config(github_config_path).tracked_names
-    return parse_matrix(data, tracked, today or date.today())
+    return parse_matrix(data, tracked_repos, today or date.today())

@@ -69,7 +69,7 @@ def _parse_dt(value: str | None) -> datetime | None:
     return datetime.fromisoformat(value.replace("Z", "+00:00")) if value else None
 
 
-# ---- RF5: YAML -> DB ------------------------------------------------------------------------
+# ---- RF5: tracked repos (config from the database since SPEC006) -----------------------
 
 
 def sync_tracked(conn: psycopg.Connection, config: GitHubConfig) -> list[RepoRow]:

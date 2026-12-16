@@ -53,20 +53,33 @@ Otros comandos: `pnpm db:reset` (recrea la BD aplicando todas las migraciones) y
 
 > En Windows, si `uv run pytest` falla con "Acceso denegado", usa `uv run python -m pytest`.
 
-## Repos de GitHub seguidos (SPEC002)
+## Panel de administración (SPEC006)
 
-La lista vive en [`workers/config/github_repos.yaml`](workers/config/github_repos.yaml). El workflow `ingest-github` sincroniza cada 6 h y busca repos nuevos una vez al día. Los candidatos aparecen en el **resumen del run** (Actions → ingest-github → Summary) y en la tabla privada `github_candidates`:
+La configuración vive en la BD y se edita en `/admin`: candidatos y repos de GitHub, descubrimiento, alertas (ajustes, tipos, canales de YouTube y catálogos) y pesos del ranking. Cada cambio queda en el historial (`admin_audit`). El workflow `ingest-github` sincroniza los repos seguidos cada 6 h y busca candidatos una vez al día; `ingest-alerts` corre cada hora.
 
-- **Aprobar**: añadirlo a `tracked` con su `category`.
-- **Rechazar**: añadirlo a `ignored` con un `reason`.
+- **Aprobar** un candidato: elegir su categoría. **Rechazar**: ignorarlo con un motivo.
 - Los marcados como **sensibles** (dumpers, formatos de paquetes, trucos) requieren comprobar antes que no enlazan juegos ni PKGs.
+- Un canal de YouTube nuevo se da de alta por su handle (`@canal`); `youtube-sync` lo resuelve en su siguiente ejecución.
+
+**Alta del administrador** (una vez por entorno):
+
+1. En Supabase → Authentication → Sign In / Providers, desactiva **Allow new users to sign up** (en local ya lo hace `supabase/config.jsonc`).
+2. En Authentication → Users → Add user, crea tu usuario con email y una contraseña de al menos 12 caracteres (marca *Auto Confirm User*).
+3. En el SQL editor, dale el rol de admin:
+
+   ```sql
+   insert into public.admin_users (user_id)
+   select id from auth.users where email = 'tu-email@ejemplo.com';
+   ```
+
+Para quitar el acceso, borra su fila de `admin_users`: tiene efecto inmediato. La contraseña se cambia desde el dashboard de Supabase (no hay recuperación por email).
 
 ## Matriz de firmware (SPEC004)
 
 El radar se alimenta de [`workers/config/firmware_matrix.yaml`](workers/config/firmware_matrix.yaml), revisada por PR. Para añadir o actualizar una entrada:
 
 1. Comprueba el rango en la fuente (README, notas de release u otra fuente reconocida) y pon `verified_at` con la fecha de hoy.
-2. Ejecuta `uv run python -m workers firmware-sync --check`. La CI lo comprueba también y rechaza rangos incoherentes, fechas futuras, repos no seguidos y dominios prohibidos.
+2. Ejecuta `uv run python -m workers firmware-sync --check`. La CI lo comprueba también y rechaza rangos incoherentes, fechas futuras y dominios prohibidos. Que el repo esté seguido se comprueba contra la BD al sincronizar.
 3. Tras el merge, el workflow `firmware-sync` carga la matriz en la BD. Actualiza también `latest_firmware` cuando Sony publique un firmware nuevo.
 
 Los datos con más de `stale_after_days` días se marcan como posiblemente desfasados. Las releases que declaran otro rango aparecen como "Pendiente de revisar".

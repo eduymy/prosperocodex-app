@@ -1,26 +1,25 @@
 """SPEC005 jobs against local Postgres, with fake API clients. Rolled back after each test.
 
-alerts-config-sync (CA3), youtube-sync (CA6), catalog-sync (CA5), alerts-build (CA7, CA10).
+youtube-sync (CA6), catalog-sync (CA5), alerts-build (CA7, CA10). The configuration is the one
+the SPEC006 migration seeds; channels are replaced by fake ones the FakeYouTube client knows.
+Pending channels (SPEC006 / RF7, CA5) and the config_sync rules now done by triggers (RF8).
 """
 
-from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 import psycopg
 import pytest
 
 from workers.alerts.build import run_alerts_build
-from workers.alerts.config import load_config
-from workers.alerts.config_sync import run_config_sync
 from workers.catalogs.sync import run_catalog_sync
 from workers.github.client import GitHubError
 from workers.youtube.client import Channel, QuotaExceededError, Video
-from workers.youtube.sync import run_youtube_sync
+from workers.youtube.sync import resolve_requests, run_youtube_sync
 
 pytestmark = pytest.mark.db
 
 NOW = datetime(2026, 12, 16, 12, 0, tzinfo=UTC)
-CONFIG = load_config()
+HANDLES = ("@moddedwarfare", "@mbcrump", "@modmyps-l6v")
 
 
 class FakeYouTube:
@@ -30,6 +29,8 @@ class FakeYouTube:
         self.units = 0
 
     def channel_by_handle(self, handle):
+        if handle == "@missing":
+            return None
         slug = handle.strip("@")
         return Channel(f"UC-{slug}", slug, f"UU-{slug}")
 
@@ -95,7 +96,21 @@ def conn(database_url):
         for table in ("alerts", "catalog_apps", "catalog_sources", "youtube_channels"):
             c.execute(f"delete from public.{table}")
         c.execute("delete from public.documents where source_kind = 'youtube'")
-        run_config_sync(c, CONFIG, {}, FakeYouTube())
+        c.execute("delete from public.youtube_channel_requests")
+        for handle in HANDLES:
+            slug = handle.strip("@")
+            c.execute(
+                "insert into public.youtube_channels "
+                "(channel_id, handle, name, uploads_playlist_id, review_note) "
+                "values (%s, %s, %s, %s, 'test')",
+                (f"UC-{slug}", handle, slug, f"UU-{slug}"),
+            )
+        c.execute(
+            "insert into public.catalog_sources (id, kind, name, repo, path, review_note) values "
+            "('prosperostore', 'prosperostore', 'ProsperoStore', 'darkxex/ps5-homebrew-catalog',"
+            " 'apps', 'test'), ('ps5-theme-pldmgr', 'payload_manager', 'PS5 Themes', "
+            "'Blaze414/ps5-theme', 'pldmgr/repository.json', 'test')"
+        )
         yield c
         c.rollback()
 
@@ -104,20 +119,29 @@ def count(conn, sql, *args):
     return conn.execute(sql, args).fetchone()[0]
 
 
-# ---- alerts-config-sync (CA3) ----------------------------------------------------------------
+# ---- pending channels (SPEC006 / RF7, CA5) and triggers (RF8) --------------------------------
 
 
-def test_config_sync_is_idempotent_and_keeps_internal_state(conn):
-    conn.execute("update public.catalog_sources set last_sha = 'abc', last_error = 'x'")
-    stats = {}
-    run_config_sync(conn, CONFIG, stats, FakeYouTube())
-    assert stats["items_upserted"] == 0
-    assert count(conn, "select count(*) from public.alert_types") == 8
-    assert count(conn, "select count(*) from public.youtube_channels") == 3
-    assert count(conn, "select count(*) from public.catalog_sources where last_sha = 'abc'") == 2
+def test_pending_channels_are_resolved(conn):
+    conn.execute(
+        "insert into public.youtube_channel_requests (handle, name, review_note) values "
+        "('@newchan', 'New', 'ok'), ('@missing', 'Missing', 'ok')"
+    )
+    assert resolve_requests(conn, FakeYouTube()) == (1, 1)
+    assert (
+        count(
+            conn,
+            "select uploads_playlist_id from public.youtube_channels where handle = '@newchan'",
+        )
+        == "UU-newchan"
+    )
+    pending = conn.execute(
+        "select handle, last_error from public.youtube_channel_requests"
+    ).fetchall()
+    assert pending == [("@missing", "channel not found")]
 
 
-def test_removed_sources_take_their_data_with_them(conn):
+def test_removing_a_channel_removes_its_videos(conn):
     run_youtube_sync(
         conn,
         FakeYouTube({"UU-moddedwarfare": [video("v1", "PS5 Jailbreak News")]}),
@@ -125,20 +149,11 @@ def test_removed_sources_take_their_data_with_them(conn):
         frozenset(),
         NOW,
     )
-    assert count(conn, "select count(*) from public.documents where source_kind = 'youtube'") == 1
-    smaller = replace(CONFIG, channels=CONFIG.channels[1:], catalogs=CONFIG.catalogs[1:])
-    run_config_sync(conn, smaller, {}, None)
+    run_alerts_build(conn, {}, NOW)
+    assert count(conn, "select count(*) from public.alerts where dedupe_key = 'video:v1'") == 1
+    conn.execute("delete from public.youtube_channels where handle = '@moddedwarfare'")
     assert count(conn, "select count(*) from public.documents where source_kind = 'youtube'") == 0
-    assert count(conn, "select count(*) from public.youtube_channels") == 2
-    assert count(conn, "select count(*) from public.catalog_sources") == 1
-
-
-def test_new_channel_without_api_key_fails(conn):
-    conn.execute("delete from public.youtube_channels")
-    from workers.config import ConfigError
-
-    with pytest.raises(ConfigError, match="YOUTUBE_API_KEY"):
-        run_config_sync(conn, CONFIG, {}, None)
+    assert count(conn, "select count(*) from public.alerts where dedupe_key = 'video:v1'") == 0
 
 
 # ---- youtube-sync (CA6, CA14) ---------------------------------------------------------------

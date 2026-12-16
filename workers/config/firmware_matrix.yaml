@@ -9,7 +9,8 @@
 # - verified_at = the day a person checked the range against source_url.
 # - firmware_max empty = "and later" (up to latest_firmware).
 # - kind: exploit | hen | payload        state: works | partial | patched
-# - repo (optional) must be tracked in github_repos.yaml; it enables "pending review" signals.
+# - repo (optional) must be tracked in github_repos (admin panel, SPEC006); it enables "pending
+#   review" signals. Checked by firmware-sync against the database (not by --check).
 
 settings:
   stale_after_days: 30   # D2: older verifications are flagged as possibly outdated

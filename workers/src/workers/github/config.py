@@ -1,15 +1,18 @@
-"""Load and validate workers/config/github_repos.yaml (SPEC002 / RF1)."""
+"""GitHub configuration (SPEC002 / RF1), read from the database since SPEC006 (RF5, RF6).
+
+Tracked repos come from `github_repos where tracked`, ignored ones from the review queue
+(`github_candidates.state = 'ignored'`) and the discovery searches from the github_discovery_*
+tables. The admin panel edits them; `parse_config` validates the result as it did the YAML.
+"""
 
 import re
 from dataclasses import dataclass, field
-from pathlib import Path
 
-import yaml
+import psycopg
 
 CATEGORIES = frozenset(
     {"hen", "exploit", "payload", "game-manager", "emulator", "themes", "network", "tools"}
 )
-DEFAULT_PATH = Path(__file__).resolve().parents[3] / "config" / "github_repos.yaml"
 
 _REPO = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})/[A-Za-z0-9._-]{1,100}$")
 _TOPIC = re.compile(r"^[a-z0-9][a-z0-9_-]{0,49}(?:\+[a-z0-9][a-z0-9_-]{0,49})*$")
@@ -134,9 +137,54 @@ def _parse_discovery(data: object) -> Discovery:
     )
 
 
-def load_config(path: Path = DEFAULT_PATH) -> GitHubConfig:
-    try:
-        data = yaml.safe_load(path.read_text(encoding="utf-8"))
-    except (OSError, yaml.YAMLError) as exc:
-        raise ConfigError(f"cannot read {path.name}: {exc}") from exc
-    return parse_config(data)
+def load_config(conn: psycopg.Connection) -> GitHubConfig:
+    """Read the configuration edited from the admin panel and validate it."""
+    tracked = [
+        {"repo": repo, "category": category}
+        for repo, category in conn.execute(
+            "select full_name, category from public.github_repos where tracked "
+            "order by lower(full_name)"
+        ).fetchall()
+    ]
+    tracked_names = {t["repo"].lower() for t in tracked}
+    ignored = [
+        {"repo": repo}
+        for (repo,) in conn.execute(
+            "select full_name from public.github_candidates where state = 'ignored' "
+            "order by lower(full_name)"
+        ).fetchall()
+        if repo.lower() not in tracked_names  # tracking wins over an old "ignored" decision
+    ]
+    settings = conn.execute(
+        "select max_age_days, max_results_per_query, min_stars, summary_limit "
+        "from public.github_discovery_settings where id = 1"
+    ).fetchone()
+    if settings is None:
+        raise ConfigError("github_discovery_settings is empty")
+    groups = [
+        {"name": name, "sensitive": sensitive, "topics": list(topics)}
+        for name, sensitive, topics in conn.execute(
+            "select name, sensitive, topics from public.github_topic_groups where enabled "
+            "order by name"
+        ).fetchall()
+    ]
+    queries = [
+        q
+        for (q,) in conn.execute(
+            "select query from public.github_text_queries where enabled order by lower(query)"
+        ).fetchall()
+    ]
+    return parse_config(
+        {
+            "tracked": tracked,
+            "ignored": ignored,
+            "discovery": {
+                "max_age_days": settings[0],
+                "max_results_per_query": settings[1],
+                "min_stars": settings[2],
+                "summary_limit": settings[3],
+                "topic_groups": groups,
+                "text_queries": queries,
+            },
+        }
+    )

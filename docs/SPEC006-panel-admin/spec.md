@@ -1,5 +1,5 @@
 # SPEC006 — Panel de administración
-Estado: approved   ·   Depende de: SPEC002, SPEC003, SPEC005
+Estado: in-progress   ·   Depende de: SPEC002, SPEC003, SPEC005
 
 ## Contexto
 La configuración de Prospero Codex vive hoy en tres YAML que se cambian por PR: `workers/config/github_repos.yaml` (repos seguidos, ignorados y búsquedas de descubrimiento), `workers/config/alerts.yaml` (ajustes, tipos, canales y catálogos de SPEC005) y `workers/config/firmware_matrix.yaml`. Los pesos del ranking (`score_settings`) solo se cambian con migraciones. La revisión de candidatos se hace editando YAML a mano. Tras SPEC005 hay unos 227 candidatos pendientes en `github_candidates`, casi todos llegados de los catálogos homebrew.
@@ -102,12 +102,12 @@ Cada cambio queda registrado en un historial. `github_repos.yaml` y `alerts.yaml
 
 **RF9 — Lista legal en la BD.**
 - Función SQL `public.banned_domain(url text) returns text` con la misma lista que `workers/src/workers/legal.py::BANNED_DOMAINS`.
-- `CHECK` (o trigger) que rechaza dominios prohibidos en las URL editables desde el panel: `catalog_sources.repo` (siempre `owner/name` de GitHub) y cualquier URL nueva que admita el panel.
+- `CHECK` con esa función en las URL que llegan a la portada: `alerts.source_url` y `catalog_apps.source_repo`. Es una segunda barrera por si un worker se equivoca. SPEC011 la usará en las URL de la matriz.
+- Lo que se edita en el panel no admite URL libres: `catalog_sources.repo` gana un `CHECK` de formato `owner/name` (siempre GitHub) y `path`, uno de ruta relativa sin `..`.
 - Un test de pytest compara la lista de Python con la que devuelve la BD, para que no se desincronicen.
 
 **RF10 — Importación y retirada de los YAML.**
-- La migración inserta los valores actuales de `github_repos.yaml` (descubrimiento) con `on conflict do nothing`. Los repos seguidos e ignorados ya están en `github_repos` y `github_candidates`.
-- La configuración de alertas ya está en la BD desde SPEC005.
+- La migración inserta los valores actuales de los dos YAML con `on conflict do nothing`: descubrimiento, repos seguidos, ajustes y tipos de alerta, canales y catálogos. En producción ya existen (los cargaron las sincronizaciones de SPEC002 y SPEC005) y no cambian. Una BD nueva (reset local, CI) los recibe así.
 - **Workers**:
   - `github-sync`: lee los repos seguidos de `github_repos where tracked`.
   - `github-discover`: lee las búsquedas de RF5, y los conocidos (seguidos e ignorados) de la BD.
@@ -216,7 +216,8 @@ Cada cambio queda registrado en un historial. `github_repos.yaml` y `alerts.yaml
   - `admin_ignore_candidates` guarda el motivo;
   - cambiar el repo de un catálogo borra sus apps y su `last_sha`;
   - borrar un canal borra sus documentos y sus alertas;
-  - `banned_domain` rechaza un catálogo con dominio prohibido.
+  - `banned_domain` detecta los dominios y sus subdominios; una alerta con `source_url` prohibido se rechaza;
+  - un `catalog_sources` con un repo que no es `owner/name` o con una ruta con `..` se rechaza.
 - **CA4** pytest:
   - `github-sync`, `github-discover`, `catalog-sync` y `youtube-sync` leen la configuración de la BD y se comportan igual que con los YAML;
   - las listas de dominios prohibidos de Python y SQL son idénticas.

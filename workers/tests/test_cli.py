@@ -18,19 +18,6 @@ def test_unreachable_database_exits_non_zero_without_leaking_url(monkeypatch, ca
     assert url not in caplog.text
 
 
-def test_invalid_github_config_fails_before_touching_the_db(monkeypatch):
-    from workers.github.config import ConfigError
-
-    def broken():
-        raise ConfigError("tracked[0] a/b: invalid category 'warez'")
-
-    monkeypatch.setattr("workers.config.load_dotenv", lambda: None)
-    monkeypatch.setenv("DATABASE_URL", "postgresql://u:p@127.0.0.1:1/nope")
-    monkeypatch.setenv("GITHUB_TOKEN", "t")
-    monkeypatch.setattr("workers.cli.load_config", broken)
-    assert main(["github-sync"]) == 2  # 1 would mean it tried to connect
-
-
 def test_github_jobs_require_a_token(monkeypatch):
     monkeypatch.setattr("workers.config.load_dotenv", lambda: None)
     monkeypatch.setenv("DATABASE_URL", "postgresql://u:p@127.0.0.1:1/nope")
@@ -76,12 +63,6 @@ def test_youtube_sync_requires_an_api_key(monkeypatch):
     monkeypatch.setenv("DATABASE_URL", "postgresql://u:p@127.0.0.1:1/nope")
     monkeypatch.delenv("YOUTUBE_API_KEY", raising=False)
     assert main(["youtube-sync"]) == 2
-
-
-def test_alerts_check_validates_without_database(monkeypatch):
-    monkeypatch.setattr("workers.config.load_dotenv", lambda: None)
-    monkeypatch.delenv("DATABASE_URL", raising=False)
-    assert main(["alerts-config-sync", "--check"]) == 0
 
 
 def test_youtube_key_never_reaches_the_logs(monkeypatch, caplog):
