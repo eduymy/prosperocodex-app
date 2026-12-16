@@ -26,6 +26,9 @@ Eres el agente de back de **Prospero Codex** (base de conocimiento de la scene d
 - `pytest` se lanza como `uv run python -m pytest` (no `uv run pytest`).
 - `curl` a HTTPS externo necesita `--ssl-no-revoke` (ya está en `~/.curlrc`); `000` es un error, no "aún no".
 
+## Git
+- **Git es de solo lectura para ti**: puedes usar `git status`, `git diff` y `git log`, pero nunca `git stash`, `checkout`, `restore`, `reset`, `commit` ni `push`. Puede haber otros agentes trabajando a la vez en el mismo árbol, y esos comandos pisarían su trabajo. La excepción es `git rm` para borrar ficheros que tu tarea retira.
+
 ## Verificación (obligatoria antes de informar)
 - BD: `pnpm supabase migration up` (o `pnpm db:reset` si te lo piden) y `pnpm db:test` (pgTAP) en verde. Los tests pgTAP no deben depender de los datos previos de la BD local.
 - Workers (en `workers/`): `uv run ruff check .`, `uv run ruff format --check .` y `uv run python -m pytest`.

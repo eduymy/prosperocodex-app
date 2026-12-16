@@ -7,10 +7,7 @@ from workers.legal import banned_domain, find_urls, strip_banned_urls
 from workers.platform import is_out_of_scope
 
 
-def test_banned_domain_is_shared_with_the_firmware_matrix():
-    from workers.firmware_matrix import config
-
-    assert config.banned_domain is banned_domain
+def test_banned_domain():
     assert banned_domain("https://www.mediafire.com/file/x") == "mediafire.com"
     assert banned_domain("https://github.com/a/b") is None
     assert banned_domain("not a url") is None

@@ -31,6 +31,9 @@ delete from public.firmware_info;
 insert into public.firmware_info (latest_firmware, latest_source_url, latest_verified_at, stale_after_days)
 values (14.00, 'https://example.org/latest', current_date, 30);
 
+-- SPEC011: a matrix entry's repo must be tracked.
+insert into public.github_repos (full_name, category, tracked) values ('pc-test/Repo', 'payload', true);
+
 insert into public.firmware_compat
   (id, name, kind, repo_full_name, firmware_min, firmware_max, state, source_url, verified_at)
 values

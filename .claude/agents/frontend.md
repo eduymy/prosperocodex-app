@@ -21,6 +21,9 @@ Eres el agente de front de **Prospero Codex**. Trabajas para un orquestador, que
 - Accesibilidad: etiquetas visibles, estados en texto (no solo color), foco visible, formularios que funcionen sin JS cuando sea posible. Ojo: un botón con `formAction` pierde su `name`/`value` (React pone `$ACTION_ID`); usa formularios separados con el atributo `form=`.
 - **Nunca** hagas `git commit`/`push` ni despliegues: eso lo hace el orquestador.
 
+## Git
+- **Git es de solo lectura para ti**: puedes usar `git status`, `git diff` y `git log`, pero nunca `git stash`, `checkout`, `restore`, `reset`, `commit` ni `push`. Puede haber otros agentes trabajando a la vez en el mismo árbol, y esos comandos pisarían su trabajo. La excepción es `git rm` para borrar ficheros que tu tarea retira.
+
 ## Verificación (obligatoria antes de informar)
 En `apps/web`: `pnpm lint`, `pnpm typecheck`, `pnpm test` y `pnpm build`. El **comportamiento HTTP** (estados, redirecciones, 404) se comprueba con `pnpm build` + `pnpm exec next start -p <puerto libre>`, nunca solo con `next dev`. Para el servidor que arranques: anota su PID (`netstat -ano`) y páralo al terminar con `Stop-Process -Id <pid>`; no toques procesos que no sean tuyos. En Git Bash, usa `MSYS_NO_PATHCONV=1` con rutas que empiezan por `/` en `curl -w`.
 

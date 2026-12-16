@@ -1,17 +1,14 @@
 """SPEC006 — workers read the panel's configuration from the database (CA4).
 
-GitHub config (RF5, RF6), known repos for candidates, firmware matrix repo check and the
-legal list shared by Python and SQL (RF9).
+GitHub config (RF5, RF6), known repos for candidates and the legal list shared by
+Python and SQL (RF9).
 """
 
 import psycopg
 import pytest
 
-from workers.firmware_matrix.config import ConfigError as MatrixConfigError
-from workers.firmware_matrix.config import load_matrix
 from workers.github.config import load_config
 from workers.jobs.alerts import known_repos
-from workers.jobs.firmware import tracked_repos
 from workers.legal import BANNED_DOMAINS
 
 pytestmark = pytest.mark.db
@@ -59,15 +56,6 @@ def test_known_repos_include_ignored_candidates(conn):
     known = known_repos(conn)
     assert "x/ignored" in known
     assert "aydencharles/onionhen" in known
-
-
-def test_firmware_matrix_repo_must_be_tracked_in_the_database(conn):
-    load_matrix(tracked_repos=tracked_repos(conn))  # the repository matrix is valid
-    conn.execute(
-        "update public.github_repos set tracked = false where full_name = 'ntfargo/Relapse-Exploit'"
-    )
-    with pytest.raises(MatrixConfigError, match="not tracked in github_repos"):
-        load_matrix(tracked_repos=tracked_repos(conn))
 
 
 def test_legal_lists_match(conn):

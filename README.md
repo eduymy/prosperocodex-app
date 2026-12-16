@@ -39,8 +39,6 @@ uv run python -m pytest            # incluye los tests de BD si DATABASE_URL est
 uv run python -m workers healthcheck
 GITHUB_TOKEN=$(gh auth token) uv run python -m workers github-sync       # SPEC002
 GITHUB_TOKEN=$(gh auth token) uv run python -m workers github-discover   # ~2 min
-uv run python -m workers firmware-sync --check   # SPEC004: valida la matriz sin BD
-uv run python -m workers firmware-sync           # SPEC004: carga la matriz en la BD
 
 # 4. Web
 cd ../apps/web
@@ -74,13 +72,13 @@ La configuración vive en la BD y se edita en `/admin`: candidatos y repos de Gi
 
 Para quitar el acceso, borra su fila de `admin_users`: tiene efecto inmediato. La contraseña se cambia desde el dashboard de Supabase (no hay recuperación por email).
 
-## Matriz de firmware (SPEC004)
+## Matriz de firmware (SPEC004, SPEC011)
 
-El radar se alimenta de [`workers/config/firmware_matrix.yaml`](workers/config/firmware_matrix.yaml), revisada por PR. Para añadir o actualizar una entrada:
+La matriz vive en la BD y se edita en `/admin/firmware`: el último firmware publicado, las entradas de compatibilidad (exploits, homebrew y payloads con su rango de firmware y estado) y las señales del radar (aplicar o descartar las releases que declaran otro rango). Cada cambio queda en el historial (`admin_audit`).
 
-1. Comprueba el rango en la fuente (README, notas de release u otra fuente reconocida) y pon `verified_at` con la fecha de hoy.
-2. Ejecuta `uv run python -m workers firmware-sync --check`. La CI lo comprueba también y rechaza rangos incoherentes, fechas futuras y dominios prohibidos. Que el repo esté seguido se comprueba contra la BD al sincronizar.
-3. Tras el merge, el workflow `firmware-sync` carga la matriz en la BD. Actualiza también `latest_firmware` cuando Sony publique un firmware nuevo.
+- Comprueba el rango en la fuente (README, notas de release u otra fuente reconocida). `verified_at` es el día en que una persona lo comprobó, no la fecha de la release, y no puede ser futura.
+- Contenido legal: solo homebrew, exploits públicos y documentación. Las fuentes no pueden apuntar a dominios prohibidos (juegos, PKGs, firmwares pirateados ni material con copyright).
+- Actualiza el último firmware cuando Sony publique uno nuevo.
 
 Los datos con más de `stale_after_days` días se marcan como posiblemente desfasados. Las releases que declaran otro rango aparecen como "Pendiente de revisar".
 

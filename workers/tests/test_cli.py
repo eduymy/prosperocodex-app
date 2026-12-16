@@ -25,39 +25,6 @@ def test_github_jobs_require_a_token(monkeypatch):
     assert main(["github-discover"]) == 2
 
 
-def test_firmware_check_validates_without_database(monkeypatch):
-    monkeypatch.setattr("workers.config.load_dotenv", lambda: None)
-    monkeypatch.delenv("DATABASE_URL", raising=False)
-    assert main(["firmware-sync", "--check"]) == 0  # the repository matrix is valid
-
-
-def test_firmware_check_reports_an_invalid_matrix(monkeypatch, caplog):
-    from workers.firmware_matrix.config import ConfigError
-
-    def broken():
-        raise ConfigError("entries[0] x: invalid kind 'warez'")
-
-    monkeypatch.setitem(__import__("workers.cli").cli.CHECKS, "firmware-sync", broken)
-    assert main(["firmware-sync", "--check"]) == 2
-    assert "invalid kind 'warez'" in caplog.text
-
-
-def test_invalid_firmware_matrix_fails_before_touching_the_db(monkeypatch):
-    from workers.firmware_matrix.config import ConfigError
-
-    def broken():
-        raise ConfigError("boom")
-
-    monkeypatch.setattr("workers.config.load_dotenv", lambda: None)
-    monkeypatch.setenv("DATABASE_URL", "postgresql://u:p@127.0.0.1:1/nope")
-    monkeypatch.setitem(__import__("workers.cli").cli.CHECKS, "firmware-sync", broken)
-    assert main(["firmware-sync"]) == 2  # 1 would mean it tried to connect
-
-
-def test_check_is_only_for_jobs_with_offline_config():
-    assert main(["healthcheck", "--check"]) == 2
-
-
 def test_youtube_sync_requires_an_api_key(monkeypatch):
     monkeypatch.setattr("workers.config.load_dotenv", lambda: None)
     monkeypatch.setenv("DATABASE_URL", "postgresql://u:p@127.0.0.1:1/nope")

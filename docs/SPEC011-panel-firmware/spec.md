@@ -1,5 +1,5 @@
 # SPEC011 — Panel de la matriz de firmware
-Estado: approved   ·   Depende de: SPEC004, SPEC006
+Estado: in-progress   ·   Depende de: SPEC004, SPEC006
 
 ## Contexto
 El radar de firmware (SPEC004) se alimenta de una matriz **verificada por una persona**:

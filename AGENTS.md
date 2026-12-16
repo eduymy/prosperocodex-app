@@ -54,7 +54,7 @@ La sesión principal (Opus) **orquesta**: redacta y mantiene las specs y los `ta
 |---|---|
 | `backend` | `supabase/` (migraciones, RLS, triggers, pgTAP), `workers/` (Python) y `.github/workflows/` |
 | `frontend` | `apps/web`: páginas, route handlers, server actions, cargadores, caché y tests vitest |
-| `ux-design` | Usabilidad, accesibilidad y diseño visual de `apps/web` con Material UI (según SPEC012) |
+| `ux-design` | Usabilidad, accesibilidad y diseño visual de `apps/web` con shadcn/ui y Tailwind (según SPEC012) |
 
 **Reglas del reparto**
 - Cada encargo a un agente es **una tarea** de un `tasks.md` aprobado, con la ruta de la spec, el criterio de aceptación y lo ya decidido. El agente solo sabe lo que dice el encargo.
@@ -102,7 +102,7 @@ Estructura del monorepo: `apps/web`, `workers/`, `supabase/`, `.github/workflows
 - Comprobación manual con datos reales de la BD local. El **comportamiento HTTP** (códigos de estado, redirecciones, 404) se comprueba con `next build` + `next start`, nunca solo con `next dev`: en desarrollo no hay prerender y los resultados engañan.
 
 **Despliegue en dos pasos** cuando la web depende de una migración:
-1. Commit de migración, workers y workflows → push → CI → un humano aprueba el job `migrate` → los jobs de datos (por ejemplo `firmware-sync`) cargan lo necesario.
+1. Commit de migración, workers y workflows → push → CI → un humano aprueba el job `migrate` → los jobs de datos (por ejemplo `ingest-github` o `ingest-alerts`) cargan lo necesario.
 2. Commit de la web → push → Vercel despliega cuando la BD de producción ya está lista.
 
 **Cierre de una spec**: comprobar el criterio de despliegue en producción, marcar la última tarea, poner la spec en `done` y actualizar [`docs/README.md`](docs/README.md) en el commit `docs(SPEC00X): cerrar spec`.
