@@ -2,6 +2,8 @@
 
 Hoja de ruta de Prospero Codex. Cada spec vive en `docs/SPEC00X-nombre/` (ver el método en [`AGENTS.md`](../AGENTS.md)). Este índice se actualiza cada vez que una spec se crea o cambia de estado.
 
+El orden de las filas es el orden previsto de trabajo (SPEC011 va detrás de SPEC006).
+
 Estados: `planned` (prevista, sin redactar) · `draft` · `approved` · `in-progress` · `done`.
 
 | Spec | Título | Estado | Depende de | Qué aporta |
@@ -11,7 +13,8 @@ Estados: `planned` (prevista, sin redactar) · `draft` · `approved` · `in-prog
 | [SPEC003](SPEC003-ranking-apps/spec.md) | Ranking de apps | done | SPEC002 | Score de actividad y "Top apps activas" en la portada. |
 | [SPEC004](SPEC004-radar-firmware/spec.md) | Radar de firmware | done | SPEC001, SPEC002, SPEC003 | Matriz de compatibilidad verificada y selector de firmware. |
 | [SPEC005](SPEC005-alertas-scene/spec.md) | Alertas de la scene | done | SPEC002, SPEC004 | Alertas en el dashboard a partir de releases de GitHub, catálogos homebrew (ProsperoStore, `repository.json`), vídeos de YouTube (Data API) y cambios del radar. |
-| SPEC006 | Panel de administración | planned | SPEC002, SPEC003, SPEC004, SPEC005 | Acceso con usuario y contraseña. Edición visual de alertas (fuentes, tipos, keywords, pesos), repos de GitHub y candidatos, matriz de firmware y señales, pesos del ranking y estado de las ingestas. Los YAML pasan a la BD como fuente de verdad. |
+| [SPEC006](SPEC006-panel-admin/spec.md) | Panel de administración | approved | SPEC002, SPEC003, SPEC005 | Acceso con usuario y contraseña (Supabase Auth + RLS) y edición visual de candidatos y repos de GitHub, descubrimiento, alertas y pesos del ranking; estado de las ingestas e historial de cambios. `github_repos.yaml` y `alerts.yaml` pasan a la BD. |
+| SPEC011 | Panel de la matriz de firmware | planned | SPEC004, SPEC006 | Edición de la matriz de firmware y revisión de señales desde el panel; `firmware_matrix.yaml` pasa a la BD. Va justo después de SPEC006. |
 | SPEC007 | RAG y embeddings | planned | SPEC002, SPEC005 | Chunking, embeddings, búsqueda híbrida con time-decay y extracción de firmware con LLM. |
 | SPEC008 | YouTube en la búsqueda | planned | SPEC005, SPEC007 | Transcripciones y segmentos de los vídeos (que ya ingiere SPEC005) para la búsqueda. |
 | SPEC009 | Chat a dos columnas | planned | SPEC007, SPEC008 | Respuesta con fuentes citadas a la izquierda y vídeos relacionados a la derecha. |
@@ -25,6 +28,7 @@ Estados: `planned` (prevista, sin redactar) · `draft` · `approved` · `in-prog
 ## Ideas sin spec
 
 - Discord: solo con un bot invitado por los administradores de cada servidor (ver D9 de SPEC005).
+- Panel: MFA y recuperación de contraseña por email (requiere SMTP; ver D7 de SPEC006).
 - Gitea/Forgejo (Codeberg…): conector de releases cuando aparezca un proyecto relevante fuera de GitHub (ver D13 de SPEC005).
 
 ## Cambios fuera de specs
