@@ -10,10 +10,12 @@ Estados: `planned` (prevista, sin redactar) · `draft` · `approved` · `in-prog
 | [SPEC002](SPEC002-ingesta-github/spec.md) | Ingesta de GitHub | done | SPEC001 | Repos seguidos, métricas, README y releases cada 6 h; descubrimiento de candidatos. |
 | [SPEC003](SPEC003-ranking-apps/spec.md) | Ranking de apps | done | SPEC002 | Score de actividad y "Top apps activas" en la portada. |
 | [SPEC004](SPEC004-radar-firmware/spec.md) | Radar de firmware | done | SPEC001, SPEC002, SPEC003 | Matriz de compatibilidad verificada y selector de firmware. |
-| SPEC005 | Alertas de Reddit | planned | SPEC001 | Ingesta de Reddit y feed de alertas del dashboard (caídas de DNS, parches nuevos…). |
-| SPEC006 | RAG y embeddings | planned | SPEC002, SPEC005 | Chunking, embeddings, búsqueda híbrida con time-decay y extracción de firmware con LLM. |
-| SPEC007 | YouTube | planned | SPEC006 | Ingesta de vídeos y sus segmentos para la búsqueda. |
-| SPEC008 | Chat a dos columnas | planned | SPEC006, SPEC007 | Respuesta con fuentes citadas a la izquierda y vídeos relacionados a la derecha. |
+| [SPEC005](SPEC005-alertas-scene/spec.md) | Alertas de la scene | approved | SPEC001 | Feeds RSS curados (Reddit y webs de noticias) y feed de alertas del dashboard (caídas de DNS, parches nuevos…). |
+| SPEC006 | Panel de administración | planned | SPEC002, SPEC003, SPEC004, SPEC005 | Acceso con usuario y contraseña. Edición visual de alertas (fuentes, tipos, keywords, pesos), repos de GitHub y candidatos, matriz de firmware y señales, pesos del ranking y estado de las ingestas. Los YAML pasan a la BD como fuente de verdad. |
+| SPEC007 | RAG y embeddings | planned | SPEC002, SPEC005 | Chunking, embeddings, búsqueda híbrida con time-decay y extracción de firmware con LLM. |
+| SPEC008 | YouTube | planned | SPEC007 | Ingesta de vídeos y sus segmentos para la búsqueda. |
+| SPEC009 | Chat a dos columnas | planned | SPEC007, SPEC008 | Respuesta con fuentes citadas a la izquierda y vídeos relacionados a la derecha. |
+| SPEC010 | Fuente X | planned | SPEC005, SPEC006 | Conector de la API de X (de pago por uso) para cuentas curadas. Condicionada a decidir el gasto en créditos. |
 
 ## Pendientes y mantenimiento
 

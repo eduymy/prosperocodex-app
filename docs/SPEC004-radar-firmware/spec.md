@@ -25,7 +25,7 @@ Esta spec crea el **Radar de firmware**: una matriz de compatibilidad **verifica
 - Bloque "Radar de firmware" en `/`, página `/firmware/[version]` y ruta `GET /api/firmware`.
 
 **Fuera**
-- Extracción de rangos con LLM: SPEC006.
+- Extracción de rangos con LLM: SPEC007.
 - Alertas de nuevos exploits o parches: SPEC005.
 - Editar la matriz desde la UI. Solo se edita por PR.
 - Histórico de cambios de la matriz: ya queda en git.

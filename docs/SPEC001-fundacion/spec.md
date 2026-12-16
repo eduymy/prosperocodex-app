@@ -23,9 +23,9 @@ Dejar un esqueleto funcional de extremo a extremo, sin funcionalidad de negocio:
 - `.env.example`, `README.md` con los pasos de arranque en local.
 
 **Fuera**
-- Conectores reales (GitHub, Reddit, YouTube): SPEC002, SPEC005 y SPEC007.
+- Conectores reales (GitHub, Reddit, YouTube): SPEC002, SPEC005 y SPEC008.
 - Tablas de dominio (`apps`, `videos`, `firmware_matrix`, `alerts`): se crean en su propia spec.
-- Generación de embeddings y búsqueda: SPEC006.
+- Generación de embeddings y búsqueda: SPEC007.
 - Diseño visual de la UI, autenticación de usuarios.
 
 ## Requisitos funcionales
@@ -68,7 +68,7 @@ Restricción `UNIQUE (source_kind, external_id)` para que la ingesta sea idempot
 | `ordinal` | int | orden dentro del documento; `UNIQUE (document_id, ordinal)` |
 | `content` | text NOT NULL | |
 | `token_count` | int | |
-| `embedding` | vector(768) NULL | se rellena en SPEC006 |
+| `embedding` | vector(768) NULL | se rellena en SPEC007 |
 | `published_at`, `last_verified_at`, `firmware_min`, `firmware_max`, `status` | igual que en documents | copia desnormalizada para filtrar rápido en la búsqueda |
 
 Un trigger propaga a los chunks los cambios de `status`, `last_verified_at` y del rango de firmware del documento. Un chunk puede llevar un rango de firmware más estrecho que el de su documento, pero nunca uno fuera de él.
@@ -108,6 +108,6 @@ Un trigger propaga a los chunks los cambios de `status`, `last_verified_at` y de
 - **CA11** La CI pasa en verde en el primer PR.
 
 ## Decisiones
-- **D1 — Embeddings de 768 dimensiones.** La columna es `vector(768)`. SPEC006 debe configurar el modelo de embeddings con salida de 768 dimensiones. Cambiarla después exige una migración y reindexar todo.
+- **D1 — Embeddings de 768 dimensiones.** La columna es `vector(768)`. SPEC007 debe configurar el modelo de embeddings con salida de 768 dimensiones. Cambiarla después exige una migración y reindexar todo.
 - **D2 — Repositorio público.** GitHub Actions no tiene límite de minutos. A cambio, ningún secreto ni dato sensible puede aparecer en el código ni en los logs (ver requisitos no funcionales).
 - **D3 — Firmware sin especificar → `NULL/NULL`.** Los documentos que no indican firmware quedan con el rango vacío ("no aplica"). La extracción automática del rango (heurísticas o LLM) se especifica en SPEC002.

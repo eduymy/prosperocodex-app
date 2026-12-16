@@ -2,7 +2,7 @@
 Estado: done   ·   Depende de: SPEC001
 
 ## Contexto
-La mayoría de herramientas de la scene de PS5 (HEN, payloads, gestores de juegos, emuladores, temas) se publican en GitHub, y sus métricas (estrellas, commits, releases) indican qué está vivo. SPEC003 (ranking) necesita esas métricas como serie temporal y SPEC006 (RAG) necesita el contenido (READMEs y notas de versión) con metadatos de vigencia. Esta spec trae ambas cosas a la BD de forma automática, y además descubre repos nuevos sin que entren solos: un humano los revisa antes, porque parte del ecosistema roza contenido pirata (regla legal de `AGENTS.md`).
+La mayoría de herramientas de la scene de PS5 (HEN, payloads, gestores de juegos, emuladores, temas) se publican en GitHub, y sus métricas (estrellas, commits, releases) indican qué está vivo. SPEC003 (ranking) necesita esas métricas como serie temporal y SPEC007 (RAG) necesita el contenido (READMEs y notas de versión) con metadatos de vigencia. Esta spec trae ambas cosas a la BD de forma automática, y además descubre repos nuevos sin que entren solos: un humano los revisa antes, porque parte del ecosistema roza contenido pirata (regla legal de `AGENTS.md`).
 
 ## Objetivo
 - Seguir una lista curada de repos (YAML en el repo) y actualizar cada 6 h sus métricas, su README y sus releases.
@@ -23,8 +23,8 @@ La mayoría de herramientas de la scene de PS5 (HEN, payloads, gestores de juego
 
 **Fuera**
 - Score de actividad y ranking: SPEC003.
-- Chunking y embeddings de los documentos: SPEC006.
-- Extracción de firmware con LLM: SPEC006.
+- Chunking y embeddings de los documentos: SPEC007.
+- Extracción de firmware con LLM: SPEC007.
 - Catálogos dinámicos (catálogo de payloads de ps5upload, ProsperoStore): spec posterior.
 - Cualquier UI (también la de revisión de candidatos).
 
