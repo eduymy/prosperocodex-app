@@ -1,5 +1,5 @@
 # SPEC005 — Alertas de la scene
-Estado: in-progress   ·   Depende de: SPEC002, SPEC004
+Estado: done   ·   Depende de: SPEC002, SPEC004
 
 ## Contexto
 La portada ("Pulso de la Scene") necesita un feed de **alertas**: firmware nuevo de Sony, un exploit o HEN publicado, una herramienta parcheada o archivada, una release con avisos de riesgo, una app homebrew nueva o un vídeo que cuenta un cambio importante. Los datos que ya hay (releases de GitHub de SPEC002, matriz de firmware de SPEC004) responden en parte, pero nadie los convierte en avisos.

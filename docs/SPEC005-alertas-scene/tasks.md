@@ -49,7 +49,7 @@ Orden recomendado: de arriba abajo. Cada tarea termina con sus tests en verde.
 
 ## Verificación
 - [x] **T19 — Verificación local.** Migraciones aplicadas, los cuatro jobs sobre la BD local con las fuentes reales, comprobaciones de CA12 con `next build` + `next start`, y en verde ruff, pytest, pgTAP, lint, typecheck, vitest y build. *(CA12)*
-- [ ] **T20 — Despliegue en dos pasos.**
+- [x] **T20 — Despliegue en dos pasos.** Hecho el 16-12-2026: `migrate`, `alerts-config-sync` e `ingest-alerts` en verde (16 alertas); la portada de Vercel muestra las alertas reales.
   1. Push de las migraciones, los workers y los workflows → CI → aprobar `migrate` → `alerts-config-sync` → lanzar `ingest-alerts`.
   2. Push de la web → comprobar las alertas en Vercel. *(CA13)*
 
