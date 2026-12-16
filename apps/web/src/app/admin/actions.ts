@@ -1,0 +1,274 @@
+"use server";
+
+import { updateTag } from "next/cache";
+import { redirect } from "next/navigation";
+import { safeNext } from "@/lib/admin/access";
+import { getAdminAccess } from "@/lib/admin/auth";
+import { CACHE_TAGS } from "@/lib/cache-tags";
+import { getAdminSupabase } from "@/lib/admin/supabase";
+import {
+  parseAlertSettings,
+  parseAlertType,
+  parseCatalog,
+  parseCategory,
+  parseChannelRequest,
+  parseDiscoverySettings,
+  parseIds,
+  parseReason,
+  parseScoreSettings,
+  parseTextQuery,
+  parseTopicGroup,
+  text,
+  type Result,
+} from "@/lib/admin/validation";
+
+/**
+ * SPEC006 / RF11 — Server actions of the admin panel. Every action checks the session (and the
+ * database checks again through RLS), validates the form, writes with the user's client and
+ * comes back to the page with a message in `?ok=` / `?error=`, so forms work without JS.
+ */
+
+type Tag = (typeof CACHE_TAGS)[keyof typeof CACHE_TAGS];
+
+function back(path: string, message: { ok: string } | { error: string }): never {
+  const [base, query = ""] = path.split("?");
+  const params = new URLSearchParams(query);
+  params.delete("ok");
+  params.delete("error");
+  if ("ok" in message) params.set("ok", message.ok);
+  else params.set("error", message.error);
+  redirect(`${base}?${params.toString()}`);
+}
+
+async function adminClient() {
+  const access = await getAdminAccess();
+  if (access.status === "anonymous") redirect("/admin/login");
+  if (access.status !== "admin") redirect("/admin");
+  return getAdminSupabase();
+}
+
+/** Where to come back: the page that sent the form (only /admin paths). */
+const returnTo = (form: FormData, fallback: string) => safeNext(text(form, "return_to") || fallback);
+
+function dbError(error: { message: string; code?: string } | null): string | null {
+  if (!error) return null;
+  if (error.code === "23505") return "Ya existe un elemento con ese identificador.";
+  if (error.code === "23514") return "La base de datos ha rechazado el valor (fuera de rango o con formato no válido).";
+  if (error.code === "42501") return "No tienes permiso para hacer este cambio.";
+  return `No se ha podido guardar: ${error.message}`;
+}
+
+async function finish(path: string, error: { message: string; code?: string } | null, ok: string, tags: Tag[] = []) {
+  const message = dbError(error);
+  if (message) back(path, { error: message });
+  for (const tag of tags) updateTag(tag);
+  back(path, { ok });
+}
+
+function invalid<T>(path: string, r: Result<T>): asserts r is { ok: true; value: T } {
+  if (!r.ok) back(path, { error: r.error });
+}
+
+// ---- session (RF1) ---------------------------------------------------------------------------
+
+export async function login(form: FormData) {
+  const next = safeNext(text(form, "next"));
+  const email = text(form, "email");
+  const password = typeof form.get("password") === "string" ? (form.get("password") as string) : "";
+  const supabase = await getAdminSupabase();
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) {
+    // Generic message: never say whether the email or the password is wrong.
+    redirect(`/admin/login?error=1&next=${encodeURIComponent(next)}`);
+  }
+  redirect(next);
+}
+
+export async function logout() {
+  const supabase = await getAdminSupabase();
+  await supabase.auth.signOut();
+  redirect("/admin/login");
+}
+
+// ---- candidates and repos (RF13, RF14) -------------------------------------------------------
+
+export async function approveCandidate(form: FormData) {
+  const supabase = await adminClient();
+  const path = returnTo(form, "/admin/candidatos");
+  const id = text(form, "id");
+  const category = parseCategory(form);
+  invalid(path, category);
+  const { error } = await supabase.rpc("admin_approve_candidate", { candidate_id: id, category: category.value });
+  await finish(path, error, "Candidato aprobado: se ingerirá en la próxima sincronización de GitHub.", [CACHE_TAGS.ranking]);
+}
+
+export async function ignoreCandidates(form: FormData) {
+  const supabase = await adminClient();
+  const path = returnTo(form, "/admin/candidatos");
+  const ids = parseIds(form);
+  invalid(path, ids);
+  const reason = parseReason(form);
+  invalid(path, reason);
+  const { data, error } = await supabase.rpc("admin_ignore_candidates", { ids: ids.value, reason: reason.value });
+  await finish(path, error, `${data ?? ids.value.length} candidato(s) ignorado(s).`);
+}
+
+export async function updateRepoCategory(form: FormData) {
+  const supabase = await adminClient();
+  const path = returnTo(form, "/admin/repos");
+  const category = parseCategory(form);
+  invalid(path, category);
+  const { error } = await supabase.from("github_repos").update({ category: category.value }).eq("id", text(form, "id"));
+  await finish(path, error, "Categoría actualizada.", [CACHE_TAGS.ranking]);
+}
+
+export async function untrackRepo(form: FormData) {
+  const supabase = await adminClient();
+  const path = returnTo(form, "/admin/repos");
+  if (form.get("confirm") !== "on") back(path, { error: "Confirmación: marca la casilla para dejar de seguir el repo." });
+  const { error } = await supabase.from("github_repos").update({ tracked: false }).eq("id", text(form, "id"));
+  await finish(path, error, "Repo retirado: sus documentos se quitan en la próxima sincronización.", [CACHE_TAGS.ranking]);
+}
+
+// ---- discovery (RF15) ------------------------------------------------------------------------
+
+export async function saveDiscoverySettings(form: FormData) {
+  const supabase = await adminClient();
+  const path = "/admin/descubrimiento";
+  const r = parseDiscoverySettings(form);
+  invalid(path, r);
+  const { error } = await supabase.from("github_discovery_settings").update(r.value).eq("id", 1);
+  await finish(path, error, "Ajustes de descubrimiento guardados.");
+}
+
+export async function saveTopicGroup(form: FormData) {
+  const supabase = await adminClient();
+  const path = "/admin/descubrimiento";
+  const r = parseTopicGroup(form);
+  invalid(path, r);
+  const original = text(form, "original_name");
+  const { error } = original
+    ? await supabase.from("github_topic_groups").update(r.value).eq("name", original)
+    : await supabase.from("github_topic_groups").insert(r.value);
+  await finish(path, error, original ? "Grupo actualizado." : "Grupo creado.");
+}
+
+export async function deleteTopicGroup(form: FormData) {
+  const supabase = await adminClient();
+  const path = "/admin/descubrimiento";
+  const { error } = await supabase.from("github_topic_groups").delete().eq("name", text(form, "name"));
+  await finish(path, error, "Grupo borrado.");
+}
+
+export async function saveTextQuery(form: FormData) {
+  const supabase = await adminClient();
+  const path = "/admin/descubrimiento";
+  const r = parseTextQuery(form);
+  invalid(path, r);
+  const id = text(form, "id");
+  const { error } = id
+    ? await supabase.from("github_text_queries").update(r.value).eq("id", id)
+    : await supabase.from("github_text_queries").insert(r.value);
+  await finish(path, error, id ? "Búsqueda actualizada." : "Búsqueda añadida.");
+}
+
+export async function deleteTextQuery(form: FormData) {
+  const supabase = await adminClient();
+  const path = "/admin/descubrimiento";
+  const { error } = await supabase.from("github_text_queries").delete().eq("id", text(form, "id"));
+  await finish(path, error, "Búsqueda borrada.");
+}
+
+// ---- alerts (RF16) ---------------------------------------------------------------------------
+
+export async function saveAlertSettings(form: FormData) {
+  const supabase = await adminClient();
+  const path = "/admin/alertas";
+  const r = parseAlertSettings(form);
+  invalid(path, r);
+  const { error } = await supabase.from("alert_settings").update(r.value).eq("id", 1);
+  await finish(path, error, "Ajustes de alertas guardados.", [CACHE_TAGS.alerts]);
+}
+
+export async function saveAlertType(form: FormData) {
+  const supabase = await adminClient();
+  const path = "/admin/alertas";
+  const r = parseAlertType(form);
+  invalid(path, r);
+  const { error } = await supabase.from("alert_types").update(r.value).eq("type", text(form, "type"));
+  await finish(path, error, "Tipo de alerta guardado.", [CACHE_TAGS.alerts]);
+}
+
+export async function requestChannel(form: FormData) {
+  const supabase = await adminClient();
+  const path = "/admin/alertas";
+  const r = parseChannelRequest(form);
+  invalid(path, r);
+  const { error } = await supabase.from("youtube_channel_requests").insert(r.value);
+  await finish(path, error, `Canal ${r.value.handle} pendiente: se resolverá en la próxima ejecución de youtube-sync.`);
+}
+
+export async function cancelChannelRequest(form: FormData) {
+  const supabase = await adminClient();
+  const path = "/admin/alertas";
+  const { error } = await supabase.from("youtube_channel_requests").delete().eq("handle", text(form, "handle"));
+  await finish(path, error, "Petición de canal cancelada.");
+}
+
+export async function toggleChannel(form: FormData) {
+  const supabase = await adminClient();
+  const path = "/admin/alertas";
+  const { error } = await supabase
+    .from("youtube_channels")
+    .update({ enabled: form.get("enabled") === "true" })
+    .eq("channel_id", text(form, "channel_id"));
+  await finish(path, error, "Canal actualizado.");
+}
+
+export async function removeChannel(form: FormData) {
+  const supabase = await adminClient();
+  const path = "/admin/alertas";
+  if (form.get("confirm") !== "on") back(path, { error: "Confirmación: marca la casilla para quitar el canal y sus vídeos." });
+  const { error } = await supabase.from("youtube_channels").delete().eq("channel_id", text(form, "channel_id"));
+  await finish(path, error, "Canal quitado junto con sus vídeos y alertas.", [CACHE_TAGS.alerts]);
+}
+
+export async function saveCatalog(form: FormData) {
+  const supabase = await adminClient();
+  const path = "/admin/alertas";
+  const r = parseCatalog(form);
+  invalid(path, r);
+  const original = text(form, "original_id");
+  const { id, ...rest } = r.value;
+  const { error } = original
+    ? await supabase.from("catalog_sources").update(rest).eq("id", original)
+    : await supabase.from("catalog_sources").insert({ id, ...rest });
+  await finish(path, error, original ? "Catálogo actualizado." : "Catálogo añadido: se leerá en la próxima ejecución.", [CACHE_TAGS.alerts]);
+}
+
+export async function removeCatalog(form: FormData) {
+  const supabase = await adminClient();
+  const path = "/admin/alertas";
+  if (form.get("confirm") !== "on") back(path, { error: "Confirmación: marca la casilla para quitar el catálogo y sus apps." });
+  const { error } = await supabase.from("catalog_sources").delete().eq("id", text(form, "id"));
+  await finish(path, error, "Catálogo quitado junto con sus apps y alertas.", [CACHE_TAGS.alerts]);
+}
+
+export async function setAlertHidden(form: FormData) {
+  const supabase = await adminClient();
+  const path = "/admin/alertas";
+  const hidden = form.get("hidden") === "true";
+  const { error } = await supabase.from("alerts").update({ hidden }).eq("dedupe_key", text(form, "dedupe_key"));
+  await finish(path, error, hidden ? "Alerta oculta." : "Alerta visible de nuevo.", [CACHE_TAGS.alerts]);
+}
+
+// ---- ranking (RF17) --------------------------------------------------------------------------
+
+export async function saveScoreSettings(form: FormData) {
+  const supabase = await adminClient();
+  const path = "/admin/ranking";
+  const r = parseScoreSettings(form);
+  invalid(path, r);
+  const { error } = await supabase.from("score_settings").update(r.value).eq("id", 1);
+  await finish(path, error, "Pesos del ranking guardados: la portada ya usa los nuevos.", [CACHE_TAGS.ranking]);
+}

@@ -1,5 +1,6 @@
 import "server-only";
-import { cacheLife } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
+import { CACHE_TAGS } from "./cache-tags";
 import { RANKING_COLUMNS, type RankingRow } from "./ranking";
 import { getSupabase } from "./supabase";
 
@@ -14,6 +15,7 @@ export type RankingRowsResult =
  */
 export async function getRankingRows(): Promise<RankingRowsResult> {
   "use cache";
+  cacheTag(CACHE_TAGS.ranking); // SPEC006 / RF19: the admin panel invalidates it
   try {
     const supabase = getSupabase();
     const [ranking, settings] = await Promise.all([

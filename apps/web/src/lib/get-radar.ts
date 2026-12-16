@@ -1,5 +1,6 @@
 import "server-only";
-import { cacheLife } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
+import { CACHE_TAGS } from "./cache-tags";
 import type { FirmwareInfo, RadarEntry, Signal } from "./radar";
 import { getSupabase } from "./supabase";
 
@@ -20,6 +21,7 @@ export type RadarData =
  */
 export async function getRadarData(fw: string | null): Promise<RadarData> {
   "use cache";
+  cacheTag(CACHE_TAGS.radar); // SPEC006 / RF19 (edited from the panel in SPEC011)
   try {
     const supabase = getSupabase();
     const [info, ranges, entries, signals] = await Promise.all([

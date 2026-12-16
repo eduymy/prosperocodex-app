@@ -1,6 +1,7 @@
 import "server-only";
-import { cacheLife } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 import { ALERT_COLUMNS, type AlertRow } from "./alerts";
+import { CACHE_TAGS } from "./cache-tags";
 import { getSupabase } from "./supabase";
 
 export type AlertsData =
@@ -14,6 +15,7 @@ export type AlertsData =
  */
 export async function getAlertsData(): Promise<AlertsData> {
   "use cache";
+  cacheTag(CACHE_TAGS.alerts); // SPEC006 / RF19: the admin panel invalidates it
   try {
     const supabase = getSupabase();
     const [alerts, settings, run] = await Promise.all([
