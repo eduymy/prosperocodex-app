@@ -1,0 +1,41 @@
+# SPEC005 / RF11 — Every hour: homebrew catalogs, YouTube channels and then the alerts.
+# alerts-build runs even if a source failed, so the radar and GitHub alerts stay fresh.
+name: ingest-alerts
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ingest-alerts
+  cancel-in-progress: false
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: workers
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked --no-dev
+      - name: catalog-sync
+        run: uv run python -m workers catalog-sync
+      - name: youtube-sync
+        if: ${{ !cancelled() }}
+        run: uv run python -m workers youtube-sync
+      - name: alerts-build
+        if: ${{ !cancelled() }}
+        run: uv run python -m workers alerts-build

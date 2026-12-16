@@ -69,3 +69,25 @@ def test_invalid_firmware_matrix_fails_before_touching_the_db(monkeypatch):
 
 def test_check_is_only_for_jobs_with_offline_config():
     assert main(["healthcheck", "--check"]) == 2
+
+
+def test_youtube_sync_requires_an_api_key(monkeypatch):
+    monkeypatch.setattr("workers.config.load_dotenv", lambda: None)
+    monkeypatch.setenv("DATABASE_URL", "postgresql://u:p@127.0.0.1:1/nope")
+    monkeypatch.delenv("YOUTUBE_API_KEY", raising=False)
+    assert main(["youtube-sync"]) == 2
+
+
+def test_alerts_check_validates_without_database(monkeypatch):
+    monkeypatch.setattr("workers.config.load_dotenv", lambda: None)
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    assert main(["alerts-config-sync", "--check"]) == 0
+
+
+def test_youtube_key_never_reaches_the_logs(monkeypatch, caplog):
+    key = "AIzaSy-very-secret"
+    monkeypatch.setattr("workers.config.load_dotenv", lambda: None)
+    monkeypatch.setenv("DATABASE_URL", f"postgresql://u:p@127.0.0.1:1/{key}")
+    monkeypatch.setenv("YOUTUBE_API_KEY", key)
+    assert main(["youtube-sync"]) == 1
+    assert key not in caplog.text

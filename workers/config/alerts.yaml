@@ -1,0 +1,82 @@
+# SPEC005 — Scene alerts configuration (transitional source of truth, D8).
+#
+# `uv run python -m workers alerts-config-sync --check` validates it (also in CI) and the
+# alerts-config-sync workflow copies it into the alert_* tables after merge. The jobs and the
+# web read those tables. SPEC006 (admin panel) will retire this file.
+#
+# Source admission (RF2): a channel or catalog only enters if it does not belong to a site that
+# distributes games, PKGs or firmware, does not routinely link to such downloads, and mainly
+# covers news, homebrew, public exploits or documentation. `review_note` records why and when.
+# Rejected: @DLPSTeam (X) — belongs to DLPSGame (game piracy).
+
+settings:
+  alert_ttl_days: 7          # D4: an alert is shown for 7 days from publication
+  half_life_hours: 48        # D7: alert_score = weight × 0.5^(age_h / half_life_hours)
+  first_run_days: 14         # videos older than this are not ingested
+  youtube_max_results: 10    # latest uploads read per channel and run (≤ 50, 1 quota unit)
+  release_alert_categories: [exploit, hen, payload]
+  # RF14 / D15: PS5 only. A title naming another platform and not PS5 is not ingested.
+  ps5_terms: [ps5, "playstation 5", prospero]
+  other_platform_terms: [ps4, ps3, "ps vita", vita, psp, switch, xbox]
+
+# D14: keywords tuned with real titles from the T1 probe. Matching ignores case and accents and
+# needs whole words/phrases. `{fw}` stands for a firmware version (14.42). When several types
+# match, the highest weight wins.
+alert_types:
+  - type: warning
+    label: Aviso de riesgo
+    weight: 1.6
+    keywords: ["should you update", "don't update", "do not update", brick, bricked]
+  - type: firmware
+    label: Firmware nuevo
+    weight: 1.5
+    keywords: ["{fw} released", "{fw} out", "firmware update", "system software"]
+  - type: patch
+    label: Parche de Sony
+    weight: 1.4
+    keywords: [patched, "patched by sony"]
+  - type: exploit
+    label: Exploit o HEN
+    weight: 1.3
+    keywords: [jailbreak, exploit, hen, "kernel exploit", kstuff]
+  - type: dns
+    label: Caída de DNS
+    weight: 1.3
+    keywords: [dns]
+  - type: new_app
+    label: App homebrew nueva
+    weight: 1.0
+    keywords: []               # produced by the catalogs, not by keywords
+  - type: release
+    label: Nueva versión
+    weight: 1.0
+    keywords: [release, released]
+  - type: video
+    label: Vídeo destacado
+    weight: 0.8
+    keywords: ["jailbreak news", "homebrew news"]
+
+youtube_channels:
+  - handle: "@moddedwarfare"
+    name: MODDED WARFARE
+    review_note: "Noticias semanales de jailbreak y homebrew de PS5; enlaza a repos de GitHub. Revisado 2026-12-16 (T1)."
+  - handle: "@mbcrump"
+    name: Console Hacks & Homebrew | Michael Crump
+    review_note: "Un vídeo por herramienta o release de homebrew, con enlace al repo. Revisado 2026-12-16 (T1)."
+  - handle: "@modmyps-l6v"
+    name: Mod My PS
+    review_note: "Noticias y guías de jailbreak de PS5 y PS4; el filtro de plataforma deja fuera lo que es solo de PS4. Revisado 2026-12-16 (T1)."
+
+catalog_sources:
+  - id: prosperostore
+    kind: prosperostore
+    name: ProsperoStore
+    repo: darkxex/ps5-homebrew-catalog
+    path: apps
+    review_note: "Catálogo comunitario de apps nativas de PS5: sin binarios, cada ficha apunta al repo del desarrollador y tiene proceso de retirada por copyright. Solo informativo, sin enlaces de descarga (D11). Revisado 2026-12-16 (T1)."
+  - id: ps5-theme-pldmgr
+    kind: payload_manager
+    name: PS5 Themes (Payload Manager)
+    repo: Blaze414/ps5-theme
+    path: pldmgr/repository.json
+    review_note: "repository.json de PS5 Payload Manager del repo ya seguido Blaze414/ps5-theme. Revisado 2026-12-16 (T1)."

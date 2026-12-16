@@ -14,6 +14,7 @@ class ConfigError(RuntimeError):
 class Settings:
     database_url: str
     github_token: str | None = None
+    youtube_api_key: str | None = None
 
 
 def load_settings() -> Settings:
@@ -24,4 +25,5 @@ def load_settings() -> Settings:
     return Settings(
         database_url=database_url,
         github_token=os.environ.get("GITHUB_TOKEN", "").strip() or None,
+        youtube_api_key=os.environ.get("YOUTUBE_API_KEY", "").strip() or None,
     )

@@ -4,6 +4,7 @@ Only well-delimited versions with two decimals count (13.60, 4.03): tool version
 v2.15 or 1.2.3 are ignored. Every signal needs a firmware cue
 (fw, firmware, PS5, console) nearby, and an explicit range (4.03-13.60) wins over the rest.
 If signals contradict each other or there is none, returns None (NULL/NULL range).
+Versions right after another platform ("PS4 firmware 14.05") are ignored (SPEC005 / RF14).
 """
 
 import re
@@ -11,6 +12,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 from workers.firmware import InvalidFirmwareError, parse
+from workers.platform import DEFAULT_OTHER_PLATFORM_TERMS, DEFAULT_PS5_TERMS, term_pattern
 
 PLAUSIBLE_MIN = Decimal("1.00")
 PLAUSIBLE_MAX = Decimal("30.00")
@@ -33,6 +35,8 @@ _LOWER = [
 _CUE = re.compile(rf"(?:{_FW}|\bps5\b|\bconsoles?\b)", re.I)
 _CUE_WINDOW = 40
 _SINGLE = re.compile(rf"{_FW}\s*[:=]?\s*v?{_V}", re.I)
+_ANY_VERSION = re.compile(_V)
+_PLATFORM_WINDOW = 20  # "PS4 system software 14.05"
 
 
 @dataclass(frozen=True)
@@ -61,9 +65,35 @@ def _has_cue(text: str, m: re.Match) -> bool:
     return bool(_CUE.search(text[max(0, m.start() - _CUE_WINDOW) : m.end()]))
 
 
-def extract_firmware_range(text: str | None) -> FirmwareRange | None:
+def _mask_other_platforms(
+    text: str, other_terms: tuple[str, ...], ps5_terms: tuple[str, ...]
+) -> str:
+    """Blank out versions preceded (within a few characters) by another platform's name,
+    unless PS5 is named in between ("PS4 14.05" is masked, "PS4/PS5 14.42" is not)."""
+    other, ps5 = term_pattern(other_terms), term_pattern(ps5_terms)
+    if other is None:
+        return text
+    masked = text
+    for m in _ANY_VERSION.finditer(text):
+        window = text[max(0, m.start() - _PLATFORM_WINDOW) : m.start()]
+        hits = list(other.finditer(window))
+        if not hits:
+            continue
+        after = window[hits[-1].end() :]
+        if ps5 is not None and ps5.search(after):
+            continue
+        masked = masked[: m.start()] + " " * (m.end() - m.start()) + masked[m.end() :]
+    return masked
+
+
+def extract_firmware_range(
+    text: str | None,
+    other_platform_terms: tuple[str, ...] = DEFAULT_OTHER_PLATFORM_TERMS,
+    ps5_terms: tuple[str, ...] = DEFAULT_PS5_TERMS,
+) -> FirmwareRange | None:
     if not text:
         return None
+    text = _mask_other_platforms(text, tuple(other_platform_terms), tuple(ps5_terms))
 
     lows: list[Decimal] = []
     highs: list[Decimal] = []

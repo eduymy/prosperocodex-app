@@ -12,43 +12,43 @@ Orden recomendado: de arriba abajo. Cada tarea termina con sus tests en verde.
 
 ## Base de datos
 - ~~T2 — Valor `forge` en `source_kind`.~~ Retirada (D13).
-- [ ] **T3 — Tablas de configuración y de datos.**
+- [x] **T3 — Tablas de configuración y de datos.**
   - Migración con `alert_settings` (fila única, con `ps5_terms` y `other_platform_terms`), `alert_types`, `youtube_channels`, `catalog_sources`, `catalog_apps` y `alerts` (`dedupe_key` único, `hidden`, índices);
   - CHECK de tipos, `kind` y pesos;
   - triggers `updated_at`, RLS, grants (sin `last_error`, `last_sha` ni el `raw` de `catalog_apps`) y policies de lectura;
   - tests pgTAP. *(RF3, RF6, RF8, CA9)*
-- [ ] **T4 — Vista `active_alerts`.** Filtros de RF10 y `alert_score` con time-decay. Tests pgTAP: alertas caducadas, ocultas, inactivas y de tipo deshabilitado; fórmula; y cambiar un `weight` cambia el orden. *(RF10, CA9)*
+- [x] **T4 — Vista `active_alerts`.** Filtros de RF10 y `alert_score` con time-decay. Tests pgTAP: alertas caducadas, ocultas, inactivas y de tipo deshabilitado; fórmula; y cambiar un `weight` cambia el orden. *(RF10, CA9)*
 
 ## Workers — base
-- [ ] **T5 — Módulo legal compartido.** `src/workers/legal.py` (movido desde `firmware_matrix/config.py`) más una función para quitar URL prohibidas de un texto. Los tests de `firmware_matrix` siguen en verde y se añaden tests propios. *(RF9, CA10)*
-- [ ] **T6 — Configuración y validación.** `src/workers/alerts/config.py`: carga de `alerts.yaml` y validación de RF4 con mensajes que nombran el elemento culpable. Tests con fixtures válidas e inválidas. *(RF4, CA2)*
-- [ ] **T7 — Cliente de YouTube.** `src/workers/youtube/client.py`: `channels?forHandle=`, `playlistItems.list` y `videos.list` en lote; reintentos; `quotaExceeded`; la clave redactada en errores. Tests con `respx`. *(RF7, CA6)*
-- [ ] **T8 — Config inicial y `alerts-config-sync`.** `workers/config/alerts.yaml` con las listas de T1; `config_sync.py` (upsert idempotente, resolución de handles con T7, borrado de lo que se quita junto con sus datos derivados, sin pisar el estado interno); job con `--check` en `cli.py`. Tests contra la BD con rollback. *(RF4, CA2, CA3)*
-- [ ] **T9 — Clasificación.** `src/workers/alerts/classify.py` (puro): keywords sin distinguir mayúsculas ni tildes y por palabra o frase completa, comodín `{fw}`, prioridad por peso, tipos deshabilitados. Tests con la tabla de fixtures de T1. *(RF8, CA8)*
+- [x] **T5 — Módulo legal compartido.** `src/workers/legal.py` (movido desde `firmware_matrix/config.py`) más una función para quitar URL prohibidas de un texto. Los tests de `firmware_matrix` siguen en verde y se añaden tests propios. *(RF9, CA10)*
+- [x] **T6 — Configuración y validación.** `src/workers/alerts/config.py`: carga de `alerts.yaml` y validación de RF4 con mensajes que nombran el elemento culpable. Tests con fixtures válidas e inválidas. *(RF4, CA2)*
+- [x] **T7 — Cliente de YouTube.** `src/workers/youtube/client.py`: `channels?forHandle=`, `playlistItems.list` y `videos.list` en lote; reintentos; `quotaExceeded`; la clave redactada en errores. Tests con `respx`. *(RF7, CA6)*
+- [x] **T8 — Config inicial y `alerts-config-sync`.** `workers/config/alerts.yaml` con las listas de T1; `config_sync.py` (upsert idempotente, resolución de handles con T7, borrado de lo que se quita junto con sus datos derivados, sin pisar el estado interno); job con `--check` en `cli.py`. Tests contra la BD con rollback. *(RF4, CA2, CA3)*
+- [x] **T9 — Clasificación.** `src/workers/alerts/classify.py` (puro): keywords sin distinguir mayúsculas ni tildes y por palabra o frase completa, comodín `{fw}`, prioridad por peso, tipos deshabilitados. Tests con la tabla de fixtures de T1. *(RF8, CA8)*
 
-- [ ] **T9b — Filtro de plataforma.** `src/workers/platform.py` (puro): `is_out_of_scope(text, ps5_terms, other_terms)` con separadores (`PS4/PS5`). En `firmware_extract.py`, descarte de las versiones precedidas por otra plataforma. Tests con la tabla de CA14; los de SPEC002 siguen en verde. *(RF14, CA14)*
+- [x] **T9b — Filtro de plataforma.** `src/workers/platform.py` (puro): `is_out_of_scope(text, ps5_terms, other_terms)` con separadores (`PS4/PS5`). En `firmware_extract.py`, descarte de las versiones precedidas por otra plataforma. Tests con la tabla de CA14; los de SPEC002 siguen en verde. *(RF14, CA14)*
 
 ## Workers — ingestas
 - ~~T10 — Gitea/Forgejo.~~ Retirada (D13).
-- [ ] **T11 — Catálogos.** `src/workers/catalogs/`: árbol con `git/trees` (una llamada) y fichas cambiadas desde `raw.githubusercontent.com`, parsers `prosperostore` y `payload_manager` (formato de T1), upsert en `catalog_apps` sin enlaces de descarga, filtro de plataforma (RF14), validación de `source_repo` y candidatos a `github_candidates`; job `catalog-sync`. Tests con ficheros grabados y contra la BD. *(RF6, RF14, CA5, CA10)*
-- [ ] **T12 — YouTube sync.** `src/workers/youtube/sync.py`: vídeos nuevos a `documents` (`youtube`), limpieza de enlaces prohibidos, filtro de plataforma (RF14), repos de GitHub a `github_candidates`, vídeos eliminados → `deprecated`, `last_error` y cuota; job `youtube-sync`. Tests contra la BD. *(RF7, RF14, CA6)*
+- [x] **T11 — Catálogos.** `src/workers/catalogs/`: árbol con `git/trees` (una llamada) y fichas cambiadas desde `raw.githubusercontent.com`, parsers `prosperostore` y `payload_manager` (formato de T1), upsert en `catalog_apps` sin enlaces de descarga, filtro de plataforma (RF14), validación de `source_repo` y candidatos a `github_candidates`; job `catalog-sync`. Tests con ficheros grabados y contra la BD. *(RF6, RF14, CA5, CA10)*
+- [x] **T12 — YouTube sync.** `src/workers/youtube/sync.py`: vídeos nuevos a `documents` (`youtube`), limpieza de enlaces prohibidos, filtro de plataforma (RF14), repos de GitHub a `github_candidates`, vídeos eliminados → `deprecated`, `last_error` y cuota; job `youtube-sync`. Tests contra la BD. *(RF7, RF14, CA6)*
 
 ## Workers — alertas
-- [ ] **T13 — Motor `alerts-build`.** `src/workers/alerts/build.py`: un productor por cada fila de la tabla de RF8, `dedupe_key`, `first_run_days`, `expires_at`, `source_url` según RF8/D11, y desactivación cuando el documento pasa a `deprecated`; job `alerts-build`. Tests contra la BD con fixtures de cada origen. *(RF8, RF9, CA7, CA10)*
-- [ ] **T14 — Workflows.**
+- [x] **T13 — Motor `alerts-build`.** `src/workers/alerts/build.py`: un productor por cada fila de la tabla de RF8, `dedupe_key`, `first_run_days`, `expires_at`, `source_url` según RF8/D11, y desactivación cuando el documento pasa a `deprecated`; job `alerts-build`. Tests contra la BD con fixtures de cada origen. *(RF8, RF9, CA7, CA10)*
+- [x] **T14 — Workflows.**
   - paso `alerts-config-sync --check` en `ci.yml`;
   - `alerts-config-sync.yml`, tras la CI en verde en `main`, con cron diario y lanzamiento manual;
   - `ingest-alerts.yml`, con cron `17 * * * *` y los tres pasos en orden con `if: !cancelled()`, secretos y `concurrency`;
   - `YOUTUBE_API_KEY` en `.env.example`. *(RF4, RF11, CA2)*
 
 ## Web
-- [ ] **T15 — Capa de datos.** `src/lib/alerts.ts` (tipos, "hace X horas", validación de `type`/`tipo`, aviso de datos atrasados) y `src/lib/get-alerts.ts` (`active_alerts` y última ejecución de `alerts-build`; `"use cache"` + `cacheLife("minutes")`). Tests con vitest. *(RF12, RF13, CA11)*
-- [ ] **T16 — Bloque "Alertas activas" en `/`.** Encima del radar, con 5 alertas como máximo, tipo en texto, fuente, fecha, rango de firmware enlazado, mensaje vacío, aviso de datos atrasados y "Ver todas". *(RF12, CA12)*
-- [ ] **T17 — Página `/alertas`.** Listado completo con filtro `?tipo=` que funciona sin JS, y aviso si el tipo es desconocido. *(RF12, CA12)*
-- [ ] **T18 — `GET /api/alerts`.** Contrato de RF13; 400 si el tipo es desconocido y 503 si no hay datos. Tests del contrato. *(RF13, CA12)*
+- [x] **T15 — Capa de datos.** `src/lib/alerts.ts` (tipos, "hace X horas", validación de `type`/`tipo`, aviso de datos atrasados) y `src/lib/get-alerts.ts` (`active_alerts` y última ejecución de `alerts-build`; `"use cache"` + `cacheLife("minutes")`). Tests con vitest. *(RF12, RF13, CA11)*
+- [x] **T16 — Bloque "Alertas activas" en `/`.** Encima del radar, con 5 alertas como máximo, tipo en texto, fuente, fecha, rango de firmware enlazado, mensaje vacío, aviso de datos atrasados y "Ver todas". *(RF12, CA12)*
+- [x] **T17 — Página `/alertas`.** Listado completo con filtro `?tipo=` que funciona sin JS, y aviso si el tipo es desconocido. *(RF12, CA12)*
+- [x] **T18 — `GET /api/alerts`.** Contrato de RF13; 400 si el tipo es desconocido y 503 si no hay datos. Tests del contrato. *(RF13, CA12)*
 
 ## Verificación
-- [ ] **T19 — Verificación local.** Migraciones aplicadas, los cuatro jobs sobre la BD local con las fuentes reales, comprobaciones de CA12 con `next build` + `next start`, y en verde ruff, pytest, pgTAP, lint, typecheck, vitest y build. *(CA12)*
+- [x] **T19 — Verificación local.** Migraciones aplicadas, los cuatro jobs sobre la BD local con las fuentes reales, comprobaciones de CA12 con `next build` + `next start`, y en verde ruff, pytest, pgTAP, lint, typecheck, vitest y build. *(CA12)*
 - [ ] **T20 — Despliegue en dos pasos.**
   1. Push de las migraciones, los workers y los workflows → CI → aprobar `migrate` → `alerts-config-sync` → lanzar `ingest-alerts`.
   2. Push de la web → comprobar las alertas en Vercel. *(CA13)*

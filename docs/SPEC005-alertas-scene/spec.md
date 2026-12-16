@@ -1,5 +1,5 @@
 # SPEC005 — Alertas de la scene
-Estado: approved   ·   Depende de: SPEC002, SPEC004
+Estado: in-progress   ·   Depende de: SPEC002, SPEC004
 
 ## Contexto
 La portada ("Pulso de la Scene") necesita un feed de **alertas**: firmware nuevo de Sony, un exploit o HEN publicado, una herramienta parcheada o archivada, una release con avisos de riesgo, una app homebrew nueva o un vídeo que cuenta un cambio importante. Los datos que ya hay (releases de GitHub de SPEC002, matriz de firmware de SPEC004) responden en parte, pero nadie los convierte en avisos.
@@ -66,7 +66,7 @@ Cada fuente lleva un `review_note` obligatorio con el motivo de admisión y la f
 - **@DLPSTeam** (X): pertenece a DLPSGame, que distribuye juegos pirateados (`dlpsgame.com` ya está en `BANNED_DOMAINS`).
 
 **RF3 — Configuración en la BD.** Todas las tablas tienen `updated_at`, y `enabled` y `review_note` cuando son fuentes:
-- **`alert_settings`** (una sola fila): `alert_ttl_days` (7, D4), `half_life_hours` (D7), `first_run_days` (no se generan alertas de eventos más antiguos en la primera ejecución), `youtube_max_results`, `release_alert_categories text[]` (categorías de `github_repos` cuyas releases generan alerta; por defecto `exploit`, `hen` y `payload`) y `ps5_terms`/`other_platform_terms text[]` (RF14, D15).
+- **`alert_settings`** (una sola fila): `alert_ttl_days` (7, D4), `half_life_hours` (D7), `first_run_days` (no se ingieren vídeos más antiguos, para no inundar la primera ejecución de un canal; se aplica en todas las ejecuciones para que el resultado no dependa de cuántas van), `youtube_max_results`, `release_alert_categories text[]` (categorías de `github_repos` cuyas releases generan alerta; por defecto `exploit`, `hen` y `payload`) y `ps5_terms`/`other_platform_terms text[]` (RF14, D15).
 - **`alert_types`**: `type text pk` con CHECK sobre `firmware`, `exploit`, `patch`, `warning`, `dns`, `release`, `new_app` y `video`. Columnas `label` (español), `weight` (> 0), `keywords text[]` y `enabled`. Una keyword puede contener `{fw}`, que equivale a una versión de firmware (`14.42`). Por ejemplo, `{fw} released` coincide con "14.42 & PS4 14.05 Released".
 - **`youtube_channels`**: `channel_id pk`, `handle`, `name`, `uploads_playlist_id`, y como estado interno `last_video_at`, `last_error`.
 - **`catalog_sources`**: `id text pk` (kebab-case), `kind` (`prosperostore` | `payload_manager`), `name`, `repo` (repo de GitHub del catálogo), `path` (fichero o carpeta), y como estado interno `last_sha`, `last_error`.
@@ -106,7 +106,7 @@ catalog_sources:
 **RF6 — Catálogos.** Lectura con la API de GitHub (el `GITHUB_TOKEN` de Actions):
 - Solo se relee si cambia el sha del árbol o del fichero (`last_sha`). En ProsperoStore se lee el árbol con una sola llamada a la API (`git/trees`) y solo se descargan desde `raw.githubusercontent.com` las fichas cuyo blob ha cambiado, para no gastar ~300 llamadas por ejecución.
 - **ProsperoStore**: cada `apps/<TITLEID>.json` es una app (campos `titleid`, `name`, `kind`, `category`, `description`, `license`, `author`, `version`, `source_repo`; se descartan `artifact_url`, `sha256` e `icon_url`). **`payload_manager`**: cada elemento de `payloads[]` (`id`, `name`, `version`, `last_update`, `author`, `description`, `source`; se descartan `url`, `filename` y `checksum`). Formatos medidos en T1 (D14).
-- Upsert en **`catalog_apps`**: `source_id`, `app_key` (title ID o id de la entrada), `name`, `author`, `version`, `description`, `source_repo` (URL del código, si la hay), `first_seen_at`, `version_changed_at`, `raw`.
+- Upsert en **`catalog_apps`**: `source_id`, `app_key` (title ID o id de la entrada), `name`, `author`, `version`, `description`, `source_repo` (URL del código, si la hay), `blob_sha` (para releer solo los ficheros cambiados), `initial` (vista en la primera lectura del catálogo: no genera alerta), `first_seen_at`, `version_changed_at`, `raw`.
 - **Nunca se guardan ni se muestran enlaces de descarga** (D11): `raw` se guarda sin los campos de descarga, y `source_repo` solo se acepta si apunta a GitHub y no está en `BANNED_DOMAINS`.
 - Filtro de plataforma de RF14 por el nombre de la app.
 - Un `source_repo` de GitHub que no está en `tracked` ni en `ignored` se propone en `github_candidates` con `matched_by = 'catalog:<id>'`.
@@ -134,9 +134,9 @@ catalog_sources:
 | Radar | Una entrada de la matriz pasa a `patched` | `patch` | `patched:<entry_id>` |
 
 - Las keywords de `alert_types` también reclasifican el texto de releases y vídeos: si coinciden varios tipos, gana el de mayor peso. La comparación no distingue mayúsculas ni tildes y va por palabra o frase completa.
-- Columnas de `alerts`: `id`, `dedupe_key`, `type`, `origin` (`github`, `catalog`, `youtube`, `radar`), `title`, `source_name` (repo, catálogo o canal), `source_url`, `published_at`, `expires_at = published_at + alert_ttl_days`, `document_id` (nullable, FK con cascada), `firmware_min`, `firmware_max`, `active`, `hidden` (para el panel; en esta spec siempre `false`), `created_at` y `updated_at`.
+- Columnas de `alerts`: `id`, `dedupe_key`, `type`, `origin` (`github`, `catalog`, `youtube`, `radar`), `title`, `source_name` (repo, catálogo o canal), `source_url`, `published_at`, `expires_at = published_at + alert_ttl_days`, `document_id` (nullable, FK con cascada), `catalog_app_id` (nullable, FK con cascada a `catalog_apps`), `firmware_min`, `firmware_max`, `active`, `hidden` (para el panel; en esta spec siempre `false`), `created_at` y `updated_at`.
 - **`source_url` de cada origen**: la release, el repo, el vídeo, la nota oficial de Sony o la fuente de la entrada de la matriz. **En las apps del catálogo, el repo de código (`source_repo`)**; si no hay, la ficha JSON del catálogo en GitHub. Nunca una descarga ni la página de la tienda (D11).
-- En la primera ejecución no se generan alertas de eventos anteriores a `first_run_days`.
+- Solo se crean alertas de eventos dentro de la ventana `alert_ttl_days`: una alerta que ya habría caducado no se crea, tampoco en la primera ejecución. Las apps leídas en la primera lectura de un catálogo se marcan `initial` y no generan alerta.
 - Si el documento de origen pasa a `deprecated` o se borra, la alerta se desactiva o desaparece.
 
 **RF9 — Filtro legal (D3).**
@@ -167,7 +167,7 @@ catalog_sources:
 - Un vídeo (por su título) o una app de catálogo (por su nombre) que nombra algún término de `other_platform_terms` y ninguno de `ps5_terms` **no se ingiere** ni genera alerta. El run cuenta cuántos se han descartado.
 - Si nombra un término de PS5 (aunque también nombre otra plataforma) o no nombra ninguna plataforma, entra.
 - La comparación no distingue mayúsculas, va por palabra completa y acepta separadores (`PS4/PS5`, `PS4-PS5`).
-- **Firmware**: `workers/firmware_extract.py` (SPEC002) descarta las versiones precedidas a menos de 10 caracteres por un término de `other_platform_terms` ("PS4 14.05"). Lo mismo vale para el comodín `{fw}` de las keywords. Se aplica a todos los documentos, también a los de GitHub, y los tests existentes deben seguir en verde.
+- **Firmware**: `workers/firmware_extract.py` (SPEC002) descarta las versiones precedidas a menos de 20 caracteres por un término de `other_platform_terms` ("PS4 firmware 14.05"). El comodín `{fw}` de las keywords no se ve afectado: el título ya ha superado el filtro de plataforma, y así "PS5 14.42 & PS4 14.05 Released" sigue clasificándose como `firmware`. Se aplica a todos los documentos, también a los de GitHub, y los tests existentes deben seguir en verde.
 
 ## Requisitos no funcionales
 - **Coste 0**: APIs gratuitas (GitHub con el token de Actions y la cuota gratuita de la YouTube Data API) y Actions en un repo público.
@@ -214,7 +214,7 @@ catalog_sources:
 - **CA11** Tests de vitest: "hace X horas", orden por `alertScore`, aviso de datos atrasados, mensaje vacío y validación de `?type=` / `?tipo=`.
 - **CA12** En local con `next build` + `next start` y datos reales: el bloque aparece encima del radar, `/alertas?tipo=new_app` filtra y `/api/alerts?type=foo` devuelve 400.
 - **CA13** Tras desplegar en dos pasos (migraciones aprobadas en `migrate`, `alerts-config-sync` e `ingest-alerts` en verde en GitHub), la portada de Vercel muestra alertas reales.
-- **CA14** Filtro de plataforma (tabla de fixtures con títulos reales de T1): "PS4 6.xx Exploit Progress" y "Nintendo Switch 2 Homebrew Guide" no entran; "PS4/PS5 Jailbreak News…", "nexHEN 1.10: PS5 Folders" y "Retro Emulators Inside GTA VI" sí. En "PS5 14.42 & PS4 14.05 Released" el firmware extraído es 14.42 y no 14.05. Los tests de `firmware_extract` de SPEC002 siguen en verde.
+- **CA14** Filtro de plataforma (tabla de fixtures con títulos reales de T1): "PS4 6.xx Exploit Progress" y "Nintendo Switch 2 Homebrew Guide" no entran; "PS4/PS5 Jailbreak News…", "nexHEN 1.10: PS5 Folders" y "Retro Emulators Inside GTA VI" sí. En "PS5 firmware 14.42 & PS4 firmware 14.05" el firmware extraído es 14.42 y no 14.05. Los tests de `firmware_extract` de SPEC002 siguen en verde.
 
 ## Decisiones
 - **D1 — Sin Reddit ni RSS.** Reddit bloquea el `.json` sin autenticar (403) y su RSS devuelve 404 desde Actions y desde local (mediciones del Contexto). Las webs con RSS útiles apenas cubren PS5. El usuario decide dejar el RSS y usar fuentes estructuradas. Referencias: [DEV Community](https://dev.to/tonywangca/why-reddit-blocked-unauthenticated-json-in-2026-and-how-to-still-get-reddit-data-58b9), [FetchLayer](https://fetchlayer.dev/blog/reddit-api-closed-2026).

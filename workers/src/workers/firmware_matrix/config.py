@@ -13,38 +13,12 @@ import yaml
 from workers import firmware
 from workers.github.config import DEFAULT_PATH as GITHUB_CONFIG_PATH
 from workers.github.config import load_config as load_github_config
+from workers.legal import BANNED_DOMAINS, banned_domain  # noqa: F401 (re-exported)
 
 DEFAULT_PATH = Path(__file__).resolve().parents[3] / "config" / "firmware_matrix.yaml"
 
 KINDS = frozenset({"exploit", "hen", "payload"})
 STATES = frozenset({"works", "partial", "patched"})
-
-# Legal rule 5 (AGENTS.md): sources must never point to sites that distribute firmware
-# images, PKGs or games, nor to anonymous file lockers / torrent indexes where those usually
-# live. Matches the domain and any subdomain. Extend through a reviewed PR.
-BANNED_DOMAINS = frozenset(
-    {
-        # PKG / game download sites
-        "dlpsgame.com",
-        "nopaystation.com",
-        "psndl.net",
-        # file lockers
-        "mega.nz",
-        "mega.io",
-        "mediafire.com",
-        "1fichier.com",
-        "rapidgator.net",
-        "uptobox.com",
-        "pixeldrain.com",
-        "gofile.io",
-        "krakenfiles.com",
-        "zippyshare.com",
-        # torrent indexes
-        "thepiratebay.org",
-        "1337x.to",
-        "rutracker.org",
-    }
-)
 
 _ID = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 
@@ -79,15 +53,6 @@ class FirmwareMatrix:
     stale_after_days: int
     latest: LatestFirmware
     entries: tuple[MatrixEntry, ...]
-
-
-def banned_domain(url: str) -> str | None:
-    """Return the banned domain `url` belongs to, if any."""
-    host = (urlsplit(url).hostname or "").lower().rstrip(".")
-    for domain in BANNED_DOMAINS:
-        if host == domain or host.endswith("." + domain):
-            return domain
-    return None
 
 
 def _source_url(value: object, where: str) -> str:
