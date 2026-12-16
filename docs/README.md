@@ -15,4 +15,11 @@ Estados: `planned` (prevista, sin redactar) · `draft` · `approved` · `in-prog
 | SPEC007 | YouTube | planned | SPEC006 | Ingesta de vídeos y sus segmentos para la búsqueda. |
 | SPEC008 | Chat a dos columnas | planned | SPEC006, SPEC007 | Respuesta con fuentes citadas a la izquierda y vídeos relacionados a la derecha. |
 
+## Pendientes y mantenimiento
+
+- [ ] Cambiar `latest_firmware.source_url` en [`workers/config/firmware_matrix.yaml`](../workers/config/firmware_matrix.yaml) a la página oficial de Sony (`https://www.playstation.com/en-us/support/hardware/ps5/system-software-info/`) cuando muestre la 26.08-14.42.00. El 16-12-2026 aún mostraba la 14.40.
+- [ ] Revisar la matriz de firmware cada 30 días (`stale_after_days`) y cuando aparezcan señales "Pendiente de revisar".
+
+## Cambios fuera de specs
+
 Fuera de specs (cambios directos acordados): aplicación de migraciones a producción desde GitHub Actions con aprobación manual (job `migrate`).

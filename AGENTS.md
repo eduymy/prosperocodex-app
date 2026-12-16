@@ -76,6 +76,20 @@ Estructura del monorepo: `apps/web`, `workers/`, `supabase/`, `.github/workflows
 4. **Score de actividad normalizado**: las métricas se normalizan (log o min-max) antes de ponderarlas. Los pesos van en configuración, no en el código.
 5. **Contenido legal**: solo homebrew, exploits públicos y documentación. Nada de enlaces a juegos, PKGs o firmwares pirateados ni a material con copyright.
 
+## Verificación y despliegue
+
+**Antes de cualquier commit**, todo en verde en local:
+- BD: `pnpm db:test` (pgTAP). Las migraciones nuevas se aplican con `pnpm supabase migration up`.
+- Workers: `uv run ruff check .`, `uv run ruff format --check .` y `uv run python -m pytest` (con la BD local, incluye los tests de BD).
+- Web: `pnpm lint`, `pnpm typecheck`, `pnpm test` y `pnpm build`.
+- Comprobación manual con datos reales de la BD local. El **comportamiento HTTP** (códigos de estado, redirecciones, 404) se comprueba con `next build` + `next start`, nunca solo con `next dev`: en desarrollo no hay prerender y los resultados engañan.
+
+**Despliegue en dos pasos** cuando la web depende de una migración:
+1. Commit de migración, workers y workflows → push → CI → un humano aprueba el job `migrate` → los jobs de datos (por ejemplo `firmware-sync`) cargan lo necesario.
+2. Commit de la web → push → Vercel despliega cuando la BD de producción ya está lista.
+
+**Cierre de una spec**: comprobar el criterio de despliegue en producción, marcar la última tarea, poner la spec en `done` y actualizar [`docs/README.md`](docs/README.md) en el commit `docs(SPEC00X): cerrar spec`.
+
 ## Convenciones
 
 - Código en inglés; docs, specs y UI en español.
