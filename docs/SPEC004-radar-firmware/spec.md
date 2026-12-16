@@ -1,5 +1,5 @@
 # SPEC004 — Radar de firmware
-Estado: in-progress   ·   Depende de: SPEC001, SPEC002, SPEC003
+Estado: done   ·   Depende de: SPEC001, SPEC002, SPEC003
 
 ## Contexto
 La pregunta más habitual de la scene es: **"tengo el firmware X, ¿qué puedo usar hoy?"**. Para responderla hace falta cruzar varios datos:
@@ -171,6 +171,8 @@ Con esa matriz, `/firmware/13.60` mostraría Relapse en "Exploits" y kstuff-ng e
 - **D2 — Antigüedad: 30 días.** Pasado ese tiempo desde `verified_at`, la UI avisa de que el dato puede estar desfasado. El valor va en `settings.stale_after_days`.
 - **D3 — Señales sin verificar: se muestran aparte.** Aparecen como "Pendiente de revisar", con su advertencia, y nunca cuentan como compatibilidad confirmada.
 - **D4 — Selector en el dashboard y página propia.** Bloque compacto en `/` (`?fw=`) y página enlazable `/firmware/13.60` con el detalle.
+
+- **D5 — Códigos HTTP reales con `proxy.ts`** (decidido durante T12). En producción, `/firmware/[version]` se sirve desde un shell prerenderizado, así que el 404 y la redirección que decide la página llegaban con un 200. `src/proxy.ts` decide antes de renderizar: 308 a la versión canónica y 404 para versiones inválidas.
 
 ## Preguntas abiertas
 - Ninguna por ahora. La lista inicial de dominios prohibidos y la nota oficial de `latest_firmware` se fijan y se revisan en la implementación.

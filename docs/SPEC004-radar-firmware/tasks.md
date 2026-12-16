@@ -20,7 +20,7 @@ Orden recomendado: de arriba abajo. Cada tarea termina con sus tests en verde.
 
 ## Verificación
 - [x] **T11 — Verificación local.** Migración aplicada, `firmware-sync` sobre la BD local, comprobaciones de CA8, y en verde lint, typecheck, vitest, pytest, pgTAP y build. *(CA8)*
-- [ ] **T12 — Despliegue en dos pasos.**
+- [x] **T12 — Despliegue en dos pasos.**
   1. Push de la migración, los workers y los workflows → CI → aprobar `migrate` → lanzar `firmware-sync`.
   2. Push de la web → comprobar el radar en Vercel. *(CA9, CA10)*
 
