@@ -60,6 +60,7 @@ La sesión principal (Opus) **orquesta**: redacta y mantiene las specs y los `ta
 - `ps5-scene-domain`: reglas de dominio (vigencia, firmware, matriz y señales, solo PS5, contenido legal, score y configuración en la BD);
 - `ingestion-connectors`: patrones de los conectores y jobs de ingesta;
 - `testing-conventions`: cómo se prueba cada capa y las trampas del entorno.
+- `commit-conventions` (solo el orquestador): commits, push, despliegue en dos pasos y cierre de una spec.
 
 Las skills de UI y gráficos llegan con SPEC012, y la de RAG con SPEC007. Si una skill contradice una spec, manda la spec, y la skill se corrige.
 
