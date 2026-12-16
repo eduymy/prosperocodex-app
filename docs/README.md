@@ -2,7 +2,7 @@
 
 Hoja de ruta de Prospero Codex. Cada spec vive en `docs/SPEC00X-nombre/` (ver el método en [`AGENTS.md`](../AGENTS.md)). Este índice se actualiza cada vez que una spec se crea o cambia de estado.
 
-El orden de las filas es el orden previsto de trabajo (SPEC011 va detrás de SPEC006).
+El orden de las filas es el orden previsto de trabajo (SPEC011 y SPEC012 van detrás de SPEC006).
 
 Estados: `planned` (prevista, sin redactar) · `draft` · `approved` · `in-progress` · `done`.
 
@@ -14,7 +14,8 @@ Estados: `planned` (prevista, sin redactar) · `draft` · `approved` · `in-prog
 | [SPEC004](SPEC004-radar-firmware/spec.md) | Radar de firmware | done | SPEC001, SPEC002, SPEC003 | Matriz de compatibilidad verificada y selector de firmware. |
 | [SPEC005](SPEC005-alertas-scene/spec.md) | Alertas de la scene | done | SPEC002, SPEC004 | Alertas en el dashboard a partir de releases de GitHub, catálogos homebrew (ProsperoStore, `repository.json`), vídeos de YouTube (Data API) y cambios del radar. |
 | [SPEC006](SPEC006-panel-admin/spec.md) | Panel de administración | done | SPEC002, SPEC003, SPEC005 | Acceso con usuario y contraseña (Supabase Auth + RLS) y edición visual de candidatos y repos de GitHub, descubrimiento, alertas y pesos del ranking; estado de las ingestas e historial de cambios. `github_repos.yaml` y `alerts.yaml` pasan a la BD. |
-| SPEC011 | Panel de la matriz de firmware | planned | SPEC004, SPEC006 | Edición de la matriz de firmware y revisión de señales desde el panel; `firmware_matrix.yaml` pasa a la BD. Va justo después de SPEC006. |
+| [SPEC011](SPEC011-panel-firmware/spec.md) | Panel de la matriz de firmware | approved | SPEC004, SPEC006 | Edición de la matriz de firmware y revisión de señales desde el panel; `firmware_matrix.yaml` pasa a la BD. Va justo después de SPEC006. |
+| SPEC012 | Sistema de diseño con Material UI | planned | SPEC006 | Tema, componentes y revisión de usabilidad y accesibilidad de la web y el panel con MUI, para un acabado más profesional. |
 | SPEC007 | RAG y embeddings | planned | SPEC002, SPEC005 | Chunking, embeddings, búsqueda híbrida con time-decay y extracción de firmware con LLM. |
 | SPEC008 | YouTube en la búsqueda | planned | SPEC005, SPEC007 | Transcripciones y segmentos de los vídeos (que ya ingiere SPEC005) para la búsqueda. |
 | SPEC009 | Chat a dos columnas | planned | SPEC007, SPEC008 | Respuesta con fuentes citadas a la izquierda y vídeos relacionados a la derecha. |
@@ -22,14 +23,15 @@ Estados: `planned` (prevista, sin redactar) · `draft` · `approved` · `in-prog
 
 ## Pendientes y mantenimiento
 
-- [ ] Cambiar `latest_firmware.source_url` en [`workers/config/firmware_matrix.yaml`](../workers/config/firmware_matrix.yaml) a la página oficial de Sony (`https://www.playstation.com/en-us/support/hardware/ps5/system-software-info/`) cuando muestre la 26.08-14.42.00. El 16-12-2026 aún mostraba la 14.40.
-- [ ] Revisar la matriz de firmware cada 30 días (`stale_after_days`) y cuando aparezcan señales "Pendiente de revisar".
+- [ ] Cambiar la fuente del último firmware (hoy en `firmware_matrix.yaml`; con SPEC011, desde el panel) a la página oficial de Sony (`https://www.playstation.com/en-us/support/hardware/ps5/system-software-info/`) cuando muestre la 26.08-14.42.00. El 16-12-2026 aún mostraba la 14.40.
+- [ ] Revisar la matriz de firmware cada 30 días (`stale_after_days`) y cuando aparezcan señales "Pendiente de revisar" (con SPEC011, desde el panel).
 
 ## Ideas sin spec
 
 - Discord: solo con un bot invitado por los administradores de cada servidor (ver D9 de SPEC005).
 - Panel: MFA y recuperación de contraseña por email (requiere SMTP; ver D7 de SPEC006).
 - Panel: hacer más visible ignorar candidatos (botón por candidato y el lote encima de la lista; ahora el lote está al final de la página).
+- Firmware: detectar automáticamente la última versión publicada por Sony y proponerla en el panel (ver D3 de SPEC011).
 - Gitea/Forgejo (Codeberg…): conector de releases cuando aparezca un proyecto relevante fuera de GitHub (ver D13 de SPEC005).
 
 ## Cambios fuera de specs

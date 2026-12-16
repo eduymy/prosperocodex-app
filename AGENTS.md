@@ -46,6 +46,23 @@ Estado: draft | approved | in-progress | done   ·   Depende de: SPEC00Y
 - [ ] T2 — …
 ```
 
+## Agentes: orquestador y especialistas
+
+La sesión principal (Opus) **orquesta**: redacta y mantiene las specs y los `tasks.md`, reparte las tareas, revisa lo que entregan los agentes, ejecuta la verificación completa, habla con el humano y hace los commits, los push y el despliegue. Los especialistas están en `.claude/agents/` (modelo Sonnet):
+
+| Agente | Ámbito |
+|---|---|
+| `backend` | `supabase/` (migraciones, RLS, triggers, pgTAP), `workers/` (Python) y `.github/workflows/` |
+| `frontend` | `apps/web`: páginas, route handlers, server actions, cargadores, caché y tests vitest |
+| `ux-design` | Usabilidad, accesibilidad y diseño visual de `apps/web` con Material UI (según SPEC012) |
+
+**Reglas del reparto**
+- Cada encargo a un agente es **una tarea** de un `tasks.md` aprobado, con la ruta de la spec, el criterio de aceptación y lo ya decidido. El agente solo sabe lo que dice el encargo.
+- Las tareas que cruzan capas se dividen: primero `backend` (migración), después `frontend` sobre esa migración. El diseño (`ux-design`) va sobre una pantalla que ya funciona, o en paralelo si no toca la misma.
+- Se pueden lanzar a la vez agentes con tareas independientes que no toquen los mismos ficheros.
+- Los agentes **no** hacen commits ni push, no tocan producción y nunca aprueban `migrate`. Tampoco marcan `[x]` en `tasks.md`: eso lo hace el orquestador cuando ha revisado el diff y la verificación está en verde.
+- El orquestador no da por buena una tarea por el informe del agente: revisa el diff y repite la verificación de la capa.
+
 ## Arquitectura (4 capas)
 
 `Fuentes → Ingesta (Python en GitHub Actions) → Datos (Supabase: Postgres + pgvector) → Next.js (API + UI en Vercel)`
