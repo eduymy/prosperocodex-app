@@ -21,11 +21,13 @@ COUNTERS = (
     "chunks_pending",
     "chunks_embedded",
     "embed_failed",
+    "embed_rate_limited",
     "embed_calls",
     "llm_pending",
     "llm_set",
     "llm_discarded",
     "llm_failed",
+    "llm_rate_limited",
     "llm_calls",
 )
 
@@ -56,9 +58,18 @@ def run_index(
         )
         log.info("index: %s", counters)
 
-    # Partial failures do not fail the job, but a phase where everything failed does.
-    if counters["embed_failed"] and not counters["chunks_embedded"]:
+    # Partial failures do not fail the job, but a phase where everything failed does. Running out
+    # of the free quota (429) is not a failure: the phase stops and the next run continues.
+    if (
+        counters["embed_failed"]
+        and not counters["chunks_embedded"]
+        and not counters["embed_rate_limited"]
+    ):
         raise IndexFailedError("every embedding batch failed")
-    if counters["llm_failed"] and not (counters["llm_set"] + counters["llm_discarded"]):
+    if (
+        counters["llm_failed"]
+        and not (counters["llm_set"] + counters["llm_discarded"])
+        and not counters["llm_rate_limited"]
+    ):
         raise IndexFailedError("every LLM firmware request failed")
     return counters

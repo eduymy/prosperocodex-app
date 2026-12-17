@@ -167,6 +167,7 @@ def embed_pending_chunks(
             log.warning("embedding batch failed: %s", redact(str(exc)))
             counters["embed_failed"] += len(batch)
             if getattr(exc, "rate_limited", False):
+                counters["embed_rate_limited"] += 1
                 log.info("embedding quota reached: the next run continues")
                 break
             continue

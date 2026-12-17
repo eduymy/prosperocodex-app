@@ -112,6 +112,7 @@ def infer_pending_firmware(
             log.warning("LLM firmware request failed: %s", redact(str(exc)))
             counters["llm_failed"] += 1
             if exc.rate_limited:
+                counters["llm_rate_limited"] += 1
                 log.info("LLM quota reached: the next run continues")
                 break
             continue

@@ -233,3 +233,18 @@ def test_rate_limited_batch_stops_the_phase(conn, monkeypatch):
     emb.embed_documents = limited
     counters, _, _ = run(conn, emb)
     assert counters["chunks_embedded"] == 2 and emb.calls == 2  # stopped after the 429
+
+
+def test_quota_exhausted_on_the_first_batch_is_not_a_failure(conn):
+    from workers.ai.base import AIError
+
+    seed(conn)
+    emb = FakeEmbeddings()
+
+    def limited(texts):
+        emb.calls += 1
+        raise AIError("HTTP 429", rate_limited=True)
+
+    emb.embed_documents = limited
+    counters, _, _ = run(conn, emb)  # no IndexFailedError
+    assert counters["chunks_embedded"] == 0 and counters["embed_rate_limited"] == 1
