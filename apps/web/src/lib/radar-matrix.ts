@@ -1,0 +1,78 @@
+/** SPEC012 / RF10 — Pure transformation of a radar into the rows of the visual matrix (no I/O). */
+import { format, parse } from "./firmware";
+import { formatRange, STATE_LABELS, type Radar, type RadarEntry, type State } from "./radar";
+
+/** One tool in the matrix: a firmware range with its state, source and freshness. */
+export type MatrixRow = {
+  id: string;
+  name: string;
+  state: State;
+  stateLabel: string;
+  /** Range start (hundredths-safe number). */
+  min: number;
+  /** Range end drawn on the axis; for an open range it is the axis end. */
+  max: number;
+  /** `firmware_max = null`: "and later". */
+  openEnded: boolean;
+  rangeLabel: string;
+  /** Whether the consulted version falls inside the range. */
+  coversFw: boolean;
+  sourceUrl: string;
+  verifiedAt: string;
+  stale: boolean;
+};
+
+export type MatrixData = {
+  fw: number;
+  fwLabel: string;
+  axisMin: number;
+  axisMax: number;
+  /** Whole-number ticks, at most 5, so the axis labels never overlap on narrow screens. */
+  ticks: number[];
+  rows: MatrixRow[];
+};
+
+const STATE_ORDER: Record<State, number> = { works: 0, partial: 1, patched: 2 };
+
+/** Rows sorted by state (works, partial, patched) and then by name; null when there is nothing to draw. */
+export function buildMatrix(radar: Radar): MatrixData | null {
+  const entries: RadarEntry[] = [...radar.groups.flatMap((g) => g.items), ...radar.patched];
+  if (entries.length === 0) return null;
+
+  const fw = parse(radar.fw);
+  const latest = parse(radar.latestFirmware);
+  const closedEnds = entries.map((e) => e.firmware_max).filter((m): m is number => m !== null);
+  const axisMin = Math.floor(Math.min(fw, ...entries.map((e) => e.firmware_min)));
+  const axisMax = Math.ceil(Math.max(fw, latest, ...closedEnds));
+
+  const rows = entries
+    .map<MatrixRow>((e) => ({
+      id: e.id,
+      name: e.name,
+      state: e.state,
+      stateLabel: STATE_LABELS[e.state],
+      min: e.firmware_min,
+      max: e.firmware_max ?? axisMax,
+      openEnded: e.firmware_max === null,
+      rangeLabel: formatRange(e.firmware_min, e.firmware_max),
+      coversFw: Math.round(fw * 100) >= Math.round(e.firmware_min * 100) &&
+        (e.firmware_max === null || Math.round(fw * 100) <= Math.round(e.firmware_max * 100)),
+      sourceUrl: e.source_url,
+      verifiedAt: e.verified_at,
+      stale: e.stale,
+    }))
+    .sort((a, b) => STATE_ORDER[a.state] - STATE_ORDER[b.state] || a.name.localeCompare(b.name, "es"));
+
+  const max = Math.max(axisMax, axisMin + 1);
+  const step = Math.max(1, Math.ceil((max - axisMin) / 4));
+  const ticks: number[] = [];
+  for (let t = axisMin; t <= max; t += step) ticks.push(t);
+  return { fw, fwLabel: format(fw), axisMin, axisMax: max, ticks, rows };
+}
+
+/** Counts per state for the compact summary on the dashboard. */
+export function countByState(radar: Radar): Record<State, number> {
+  const counts: Record<State, number> = { works: 0, partial: 0, patched: 0 };
+  for (const e of [...radar.groups.flatMap((g) => g.items), ...radar.patched]) counts[e.state] += 1;
+  return counts;
+}

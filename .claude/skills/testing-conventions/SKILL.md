@@ -43,7 +43,8 @@ Todo en verde antes de entregar (ver "Verificación y despliegue" en `AGENTS.md`
 
 ## HTTP (estados, redirecciones, 404)
 - **Siempre con `pnpm build` + `pnpm exec next start -p <puerto libre>`**, nunca solo con `next dev`: en desarrollo no hay prerender y los resultados engañan.
-- Anota el PID del servidor (`netstat -ano | grep :<puerto>`) y páralo al terminar con `Stop-Process -Id <pid>`. Si el puerto está ocupado por un proceso que no es tuyo, usa otro y no lo mates.
+- Para el servidor al terminar **por el puerto** (`Get-NetTCPConnection -LocalPort <puerto> -State Listen` → `Stop-Process -Id <OwningProcess>`): parar solo el `pnpm` o la tarea en segundo plano deja el `node` huérfano y el puerto ocupado. Si el puerto está ocupado por un proceso que no es tuyo, usa otro y no lo mates.
+- **Nunca `python3`**: en este equipo es el alias de Microsoft Store y se queda colgado esperando. Usa `python` (o `uv run python`).
 - `curl` a HTTPS externo necesita `--ssl-no-revoke` (ya está en `~/.curlrc`). Un `000` es un error, no se reintenta en bucle. En Git Bash, las rutas que empiezan por `/` en `curl -w` se convierten en rutas de Windows: usa `MSYS_NO_PATHCONV=1`.
 - Las server actions necesitan la cabecera `Origin` si las llamas desde un script.
 - Con Cache Components y Suspense, el HTML crudo llega troceado (`<template id="P:…">` que completa un script). Un formulario puede parecer cortado al leerlo con regex: no es un fallo de la página. Construye los campos a mano en los scripts de prueba.

@@ -1,4 +1,5 @@
 import { io } from "next/cache";
+import { getActivityTrends } from "@/lib/get-activity-trend";
 import { getRankingRows } from "@/lib/get-ranking";
 import { buildRanking, formatRelative, parseCategory } from "@/lib/ranking";
 import { AppRow } from "./app-row";
@@ -16,7 +17,7 @@ export async function TopApps({ searchParams }: Props) {
 
   if (!result.ok) {
     return (
-      <p role="status" className="rounded border border-neutral-300 p-4 text-sm text-neutral-600 dark:border-neutral-700 dark:text-neutral-300">
+      <p role="status" className="rounded-md border p-4 text-sm text-muted-foreground">
         No se ha podido cargar el ranking ahora mismo. Inténtalo de nuevo en unos minutos.
       </p>
     );
@@ -25,13 +26,17 @@ export async function TopApps({ searchParams }: Props) {
   const ranking = buildRanking(result.rows, category);
 
   if (result.rows.length === 0) {
-    return <p className="text-sm text-neutral-600 dark:text-neutral-300">Todavía no hay datos de GitHub.</p>;
+    return <p className="text-sm text-muted-foreground">Todavía no hay datos de GitHub.</p>;
   }
+
+  // All repos, whatever the category filter, so the cached query is the same for every tab.
+  const activity = await getActivityTrends(result.rows.map((r) => r.full_name).sort(), result.trendWindowDays);
+  const trends = activity.ok ? activity.trends : {};
 
   return (
     <div className="flex flex-col gap-6">
       {ranking.updatedAt && (
-        <p className="text-sm text-neutral-600 dark:text-neutral-300">
+        <p className="text-sm text-muted-foreground">
           Actualizado <time dateTime={ranking.updatedAt}>{formatRelative(ranking.updatedAt, now)}</time>
         </p>
       )}
@@ -48,23 +53,30 @@ export async function TopApps({ searchParams }: Props) {
                 position={app.position}
                 trendWindowDays={result.trendWindowDays}
                 now={now}
+                activity={trends[app.full_name]}
               />
             ))}
           </ol>
         ) : (
-          <p className="text-sm text-neutral-600 dark:text-neutral-300">No hay apps activas en esta categoría.</p>
+          <p className="text-sm text-muted-foreground">No hay apps activas en esta categoría.</p>
         )}
       </section>
 
       {ranking.archived.length > 0 && (
         <section aria-labelledby="archived-apps" className="flex flex-col gap-2">
           <h2 id="archived-apps" className="text-lg font-semibold">Archivados</h2>
-          <p className="text-sm text-neutral-600 dark:text-neutral-300">
+          <p className="text-sm text-muted-foreground">
             Repos que su autor ha archivado: ya no reciben cambios y no entran en el ranking.
           </p>
           <ul className="flex flex-col">
             {ranking.archived.map((app) => (
-              <AppRow key={app.full_name} app={app} trendWindowDays={result.trendWindowDays} now={now} />
+              <AppRow
+                key={app.full_name}
+                app={app}
+                trendWindowDays={result.trendWindowDays}
+                now={now}
+                activity={trends[app.full_name]}
+              />
             ))}
           </ul>
         </section>

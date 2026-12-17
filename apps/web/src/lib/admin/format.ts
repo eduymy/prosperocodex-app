@@ -1,8 +1,6 @@
 /** Small formatting helpers of the admin panel (pure). */
 
-const dateTime = new Intl.DateTimeFormat("es-ES", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Madrid" });
-
-export const formatDateTime = (value: string | null) => (value ? dateTime.format(new Date(value)) : "—");
+export { formatDate, formatDateTime } from "../format";
 
 /** "2 min 5 s", "45 s" or "—" while running. */
 export function formatDuration(start: string, end: string | null): string {

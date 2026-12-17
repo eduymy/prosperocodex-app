@@ -9,11 +9,11 @@ export async function Flash({ searchParams }: Props) {
   const error = first(params.error);
   if (!ok && !error) return null;
   return error ? (
-    <p role="alert" className="rounded border border-red-300 bg-red-50 p-3 text-sm text-red-900 dark:border-red-800 dark:bg-red-950 dark:text-red-200">
+    <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-foreground">
       ✗ {error}
     </p>
   ) : (
-    <p role="status" className="rounded border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
+    <p role="status" className="rounded-lg border bg-muted p-3 text-sm text-foreground">
       ✓ {ok}
     </p>
   );

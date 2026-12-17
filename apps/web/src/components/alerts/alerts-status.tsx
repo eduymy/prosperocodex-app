@@ -1,3 +1,4 @@
+import { AlertTriangle } from "lucide-react";
 import { emptyMessage, formatAge, isStale, STALE_MESSAGE } from "@/lib/alerts";
 
 type Props = { count: number; ttlDays: number; lastBuildAt: string | null; now: Date };
@@ -7,7 +8,7 @@ export function AlertsStatus({ count, ttlDays, lastBuildAt, now }: Props) {
   return (
     <>
       {count === 0 && (
-        <p className="text-sm text-neutral-600 dark:text-neutral-300">
+        <p className="text-sm text-muted-foreground">
           {emptyMessage(ttlDays)}
           {lastBuildAt && (
             <>
@@ -18,8 +19,12 @@ export function AlertsStatus({ count, ttlDays, lastBuildAt, now }: Props) {
         </p>
       )}
       {isStale(lastBuildAt, now) && (
-        <p role="status" className="text-xs font-medium text-amber-800 dark:text-amber-300">
-          ⚠ {STALE_MESSAGE}
+        <p
+          role="status"
+          className="flex w-fit items-center gap-2 rounded-lg bg-warning px-3 py-2 text-xs font-medium text-warning-foreground"
+        >
+          <AlertTriangle aria-hidden className="size-4 shrink-0" />
+          {STALE_MESSAGE}
         </p>
       )}
     </>

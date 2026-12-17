@@ -130,11 +130,11 @@ Un único sistema de diseño, sobrio y accesible, en toda la web:
   - páginas públicas sin gráficos: como mucho +5 KB sobre la línea base (137,6 KB);
   - `/admin/*`: como mucho +20 KB;
   - rutas con gráficos: como mucho +60 KB.
-  El resultado medido se anota en `tasks.md`.
+  El resultado medido se anota en `tasks.md`. El presupuesto mide **la primera carga**. Recharts se carga en diferido (`next/dynamic`), fuera de esa medición, y su chunk (~111 KB gzip) se anota aparte (D7).
 - **RNF2 — Accesibilidad.**
   - WCAG 2.2 AA: contraste (incluido `muted-foreground`), foco visible, todo usable con teclado y etiquetas en los campos.
   - Los estados no dependen solo del color. Se respeta `prefers-reduced-motion`.
-- **RNF3 — Mejora progresiva.** Sin JS, el panel envía los formularios y las páginas públicas se leen. El tema cae a "sistema".
+- **RNF3 — Mejora progresiva.** Los botones siguen siendo formularios nativos: `SubmitButton` y `ConfirmDialog` son `type="submit"` dentro de su `<form>`, y las server actions no dependen de nada que solo ponga el JS del cliente (casillas de confirmación, campos rellenados por script). Sin JS, el tema cae a "sistema". La web **sí necesita JS** para mostrar el contenido que llega por streaming (D6).
 - **RNF4 — Coherencia.** Un grep de colores sueltos de la paleta en `src/app` y `src/components` (fuera de `ui/`) no devuelve nada al terminar.
 - **RNF5 — Seguridad de la cadena.** Cada componente que añade el CLI se revisa en el diff: imports y dependencias nuevas. No se añade ninguna dependencia que no esté en la lista de la prueba (`radix-ui`, `class-variance-authority`, `clsx`, `tailwind-merge`, `lucide-react`, `tw-animate-css`) más `recharts` sin anotarla aquí.
 
@@ -144,6 +144,8 @@ Un único sistema de diseño, sobrio y accesible, en toda la web:
 - **D3**: el alcance es **el panel y las páginas públicas**, con gráficos, badges, Bento Grid y tarjetas de vídeo.
 - **D4**: confirmación **solo para lo que borra datos**. Lo reversible no la pide.
 - **D5**: los gráficos con los charts de shadcn/ui (Recharts). HeroUI y Tremor quedan descartados.
+- **D6** (17-12-2026): con Cache Components y prerender parcial, el contenido que va dentro de `Suspense` llega por streaming y, sin JS, se queda en `<div hidden>`. Afecta al panel (también al login) y a las páginas públicas, y viene de antes de esta spec. El humano decide **aceptar que la web necesita JS** para mostrar ese contenido, y no rehacer la carga para evitarlo. CA13 y RNF3 se relajan: se conservan los formularios nativos y las acciones que funcionan sin el JS del cliente.
+- **D7** (17-12-2026): Recharts pesa unos 111 KB gzip. El humano acepta ese coste **en diferido** en todas las rutas con gráficos (la matriz de `/firmware/[version]` y las sparklines del ranking, también en `/`). Se carga con `next/dynamic` después de la primera carga, y el contenido equivalente (tabla o texto) sale en el HTML del servidor. RNF1 mide solo la primera carga.
 
 ## Plan de migración (orden de las tareas)
 1. Base: init, tokens, Geist, `cn` local, tema e interruptor.
@@ -175,7 +177,10 @@ Un único sistema de diseño, sobrio y accesible, en toda la web:
 - **CA10** — Alertas: `/alertas` usa el Bento Grid y las alertas de YouTube se ven como tarjetas con miniatura, canal, fecha y enlace a la fuente.
 - **CA11** — Presupuesto de JS (RNF1) cumplido y medido, con la tabla de antes y después en `tasks.md`.
 - **CA12** — Accesibilidad: pasada de teclado por todas las pantallas sin trampas de foco. Contraste AA de texto y estados en los dos temas, verificado con una herramienta y con el resultado anotado.
-- **CA13** — Sin JS: el panel guarda (incluido borrar, sin confirmación) y las páginas públicas se leen.
+- **CA13** — Formularios nativos (D6):
+  - todo botón del panel que guarda o borra es un `type="submit"` dentro del `<form>` que envía;
+  - las acciones de borrar no exigen en el servidor ninguna casilla `confirm`;
+  - enviando el formulario sin el JS del cliente (por ejemplo, con un POST del formulario tal cual sale en el HTML), la acción guarda o borra sin confirmación.
 - **CA14** — Coherencia: `src/lib/admin/ui.ts` ya no existe. El grep de colores sueltos (RNF4) está vacío, y no hay imports de `"cn"` ni el paquete `cn` en `package.json`.
 - **CA15** — Las skills `ui-design-system` y `data-visualization` existen, se precargan en `frontend` y `ux-design`, y no contradicen esta spec.
 - **CA16** — Producción: tras desplegar en Vercel, `/` devuelve 200, `/admin` 307 sin sesión y `/firmware/abc` 404, y el tema y el panel funcionan con el usuario admin real.

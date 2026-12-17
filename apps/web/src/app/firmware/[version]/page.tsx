@@ -3,6 +3,7 @@ import { io } from "next/cache";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
+import { SiteHeader } from "@/components/site-header";
 import { RadarResult } from "@/components/radar/radar-result";
 import { getRadarData } from "@/lib/get-radar";
 import { buildRadar, firmwarePath, normalizeVersion } from "@/lib/radar";
@@ -23,7 +24,7 @@ async function Detail({ fw }: { fw: string }) {
   const now = new Date();
   if (!data.ok || data.info === null) {
     return (
-      <p role="status" className="text-sm text-neutral-600 dark:text-neutral-300">
+      <p role="status" className="text-sm text-muted-foreground">
         No se ha podido cargar el radar ahora mismo. Inténtalo de nuevo en unos minutos.
       </p>
     );
@@ -39,21 +40,24 @@ export default async function FirmwarePage({ params }: PageProps<"/firmware/[ver
   if (fw !== raw) permanentRedirect(firmwarePath(fw)); // canonical URL: /firmware/13.60
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 py-8 sm:px-8">
-      <nav className="text-sm">
-        <Link href={`/?fw=${fw}`} className="underline underline-offset-4">
-          ← Pulso de la Scene
-        </Link>
-      </nav>
-      <header>
-        <h1 className="text-3xl font-semibold">Firmware {fw}</h1>
-        <p className="text-neutral-600 dark:text-neutral-300">
-          Qué funciona hoy según la matriz verificada. Cada dato enlaza a su fuente.
+    <>
+      <SiteHeader />
+      <main id="contenido" tabIndex={-1} className="focus:outline-nonemx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 py-8 sm:px-8">
+        <p className="text-sm">
+          <Link href={`/?fw=${fw}`} className="underline underline-offset-4">
+            ← Pulso de la Scene
+          </Link>
         </p>
-      </header>
-      <Suspense fallback={<p className="text-sm text-neutral-500">Cargando radar…</p>}>
-        <Detail fw={fw} />
-      </Suspense>
-    </main>
+        <header>
+          <h1 className="text-3xl font-semibold">Firmware {fw}</h1>
+          <p className="text-muted-foreground">
+            Qué funciona hoy según la matriz verificada. Cada dato enlaza a su fuente.
+          </p>
+        </header>
+        <Suspense fallback={<p className="text-sm text-muted-foreground">Cargando radar…</p>}>
+          <Detail fw={fw} />
+        </Suspense>
+      </main>
+    </>
   );
 }

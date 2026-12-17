@@ -1,0 +1,45 @@
+"use client";
+
+import { useRef, type RefObject } from "react";
+import { PanelNav } from "@/components/admin/panel-nav";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+
+/** Lazy-loaded drawer content, see `MobileNav`. Focus returns to the trigger button on close. */
+export function MobileNavSheet({
+  open,
+  onOpenChange,
+  triggerRef,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  triggerRef: RefObject<HTMLButtonElement | null>;
+}) {
+  const contentRef = useRef<HTMLDivElement>(null);
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent
+        ref={contentRef}
+        side="left"
+        // Start at the dialog itself (title first), not at the last control, so Tab follows the visual order.
+        onOpenAutoFocus={(e) => {
+          e.preventDefault();
+          contentRef.current?.focus();
+        }}
+        className="w-64 bg-sidebar p-4"
+        // The button is not a SheetTrigger (the drawer loads lazily), so Radix cannot restore the focus itself.
+        onCloseAutoFocus={(e) => {
+          e.preventDefault();
+          triggerRef.current?.focus();
+        }}
+      >
+        <SheetHeader className="p-0">
+          <SheetTitle>Panel de administración</SheetTitle>
+          <SheetDescription className="sr-only">Secciones del panel</SheetDescription>
+        </SheetHeader>
+        <PanelNav onNavigate={() => onOpenChange(false)} />
+        <ThemeToggle className="mt-auto self-start" />
+      </SheetContent>
+    </Sheet>
+  );
+}

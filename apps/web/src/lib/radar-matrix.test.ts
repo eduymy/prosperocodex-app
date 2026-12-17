@@ -1,0 +1,71 @@
+import { describe, expect, it } from "vitest";
+import { buildRadar, type FirmwareInfo, type RadarEntry } from "./radar";
+import { buildMatrix, countByState } from "./radar-matrix";
+
+const INFO: FirmwareInfo = {
+  latest_firmware: 14.42,
+  latest_source_url: "https://example.org/latest",
+  latest_verified_at: "2026-12-16",
+  stale_after_days: 30,
+};
+
+function entry(overrides: Partial<RadarEntry>): RadarEntry {
+  return {
+    id: "x",
+    name: "X",
+    kind: "exploit",
+    repo_full_name: null,
+    firmware_min: 1,
+    firmware_max: 13.6,
+    state: "works",
+    source_url: "https://example.org",
+    verified_at: "2026-12-16",
+    notes: null,
+    stale: false,
+    ...overrides,
+  };
+}
+
+describe("buildMatrix", () => {
+  it("returns null when there is nothing to draw", () => {
+    expect(buildMatrix(buildRadar("13.60", INFO, [], []))).toBeNull();
+    expect(buildMatrix(buildRadar("15.00", INFO, [entry({})], []))).toBeNull(); // beyond latest
+  });
+
+  it("resolves open ranges to the axis end and keeps the flag", () => {
+    const radar = buildRadar("13.60", INFO, [entry({ id: "a", firmware_min: 7, firmware_max: null })], []);
+    const m = buildMatrix(radar)!;
+    expect(m.axisMin).toBe(7);
+    expect(m.axisMax).toBe(15);
+    expect(m.ticks).toEqual([7, 9, 11, 13, 15]);
+    expect(m.rows[0]).toMatchObject({ min: 7, max: 15, openEnded: true, rangeLabel: "7.00 en adelante" });
+  });
+
+  it("orders by state then name and marks coverage of the consulted version", () => {
+    const radar = buildRadar(
+      "13.60",
+      INFO,
+      [
+        entry({ id: "p", name: "Patched", state: "patched", firmware_min: 10, firmware_max: 12 }),
+        entry({ id: "b", name: "Beta", state: "partial" }),
+        entry({ id: "a", name: "Alfa" }),
+      ],
+      [],
+    );
+    const m = buildMatrix(radar)!;
+    expect(m.rows.map((r) => r.id)).toEqual(["a", "b", "p"]);
+    expect(m.rows.map((r) => r.coversFw)).toEqual([true, true, false]);
+    expect(m.fwLabel).toBe("13.60");
+    expect(m.rows[0].stateLabel).toBe("Funciona");
+  });
+
+  it("counts by state", () => {
+    const radar = buildRadar(
+      "13.60",
+      INFO,
+      [entry({ id: "a" }), entry({ id: "b", state: "partial" }), entry({ id: "c", state: "patched" })],
+      [],
+    );
+    expect(countByState(radar)).toEqual({ works: 1, partial: 1, patched: 1 });
+  });
+});

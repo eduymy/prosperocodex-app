@@ -1,4 +1,8 @@
 import Link from "next/link";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
 
 type Props = { value?: string; versions: string[]; error?: string | null };
 
@@ -7,9 +11,10 @@ export function FirmwareForm({ value, versions, error }: Props) {
   return (
     <div className="flex flex-col gap-3">
       <form action="/" method="get" className="flex flex-wrap items-end gap-2">
-        <label className="flex flex-col gap-1 text-sm">
-          Firmware de tu consola
-          <input
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="fw">Firmware de tu consola</Label>
+          <Input
+            id="fw"
             name="fw"
             defaultValue={value}
             placeholder="13.60"
@@ -17,18 +22,13 @@ export function FirmwareForm({ value, versions, error }: Props) {
             autoComplete="off"
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? "fw-error" : undefined}
-            className="w-28 rounded border border-neutral-300 bg-transparent px-2 py-1 font-mono focus-visible:outline-2 focus-visible:outline-sky-600 dark:border-neutral-700"
+            className="w-28 font-mono"
           />
-        </label>
-        <button
-          type="submit"
-          className="rounded bg-sky-700 px-3 py-1.5 text-sm text-white hover:bg-sky-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600 dark:bg-sky-400 dark:text-neutral-950"
-        >
-          Consultar
-        </button>
+        </div>
+        <Button type="submit">Consultar</Button>
       </form>
       {error && (
-        <p id="fw-error" role="alert" className="text-sm text-rose-700 dark:text-rose-400">
+        <p id="fw-error" role="alert" className="text-sm text-destructive">
           {error}
         </p>
       )}
@@ -39,7 +39,10 @@ export function FirmwareForm({ value, versions, error }: Props) {
               <Link
                 href={`/?fw=${v}`}
                 aria-current={v === value ? "true" : undefined}
-                className="inline-block rounded-full border border-neutral-300 px-2.5 py-0.5 font-mono text-xs hover:border-neutral-500 aria-[current]:border-sky-700 aria-[current]:bg-sky-700 aria-[current]:text-white dark:border-neutral-700"
+                className={cn(
+                  buttonVariants({ variant: "outline", size: "xs" }),
+                  "rounded-full font-mono aria-[current]:border-primary aria-[current]:bg-primary aria-[current]:text-primary-foreground"
+                )}
               >
                 {v}
               </Link>

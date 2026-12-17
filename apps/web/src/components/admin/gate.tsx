@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { AdminAccess } from "@/lib/admin/access";
 import { getAdminAccess } from "@/lib/admin/auth";
 import { logout } from "@/app/admin/actions";
-import { secondary } from "./ui";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 type Admin = Extract<AdminAccess, { status: "admin" }>;
 
@@ -19,7 +19,9 @@ export async function AdminGate({ children }: { children: (admin: Admin) => Reac
       {access.status === "forbidden" && (
         <form action={logout}>
           <p className="mb-2 text-sm">Has entrado como {access.email}, que no es administrador.</p>
-          <button className={secondary}>Cerrar sesión</button>
+          <SubmitButton variant="outline" pendingText="Cerrando sesión…">
+            Cerrar sesión
+          </SubmitButton>
         </form>
       )}
     </div>

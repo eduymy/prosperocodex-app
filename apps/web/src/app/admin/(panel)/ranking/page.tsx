@@ -2,7 +2,10 @@ import { Suspense } from "react";
 import { saveScoreSettings } from "../../actions";
 import { Flash } from "@/components/admin/flash";
 import { AdminGate } from "@/components/admin/gate";
-import { button, card, input, label, muted } from "@/components/admin/ui";
+import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { SubmitButton } from "@/components/ui/submit-button";
 import { getAdminSupabase } from "@/lib/admin/supabase";
 
 const FIELDS = [
@@ -23,23 +26,27 @@ async function Ranking() {
     .maybeSingle();
   if (error || !data) return <p role="alert">No se han podido cargar los pesos.</p>;
   return (
-    <form action={saveScoreSettings} className={card}>
-      <p className={muted}>
-        Las métricas se normalizan antes de ponderarlas (regla 4). Los tres pesos deben sumar 1. El cambio se aplica a la
-        portada en la siguiente carga.
-      </p>
-      <div className="flex flex-wrap gap-3">
-        {FIELDS.map(([name, text, step]) => (
-          <label key={name} className={label}>
-            {text}
-            <input className={input} name={name} type="number" step={step} min={0} defaultValue={data[name]} required />
-          </label>
-        ))}
-      </div>
-      <div>
-        <button className={button}>Guardar pesos</button>
-      </div>
-    </form>
+    <Card>
+      <CardContent>
+        <form action={saveScoreSettings} className="flex flex-col gap-4">
+          <p className="text-sm text-muted-foreground">
+            Las métricas se normalizan antes de ponderarlas (regla 4). Los tres pesos deben sumar 1. El cambio se aplica a la
+            portada en la siguiente carga.
+          </p>
+          <div className="flex flex-wrap gap-4">
+            {FIELDS.map(([name, text, step]) => (
+              <div key={name} className="flex flex-col gap-1.5">
+                <Label htmlFor={name}>{text}</Label>
+                <Input id={name} name={name} type="number" step={step} min={0} defaultValue={data[name]} required className="w-48" />
+              </div>
+            ))}
+          </div>
+          <div>
+            <SubmitButton pendingText="Guardando…">Guardar pesos</SubmitButton>
+          </div>
+        </form>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -51,7 +58,7 @@ export default function RankingPage({ searchParams }: PageProps<"/admin/ranking"
       <Suspense fallback={null}>
         <Flash searchParams={searchParams} />
       </Suspense>
-      <Suspense fallback={<p className="text-sm text-neutral-500">Cargando…</p>}>
+      <Suspense fallback={<p className="text-sm text-muted-foreground">Cargando…</p>}>
         <AdminGate>{() => <Ranking />}</AdminGate>
       </Suspense>
     </>

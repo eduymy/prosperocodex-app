@@ -1,5 +1,9 @@
+import { Card, CardContent } from "@/components/ui/card";
 import { formatRelative } from "@/lib/ranking";
 import { formatRange, statusMessage, type Radar } from "@/lib/radar";
+import { buildMatrix } from "@/lib/radar-matrix";
+import { FirmwareMatrix } from "./firmware-matrix";
+import { MatrixTable } from "./matrix-table";
 import { RadarCard } from "./radar-card";
 
 type Props = { radar: Radar; now: Date };
@@ -7,12 +11,37 @@ type Props = { radar: Radar; now: Date };
 /** Full radar for one version (SPEC004 / RF6): groups, patched and unverified signals. */
 export function RadarResult({ radar, now }: Props) {
   const message = statusMessage(radar);
+  const matrix = buildMatrix(radar);
   return (
     <div className="flex flex-col gap-6">
       {message && (
-        <p role="status" className="rounded border border-neutral-300 p-3 text-sm dark:border-neutral-700">
+        <p role="status" className="rounded-lg border p-3 text-sm">
           {message}
         </p>
+      )}
+
+      {matrix && (
+        <section aria-labelledby="matrix" className="flex flex-col gap-3">
+          <h2 id="matrix" className="text-lg font-semibold">
+            Matriz visual
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Cada barra va del firmware mínimo al máximo verificado. La flecha indica «en adelante» y la
+            línea discontinua marca {matrix.fwLabel}. Barra sólida: funciona; rayada: parcial; con borde
+            discontinuo: parcheado.
+          </p>
+          <Card>
+            <CardContent>
+              <FirmwareMatrix data={matrix} />
+            </CardContent>
+          </Card>
+          <details className="rounded-lg border p-3 text-sm [&[open]>summary]:mb-3">
+            <summary className="cursor-pointer rounded-sm font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+              Ver la matriz como tabla
+            </summary>
+            <MatrixTable data={matrix} staleAfterDays={radar.staleAfterDays} />
+          </details>
+        </section>
       )}
 
       {radar.groups.map((group) => (
@@ -33,7 +62,7 @@ export function RadarResult({ radar, now }: Props) {
           <h2 id="patched" className="text-lg font-semibold">
             Parcheado
           </h2>
-          <p className="text-sm text-neutral-600 dark:text-neutral-300">
+          <p className="text-sm text-muted-foreground">
             Herramientas que cubrían {radar.fw} pero Sony ya ha bloqueado.
           </p>
           <ul className="grid gap-3 sm:grid-cols-2">
@@ -47,12 +76,12 @@ export function RadarResult({ radar, now }: Props) {
       {radar.signals.length > 0 && (
         <section
           aria-labelledby="signals"
-          className="flex flex-col gap-2 rounded border border-dashed border-amber-400 p-4 dark:border-amber-600"
+          className="flex flex-col gap-2 rounded-lg border border-dashed border-warning-foreground p-4"
         >
           <h2 id="signals" className="text-lg font-semibold">
             Pendiente de revisar
           </h2>
-          <p className="text-sm text-neutral-600 dark:text-neutral-300">
+          <p className="text-sm text-muted-foreground">
             Detectado automáticamente, sin verificar: releases posteriores a la última verificación que
             declaran otro rango de firmware.
           </p>
@@ -62,7 +91,7 @@ export function RadarResult({ radar, now }: Props) {
                 <a href={s.source_url} className="underline underline-offset-2">
                   {s.repo} {s.title}
                 </a>{" "}
-                <span className="text-neutral-500 dark:text-neutral-400">
+                <span className="text-muted-foreground">
                   · {formatRelative(s.published_at, now)}
                   {` · declara ${formatRange(s.firmware_min, s.firmware_max)}`}
                 </span>

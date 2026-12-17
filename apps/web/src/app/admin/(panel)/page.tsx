@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { AdminGate } from "@/components/admin/gate";
-import { card, muted } from "@/components/admin/ui";
+import { Card, CardContent } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { getAdminSupabase } from "@/lib/admin/supabase";
 import { isStale, todayMadrid } from "@/lib/admin/firmware";
 import { ACTIONS_URL, formatDateTime, formatDuration } from "@/lib/admin/format";
@@ -60,55 +61,55 @@ async function Summary() {
         <h2 id="pendiente" className="text-lg font-semibold">Pendiente</h2>
         <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {counters.map(([name, value, hint]) => (
-            <div key={name} className={card}>
-              <dt className="text-sm text-neutral-600 dark:text-neutral-300">{name}</dt>
-              <dd className="text-2xl font-semibold">{value ?? "—"}</dd>
-              <dd className="text-xs text-neutral-500">{hint}</dd>
-            </div>
+            <Card key={name}>
+              <CardContent className="flex flex-col gap-1">
+                <dt className="text-sm text-muted-foreground">{name}</dt>
+                <dd className="text-2xl font-semibold">{value ?? "—"}</dd>
+                <dd className="text-xs text-muted-foreground">{hint}</dd>
+              </CardContent>
+            </Card>
           ))}
         </dl>
       </section>
 
       <section aria-labelledby="ingestas" className="flex flex-col gap-3">
         <h2 id="ingestas" className="text-lg font-semibold">Últimas ingestas</h2>
-        <p className={muted}>
+        <p className="text-sm text-muted-foreground">
           Para lanzar una ingesta a mano, usa{" "}
           <a href={ACTIONS_URL} rel="noopener noreferrer" className="underline underline-offset-2">
             GitHub Actions
           </a>
           .
         </p>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead>
-              <tr className="border-b border-neutral-200 dark:border-neutral-800">
-                <th className="py-2 pr-4">Job</th>
-                <th className="py-2 pr-4">Estado</th>
-                <th className="py-2 pr-4">Inicio</th>
-                <th className="py-2 pr-4">Duración</th>
-                <th className="py-2 pr-4">Vistos / escritos</th>
-                <th className="py-2">Error</th>
-              </tr>
-            </thead>
-            <tbody>
-              {runs.map((r, i) => {
-                const run = r.data as Run | null;
-                return (
-                  <tr key={JOBS[i]} className="border-b border-neutral-100 align-top dark:border-neutral-900">
-                    <td className="py-2 pr-4 font-mono">{JOBS[i]}</td>
-                    <td className="py-2 pr-4">
-                      {run ? ({ success: "✓ Correcto", error: "✗ Error", running: "… En curso" } as Record<string, string>)[run.status] ?? run.status : "Sin ejecuciones"}
-                    </td>
-                    <td className="py-2 pr-4">{run ? formatDateTime(run.started_at) : "—"}</td>
-                    <td className="py-2 pr-4">{run ? formatDuration(run.started_at, run.finished_at) : "—"}</td>
-                    <td className="py-2 pr-4">{run ? `${run.items_seen} / ${run.items_upserted}` : "—"}</td>
-                    <td className="max-w-md py-2 break-words text-red-800 dark:text-red-300">{run?.error ?? ""}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <Table regionLabel="Tabla de últimas ingestas">
+          <TableHeader>
+            <TableRow>
+              <TableHead>Job</TableHead>
+              <TableHead>Estado</TableHead>
+              <TableHead>Inicio</TableHead>
+              <TableHead>Duración</TableHead>
+              <TableHead>Vistos / escritos</TableHead>
+              <TableHead>Error</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {runs.map((r, i) => {
+              const run = r.data as Run | null;
+              return (
+                <TableRow key={JOBS[i]} className="align-top">
+                  <TableCell className="font-mono">{JOBS[i]}</TableCell>
+                  <TableCell>
+                    {run ? ({ success: "✓ Correcto", error: "✗ Error", running: "… En curso" } as Record<string, string>)[run.status] ?? run.status : "Sin ejecuciones"}
+                  </TableCell>
+                  <TableCell>{run ? formatDateTime(run.started_at) : "—"}</TableCell>
+                  <TableCell>{run ? formatDuration(run.started_at, run.finished_at) : "—"}</TableCell>
+                  <TableCell>{run ? `${run.items_seen} / ${run.items_upserted}` : "—"}</TableCell>
+                  <TableCell className="max-w-md break-words whitespace-normal text-destructive">{run?.error ?? ""}</TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
       </section>
     </>
   );
@@ -119,7 +120,7 @@ export default function AdminHome() {
   return (
     <>
       <h1 className="text-2xl font-semibold">Resumen</h1>
-      <Suspense fallback={<p className="text-sm text-neutral-500">Cargando…</p>}>
+      <Suspense fallback={<p className="text-sm text-muted-foreground">Cargando…</p>}>
         <AdminGate>{() => <Summary />}</AdminGate>
       </Suspense>
     </>

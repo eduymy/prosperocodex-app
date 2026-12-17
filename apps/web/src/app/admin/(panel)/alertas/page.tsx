@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Suspense } from "react";
 import {
   cancelChannelRequest,
@@ -12,7 +13,14 @@ import {
 } from "../../actions";
 import { Flash } from "@/components/admin/flash";
 import { AdminGate } from "@/components/admin/gate";
-import { button, card, danger, input, label, muted, secondary } from "@/components/admin/ui";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { SubmitButton } from "@/components/ui/submit-button";
+import { Textarea } from "@/components/ui/textarea";
 import { formatDateTime } from "@/lib/admin/format";
 import { getAdminSupabase } from "@/lib/admin/supabase";
 import { CATEGORIES } from "@/lib/admin/validation";
@@ -33,47 +41,59 @@ type Request = { handle: string; name: string; requested_at: string; last_error:
 type Catalog = { id: string; kind: "prosperostore" | "payload_manager"; name: string; repo: string; path: string; enabled: boolean; review_note: string; last_error: string | null };
 type AlertRow = { dedupe_key: string; type: string; title: string; source_name: string; source_url: string; published_at: string; hidden: boolean };
 
-function CatalogForm({ catalog }: { catalog?: Catalog }) {
+// A <label> that wraps its control: no ids needed, so it works in repeated rows.
+const FIELD = "flex-col items-start gap-1.5 leading-snug";
+const CHECK = "min-h-6 gap-2 font-normal leading-snug";
+const checkbox = "size-5 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2";
+
+function CatalogForm({ catalog, children }: { catalog?: Catalog; children?: ReactNode }) {
   return (
-    <form action={saveCatalog} className={card}>
-      {catalog && <input type="hidden" name="original_id" value={catalog.id} />}
-      <div className="flex flex-wrap gap-3">
-        <label className={label}>
-          Identificador
-          <input className={input} name="id" defaultValue={catalog?.id} readOnly={!!catalog} required />
-        </label>
-        <label className={label}>
-          Tipo
-          <select className={input} name="kind" defaultValue={catalog?.kind ?? "prosperostore"}>
-            <option value="prosperostore">ProsperoStore (una ficha JSON por app)</option>
-            <option value="payload_manager">Payload Manager (repository.json)</option>
-          </select>
-        </label>
-        <label className={label}>
-          Nombre
-          <input className={input} name="name" defaultValue={catalog?.name} required />
-        </label>
-        <label className={label}>
-          Repo de GitHub (propietario/nombre)
-          <input className={input} name="repo" defaultValue={catalog?.repo} required />
-        </label>
-        <label className={label}>
-          Ruta en el repo
-          <input className={input} name="path" defaultValue={catalog?.path} required />
-        </label>
-        <label className="flex items-center gap-1 text-sm">
-          <input type="checkbox" name="enabled" defaultChecked={catalog?.enabled ?? true} /> Activo
-        </label>
-      </div>
-      <label className={label}>
-        Motivo de admisión (criterio legal)
-        <textarea className={input} name="review_note" rows={2} defaultValue={catalog?.review_note} required />
-      </label>
-      {catalog && <p className="text-xs text-neutral-500">Cambiar el tipo, el repo o la ruta borra sus apps y vuelve a leerlo desde cero.</p>}
-      <div>
-        <button className={catalog ? secondary : button}>{catalog ? "Guardar catálogo" : "Añadir catálogo"}</button>
-      </div>
-    </form>
+    <Card>
+      <CardContent className="flex flex-col gap-4">
+        <form action={saveCatalog} className="flex flex-col gap-4">
+          {catalog && <input type="hidden" name="original_id" value={catalog.id} />}
+          <div className="flex flex-wrap items-end gap-3">
+            <Label className={FIELD}>
+              Identificador
+              <Input name="id" defaultValue={catalog?.id} readOnly={!!catalog} required />
+            </Label>
+            <Label className={FIELD}>
+              Tipo
+              <NativeSelect name="kind" defaultValue={catalog?.kind ?? "prosperostore"}>
+                <NativeSelectOption value="prosperostore">ProsperoStore (una ficha JSON por app)</NativeSelectOption>
+                <NativeSelectOption value="payload_manager">Payload Manager (repository.json)</NativeSelectOption>
+              </NativeSelect>
+            </Label>
+            <Label className={FIELD}>
+              Nombre
+              <Input name="name" defaultValue={catalog?.name} required />
+            </Label>
+            <Label className={FIELD}>
+              Repo de GitHub (propietario/nombre)
+              <Input name="repo" defaultValue={catalog?.repo} required />
+            </Label>
+            <Label className={FIELD}>
+              Ruta en el repo
+              <Input name="path" defaultValue={catalog?.path} required />
+            </Label>
+            <Label className={CHECK}>
+              <input type="checkbox" name="enabled" defaultChecked={catalog?.enabled ?? true} className={checkbox} /> Activo{catalog && <span className="sr-only"> {catalog.id}</span>}
+            </Label>
+          </div>
+          <Label className={FIELD}>
+            Motivo de admisión (criterio legal)
+            <Textarea name="review_note" rows={2} defaultValue={catalog?.review_note} required />
+          </Label>
+          {catalog && <p className="text-xs text-muted-foreground">Cambiar el tipo, el repo o la ruta borra sus apps y vuelve a leerlo desde cero.</p>}
+          <div>
+            <SubmitButton variant={catalog ? "outline" : "default"} pendingText={catalog ? "Guardando…" : "Añadiendo…"}>
+              {catalog ? `Guardar catálogo ${catalog.id}` : "Añadir catálogo"}
+            </SubmitButton>
+          </div>
+        </form>
+        {children}
+      </CardContent>
+    </Card>
   );
 }
 
@@ -102,78 +122,88 @@ async function Alerts() {
     <>
       <section aria-labelledby="ajustes" className="flex flex-col gap-3">
         <h2 id="ajustes" className="text-lg font-semibold">Ajustes</h2>
-        <form action={saveAlertSettings} className={card}>
-          <div className="flex flex-wrap gap-3">
-            <label className={label}>
-              Días que dura una alerta
-              <input className={input} type="number" name="alert_ttl_days" min={1} max={365} defaultValue={s.alert_ttl_days} required />
-            </label>
-            <label className={label}>
-              Vida media del orden (horas)
-              <input className={input} type="number" step="0.01" name="half_life_hours" min={0.01} defaultValue={s.half_life_hours} required />
-            </label>
-            <label className={label}>
-              Antigüedad máxima de vídeos (días)
-              <input className={input} type="number" name="first_run_days" min={1} max={365} defaultValue={s.first_run_days} required />
-            </label>
-            <label className={label}>
-              Vídeos leídos por canal
-              <input className={input} type="number" name="youtube_max_results" min={1} max={50} defaultValue={s.youtube_max_results} required />
-            </label>
-          </div>
-          <fieldset className="flex flex-wrap gap-3 text-sm">
-            <legend className="mb-1 font-medium">Categorías cuyas releases generan alerta</legend>
-            {CATEGORIES.map((c) => (
-              <label key={c} className="flex items-center gap-1">
-                <input type="checkbox" name="release_alert_categories" value={c} defaultChecked={s.release_alert_categories.includes(c)} />
-                {CATEGORY_LABELS[c]}
-              </label>
-            ))}
-          </fieldset>
-          <div className="flex flex-wrap gap-3">
-            <label className={label}>
-              Términos de PS5 (uno por línea)
-              <textarea className={input} name="ps5_terms" rows={4} defaultValue={s.ps5_terms.join("\n")} required />
-            </label>
-            <label className={label}>
-              Otras plataformas, fuera de alcance (uno por línea)
-              <textarea className={input} name="other_platform_terms" rows={4} defaultValue={s.other_platform_terms.join("\n")} />
-            </label>
-          </div>
-          <div>
-            <button className={button}>Guardar ajustes</button>
-          </div>
-        </form>
+        <Card>
+          <CardContent>
+            <form action={saveAlertSettings} className="flex flex-col gap-4">
+              <div className="flex flex-wrap gap-3">
+                <Label className={FIELD}>
+                  Días que dura una alerta
+                  <Input type="number" name="alert_ttl_days" min={1} max={365} defaultValue={s.alert_ttl_days} required />
+                </Label>
+                <Label className={FIELD}>
+                  Vida media del orden (horas)
+                  <Input type="number" step="0.01" name="half_life_hours" min={0.01} defaultValue={s.half_life_hours} required />
+                </Label>
+                <Label className={FIELD}>
+                  Antigüedad máxima de vídeos (días)
+                  <Input type="number" name="first_run_days" min={1} max={365} defaultValue={s.first_run_days} required />
+                </Label>
+                <Label className={FIELD}>
+                  Vídeos leídos por canal
+                  <Input type="number" name="youtube_max_results" min={1} max={50} defaultValue={s.youtube_max_results} required />
+                </Label>
+              </div>
+              <fieldset className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+                <legend className="mb-1 font-medium">Categorías cuyas releases generan alerta</legend>
+                {CATEGORIES.map((c) => (
+                  <Label key={c} className={CHECK}>
+                    <input type="checkbox" name="release_alert_categories" value={c} defaultChecked={s.release_alert_categories.includes(c)} className={checkbox} />
+                    {CATEGORY_LABELS[c]}
+                  </Label>
+                ))}
+              </fieldset>
+              <div className="grid gap-3 md:grid-cols-2">
+                <Label className={FIELD}>
+                  Términos de PS5 (uno por línea)
+                  <Textarea name="ps5_terms" rows={4} defaultValue={s.ps5_terms.join("\n")} required />
+                </Label>
+                <Label className={FIELD}>
+                  Otras plataformas, fuera de alcance (uno por línea)
+                  <Textarea name="other_platform_terms" rows={4} defaultValue={s.other_platform_terms.join("\n")} />
+                </Label>
+              </div>
+              <div>
+                <SubmitButton pendingText="Guardando…">Guardar ajustes</SubmitButton>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
       </section>
 
       <section aria-labelledby="tipos" className="flex flex-col gap-3">
         <h2 id="tipos" className="text-lg font-semibold">Tipos de alerta</h2>
-        <p className={muted}>Si un texto coincide con varios tipos, gana el de mayor peso. {"{fw}"} equivale a una versión de firmware.</p>
+        <p className="text-sm text-muted-foreground">Si un texto coincide con varios tipos, gana el de mayor peso. {"{fw}"} equivale a una versión de firmware.</p>
         {(types.data as AlertType[]).map((t) => (
-          <form key={t.type} action={saveAlertType} className={card}>
-            <input type="hidden" name="type" value={t.type} />
-            <p className="font-mono text-sm">{t.type}</p>
-            <div className="flex flex-wrap gap-3">
-              <label className={label}>
-                Etiqueta
-                <input className={input} name="label" defaultValue={t.label} required maxLength={60} />
-              </label>
-              <label className={label}>
-                Peso
-                <input className={input} type="number" step="0.01" min={0.01} name="weight" defaultValue={t.weight} required />
-              </label>
-              <label className="flex items-center gap-1 text-sm">
-                <input type="checkbox" name="enabled" defaultChecked={t.enabled} /> Activo
-              </label>
-            </div>
-            <label className={label}>
-              Palabras clave (una por línea)
-              <textarea className={input} name="keywords" rows={3} defaultValue={t.keywords.join("\n")} />
-            </label>
-            <div>
-              <button className={secondary}>Guardar tipo</button>
-            </div>
-          </form>
+          <Card key={t.type}>
+            <CardContent>
+              <form action={saveAlertType} role="group" aria-label={`Tipo ${t.type}`} className="flex flex-col gap-4">
+                <input type="hidden" name="type" value={t.type} />
+                <p className="font-mono text-sm">{t.type}</p>
+                <div className="flex flex-wrap items-end gap-3">
+                  <Label className={FIELD}>
+                    Etiqueta
+                    <Input name="label" defaultValue={t.label} required maxLength={60} />
+                  </Label>
+                  <Label className={FIELD}>
+                    Peso
+                    <Input type="number" step="0.01" min={0.01} name="weight" defaultValue={t.weight} required />
+                  </Label>
+                  <Label className={CHECK}>
+                    <input type="checkbox" name="enabled" defaultChecked={t.enabled} className={checkbox} /> Activo<span className="sr-only"> {t.type}</span>
+                  </Label>
+                </div>
+                <Label className={FIELD}>
+                  Palabras clave (una por línea)
+                  <Textarea name="keywords" rows={3} defaultValue={t.keywords.join("\n")} />
+                </Label>
+                <div>
+                  <SubmitButton variant="outline" pendingText="Guardando…">
+                    Guardar tipo {t.type}
+                  </SubmitButton>
+                </div>
+              </form>
+            </CardContent>
+          </Card>
         ))}
       </section>
 
@@ -181,29 +211,39 @@ async function Alerts() {
         <h2 id="canales" className="text-lg font-semibold">Canales de YouTube</h2>
         <ul className="flex flex-col">
           {(channels.data as Channel[]).map((c) => (
-            <li key={c.channel_id} className="flex flex-col gap-2 border-b border-neutral-200 py-3 dark:border-neutral-800">
-              <p>
+            <li key={c.channel_id} className="flex flex-col gap-2 border-b py-3">
+              <p className="flex flex-wrap items-center gap-2">
                 <a href={`https://www.youtube.com/${c.handle}`} rel="noopener noreferrer" className="font-medium underline-offset-4 hover:underline">
                   {c.name}
-                </a>{" "}
-                <span className="text-xs text-neutral-600 dark:text-neutral-400">
-                  {c.handle} · {c.enabled ? "activo" : "desactivado"} · último vídeo {formatDateTime(c.last_video_at)}
+                </a>
+                <Badge variant={c.enabled ? "secondary" : "outline"}>{c.enabled ? "Activo" : "Desactivado"}</Badge>
+                <span className="text-xs text-muted-foreground">
+                  {c.handle} · último vídeo {formatDateTime(c.last_video_at)}
                 </span>
               </p>
               <p className="text-xs">{c.review_note}</p>
-              {c.last_error && <p className="text-xs text-red-800 dark:text-red-300">Error: {c.last_error}</p>}
-              <div className="flex flex-wrap items-end gap-4">
+              {c.last_error && <p className="text-xs text-destructive">Error: {c.last_error}</p>}
+              <div className="flex flex-wrap items-center gap-3">
                 <form action={toggleChannel}>
                   <input type="hidden" name="channel_id" value={c.channel_id} />
                   <input type="hidden" name="enabled" value={String(!c.enabled)} />
-                  <button className={secondary}>{c.enabled ? "Desactivar" : "Activar"}</button>
+                  <SubmitButton size="sm" variant="outline" pendingText={c.enabled ? "Desactivando…" : "Activando…"}>
+                    {c.enabled ? "Desactivar" : "Activar"}
+                    <span className="sr-only"> {c.name}</span>
+                  </SubmitButton>
                 </form>
-                <form action={removeChannel} className="flex items-end gap-2">
+                <form action={removeChannel}>
                   <input type="hidden" name="channel_id" value={c.channel_id} />
-                  <label className="flex items-center gap-1 text-xs">
-                    <input type="checkbox" name="confirm" /> Confirmo: se borran sus vídeos y alertas
-                  </label>
-                  <button className={danger}>Quitar</button>
+                  <ConfirmDialog
+                    size="sm"
+                    verb="Quitar"
+                    itemLabel={`el canal ${c.name} (${c.handle}) y, con él, sus vídeos y alertas`}
+                    confirmText="Quitar canal"
+                    pendingText="Quitando…"
+                  >
+                    Quitar
+                    <span className="sr-only"> {c.name}</span>
+                  </ConfirmDialog>
                 </form>
               </div>
             </li>
@@ -217,54 +257,66 @@ async function Alerts() {
                 <li key={r.handle} className="flex flex-wrap items-center gap-3 text-sm">
                   <span>
                     {r.handle} ({r.name}) · pedido {formatDateTime(r.requested_at)}
-                    {r.last_error && <span className="text-red-800 dark:text-red-300"> · {r.last_error}</span>}
+                    {r.last_error && <span className="text-destructive"> · {r.last_error}</span>}
                   </span>
                   <form action={cancelChannelRequest}>
                     <input type="hidden" name="handle" value={r.handle} />
-                    <button className={secondary}>Cancelar</button>
+                    <SubmitButton size="sm" variant="outline" pendingText="Cancelando…">
+                      Cancelar<span className="sr-only"> {r.handle}</span>
+                    </SubmitButton>
                   </form>
                 </li>
               ))}
             </ul>
           </>
         )}
-        <form action={requestChannel} className={card}>
-          <p className="font-medium">Añadir canal</p>
-          <div className="flex flex-wrap gap-3">
-            <label className={label}>
-              Handle
-              <input className={input} name="handle" placeholder="@canal" required />
-            </label>
-            <label className={label}>
-              Nombre
-              <input className={input} name="name" required />
-            </label>
-          </div>
-          <label className={label}>
-            Motivo de admisión (criterio legal: noticias, homebrew o documentación; nada de piratería)
-            <textarea className={input} name="review_note" rows={2} required />
-          </label>
-          <p className="text-xs text-neutral-500">youtube-sync lo resuelve en su próxima ejecución (como mucho, 1 h).</p>
-          <div>
-            <button className={button}>Añadir canal</button>
-          </div>
-        </form>
+        <Card>
+          <CardContent>
+            <form action={requestChannel} className="flex flex-col gap-4">
+              <p className="font-medium">Añadir canal</p>
+              <div className="flex flex-wrap gap-3">
+                <Label className={FIELD}>
+                  Handle
+                  <Input name="handle" placeholder="@canal" required />
+                </Label>
+                <Label className={FIELD}>
+                  Nombre
+                  <Input name="name" required />
+                </Label>
+              </div>
+              <Label className={FIELD}>
+                Motivo de admisión (criterio legal: noticias, homebrew o documentación; nada de piratería)
+                <Textarea name="review_note" rows={2} required />
+              </Label>
+              <p className="text-xs text-muted-foreground">youtube-sync lo resuelve en su próxima ejecución (como mucho, 1 h).</p>
+              <div>
+                <SubmitButton pendingText="Añadiendo…">Añadir canal</SubmitButton>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
       </section>
 
       <section aria-labelledby="catalogos" className="flex flex-col gap-3">
         <h2 id="catalogos" className="text-lg font-semibold">Catálogos homebrew</h2>
-        <p className={muted}>Solo informativos: nunca se guardan ni se muestran enlaces de descarga.</p>
+        <p className="text-sm text-muted-foreground">Solo informativos: nunca se guardan ni se muestran enlaces de descarga.</p>
         {(catalogs.data as Catalog[]).map((c) => (
           <div key={c.id} className="flex flex-col gap-2">
-            {c.last_error && <p className="text-xs text-red-800 dark:text-red-300">Error de {c.id}: {c.last_error}</p>}
-            <CatalogForm catalog={c} />
-            <form action={removeCatalog} className="flex items-end gap-2">
-              <input type="hidden" name="id" value={c.id} />
-              <label className="flex items-center gap-1 text-xs">
-                <input type="checkbox" name="confirm" /> Confirmo: se borran sus apps y alertas
-              </label>
-              <button className={danger}>Quitar catálogo {c.id}</button>
-            </form>
+            {c.last_error && <p className="text-xs text-destructive">Error de {c.id}: {c.last_error}</p>}
+            <CatalogForm catalog={c}>
+              <form action={removeCatalog} className="border-t pt-4">
+                <input type="hidden" name="id" value={c.id} />
+                <ConfirmDialog
+                  size="sm"
+                  verb="Quitar"
+                  itemLabel={`el catálogo ${c.name} (${c.id}) y, con él, sus apps y alertas`}
+                  confirmText="Quitar catálogo"
+                  pendingText="Quitando…"
+                >
+                  Quitar catálogo {c.id}
+                </ConfirmDialog>
+              </form>
+            </CatalogForm>
           </div>
         ))}
         <h3 className="font-medium">Nuevo catálogo</h3>
@@ -275,21 +327,24 @@ async function Alerts() {
         <h2 id="activas" className="text-lg font-semibold">Alertas activas</h2>
         <ul className="flex flex-col">
           {(alerts.data as AlertRow[]).map((a) => (
-            <li key={a.dedupe_key} className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-200 py-2 dark:border-neutral-800">
+            <li key={a.dedupe_key} className="flex flex-wrap items-center justify-between gap-2 border-b py-2">
               <span className="text-sm">
                 <span className="font-mono text-xs">{a.type}</span>{" "}
                 <a href={a.source_url} rel="noopener noreferrer" className="underline-offset-4 hover:underline">
                   {a.title}
                 </a>{" "}
-                <span className="text-xs text-neutral-600 dark:text-neutral-400">
+                <span className="text-xs text-muted-foreground">
                   · {a.source_name} · {formatDateTime(a.published_at)}
-                  {a.hidden && " · oculta"}
                 </span>
+                {a.hidden && <Badge variant="outline" className="ml-1">Oculta</Badge>}
               </span>
               <form action={setAlertHidden}>
                 <input type="hidden" name="dedupe_key" value={a.dedupe_key} />
                 <input type="hidden" name="hidden" value={String(!a.hidden)} />
-                <button className={a.hidden ? secondary : danger}>{a.hidden ? "Mostrar" : "Ocultar"}</button>
+                <SubmitButton size="sm" variant="outline" pendingText={a.hidden ? "Mostrando…" : "Ocultando…"}>
+                  {a.hidden ? "Mostrar" : "Ocultar"}
+                  <span className="sr-only"> alerta {a.title}</span>
+                </SubmitButton>
               </form>
             </li>
           ))}
@@ -304,10 +359,19 @@ export default function AlertsAdminPage({ searchParams }: PageProps<"/admin/aler
   return (
     <>
       <h1 className="text-2xl font-semibold">Alertas</h1>
+      <nav aria-label="Secciones de la página">
+        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+          {[["ajustes", "Ajustes"], ["tipos", "Tipos"], ["canales", "Canales"], ["catalogos", "Catálogos"], ["activas", "Alertas activas"]].map(([id, text]) => (
+            <li key={id}>
+              <a href={`#${id}`} className="underline underline-offset-4">{text}</a>
+            </li>
+          ))}
+        </ul>
+      </nav>
       <Suspense fallback={null}>
         <Flash searchParams={searchParams} />
       </Suspense>
-      <Suspense fallback={<p className="text-sm text-neutral-500">Cargando…</p>}>
+      <Suspense fallback={<p className="text-sm text-muted-foreground">Cargando…</p>}>
         <AdminGate>{() => <Alerts />}</AdminGate>
       </Suspense>
     </>

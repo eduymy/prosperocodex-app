@@ -59,21 +59,25 @@ La sesión principal (Opus) **orquesta**: redacta y mantiene las specs y los `ta
 **Skills** (`.claude/skills/`, se cargan bajo demanda y los agentes las precargan):
 - `ps5-scene-domain`: reglas de dominio (vigencia, firmware, matriz y señales, solo PS5, contenido legal, score y configuración en la BD);
 - `ingestion-connectors`: patrones de los conectores y jobs de ingesta;
-- `testing-conventions`: cómo se prueba cada capa y las trampas del entorno.
+- `testing-conventions`: cómo se prueba cada capa y las trampas del entorno;
+- `ui-design-system`: tokens, componentes de shadcn/ui, formularios del panel, badges, revisión del CLI y presupuesto de JS (SPEC012);
+- `data-visualization`: gráficos con Recharts en diferido, datos del servidor y equivalentes accesibles (SPEC012);
 - `commit-conventions` (solo el orquestador): commits, push, despliegue en dos pasos y cierre de una spec.
 
-Las skills de UI y gráficos llegan con SPEC012, y la de RAG con SPEC007. Si una skill contradice una spec, manda la spec, y la skill se corrige.
+La de RAG llegará con SPEC007. Si una skill contradice una spec, manda la spec, y la skill se corrige.
 
 **Reglas del reparto**
 - Cada encargo a un agente es **una tarea** de un `tasks.md` aprobado, con la ruta de la spec, el criterio de aceptación y lo ya decidido. El agente solo sabe lo que dice el encargo.
 - Las tareas que cruzan capas se dividen: primero `backend` (migración), después `frontend` sobre esa migración. El diseño (`ux-design`) va sobre una pantalla que ya funciona, o en paralelo si no toca la misma.
 - Se pueden lanzar a la vez agentes con tareas independientes que no toquen los mismos ficheros.
 - **Colaboración directa**:
-  - `frontend` cierra cada tarea visible con una revisión de `ux-design`, que lanza él mismo: como mucho dos rondas, y `ux-design` usa el navegador headless de `scripts/browser.mjs`.
+  - El diseño se revisa **una vez por spec**, en una pasada final de `ux-design` con el navegador headless de `scripts/browser.mjs` (la última tarea visible de la spec). `frontend` solo lanza a `ux-design` en una tarea si el encargo lo pide (pantallas con mucha interacción nueva), y en una sola ronda.
   - `backend` y `frontend`, si trabajan a la vez y el encargo da el nombre del otro, pueden consultarse el contrato de datos con `SendMessage`.
   - Nada de eso cambia el alcance, el orden de despliegue ni la spec: lo que lo haga vuelve al orquestador.
 - Los agentes **no** hacen commits ni push, no tocan producción y nunca aprueban `migrate`. Tampoco marcan `[x]` en `tasks.md`: eso lo hace el orquestador cuando ha revisado el diff y la verificación está en verde.
-- El orquestador no da por buena una tarea por el informe del agente: revisa el diff y repite la verificación de la capa.
+- El orquestador no da por buena una tarea por el informe del agente:
+  - **por tarea**, verificación ligera: revisa el diff, ejecuta el build con la medición que pida la spec y un script de navegador sobre lo que cambia;
+  - **antes del commit**, la verificación completa de las capas tocadas (ver "Verificación y despliegue").
 
 ## Arquitectura (4 capas)
 

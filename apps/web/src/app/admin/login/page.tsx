@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { login } from "../actions";
-import { button, input, label } from "@/components/admin/ui";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 export const metadata: Metadata = { title: "Acceso · Panel · Prospero Codex", robots: { index: false } };
 
@@ -13,20 +16,22 @@ async function LoginForm({ searchParams }: Props) {
   return (
     <form action={login} className="flex flex-col gap-4">
       {params.error && (
-        <p role="alert" className="rounded border border-red-300 bg-red-50 p-3 text-sm text-red-900 dark:border-red-800 dark:bg-red-950 dark:text-red-200">
-          Email o contraseña incorrectos.
+        <p id="login-error" role="alert" className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-sm font-medium text-destructive">
+          Error: email o contraseña incorrectos.
         </p>
       )}
       <input type="hidden" name="next" value={next} />
-      <label className={label}>
-        Email
-        <input className={input} type="email" name="email" autoComplete="username" required />
-      </label>
-      <label className={label}>
-        Contraseña
-        <input className={input} type="password" name="password" autoComplete="current-password" required minLength={12} />
-      </label>
-      <button className={button}>Entrar</button>
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="email">Email</Label>
+        <Input id="email" type="email" autoFocus={Boolean(params.error)} aria-invalid={params.error ? true : undefined} aria-describedby={params.error ? "login-error" : undefined} name="email" autoComplete="username" required />
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="password">Contraseña</Label>
+        <Input id="password" type="password" aria-invalid={params.error ? true : undefined} aria-describedby={params.error ? "login-error" : undefined} name="password" autoComplete="current-password" required minLength={12} />
+      </div>
+      <SubmitButton size="lg" pendingText="Entrando…">
+        Entrar
+      </SubmitButton>
     </form>
   );
 }
@@ -34,9 +39,12 @@ async function LoginForm({ searchParams }: Props) {
 /** SPEC006 / RF1 — Admin login (works without JS). There is no sign-up. */
 export default function LoginPage({ searchParams }: PageProps<"/admin/login">) {
   return (
-    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col gap-6 px-4 py-16">
-      <h1 className="text-2xl font-semibold">Panel de administración</h1>
-      <Suspense fallback={<p className="text-sm text-neutral-500">Cargando…</p>}>
+    <main id="contenido" tabIndex={-1} className="focus:outline-nonemx-auto flex w-full max-w-sm flex-1 flex-col gap-6 px-4 py-16">
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold">Panel de administración</h1>
+        <ThemeToggle />
+      </div>
+      <Suspense fallback={<p className="text-sm text-muted-foreground">Cargando…</p>}>
         <LoginForm searchParams={searchParams} />
       </Suspense>
     </main>

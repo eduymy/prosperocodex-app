@@ -149,7 +149,7 @@ export async function updateRepoCategory(form: FormData) {
 export async function untrackRepo(form: FormData) {
   const supabase = await adminClient();
   const path = returnTo(form, "/admin/repos");
-  if (form.get("confirm") !== "on") back(path, { error: "Confirmación: marca la casilla para dejar de seguir el repo." });
+  // Reversible (the repo can be followed again), so no confirmation is required (SPEC012 / D4).
   const { error } = await supabase.from("github_repos").update({ tracked: false }).eq("id", text(form, "id"));
   await finish(path, error, "Repo retirado: sus documentos se quitan en la próxima sincronización.", [CACHE_TAGS.ranking]);
 }
@@ -252,7 +252,6 @@ export async function toggleChannel(form: FormData) {
 export async function removeChannel(form: FormData) {
   const supabase = await adminClient();
   const path = "/admin/alertas";
-  if (form.get("confirm") !== "on") back(path, { error: "Confirmación: marca la casilla para quitar el canal y sus vídeos." });
   const { error } = await supabase.from("youtube_channels").delete().eq("channel_id", text(form, "channel_id"));
   await finish(path, error, "Canal quitado junto con sus vídeos y alertas.", [CACHE_TAGS.alerts]);
 }
@@ -273,7 +272,6 @@ export async function saveCatalog(form: FormData) {
 export async function removeCatalog(form: FormData) {
   const supabase = await adminClient();
   const path = "/admin/alertas";
-  if (form.get("confirm") !== "on") back(path, { error: "Confirmación: marca la casilla para quitar el catálogo y sus apps." });
   const { error } = await supabase.from("catalog_sources").delete().eq("id", text(form, "id"));
   await finish(path, error, "Catálogo quitado junto con sus apps y alertas.", [CACHE_TAGS.alerts]);
 }
@@ -319,7 +317,6 @@ export async function saveFirmwareEntry(form: FormData) {
 
 export async function deleteFirmwareEntry(form: FormData) {
   const supabase = await adminClient();
-  if (form.get("confirm") !== "on") back(FIRMWARE, { error: "Confirmación: marca la casilla para borrar la entrada y sus descartes." });
   const { error } = await supabase.from("firmware_compat").delete().eq("id", text(form, "id"));
   await finish(FIRMWARE, error, "Entrada borrada.", [CACHE_TAGS.radar]);
 }

@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { AdminGate } from "@/components/admin/gate";
-import { input, muted, secondary } from "@/components/admin/ui";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { auditDiff, formatDateTime, pageOf } from "@/lib/admin/format";
 import { getAdminSupabase } from "@/lib/admin/supabase";
 
@@ -54,23 +56,26 @@ async function History({ searchParams }: Props) {
   return (
     <div className="flex flex-col gap-4">
       <form action="/admin/historial" className="flex flex-wrap items-end gap-2">
-        <label className="flex flex-col gap-1 text-sm font-medium">
-          Tabla
-          <select className={input} name="tabla" defaultValue={table ?? ""}>
-            <option value="">Todas</option>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="tabla">Tabla</Label>
+          <NativeSelect id="tabla" name="tabla" defaultValue={table ?? ""}>
+            <NativeSelectOption value="">Todas</NativeSelectOption>
             {TABLES.map((t) => (
-              <option key={t} value={t}>
+              <NativeSelectOption key={t} value={t}>
                 {t}
-              </option>
+              </NativeSelectOption>
             ))}
-          </select>
-        </label>
-        <button className={secondary}>Filtrar</button>
+          </NativeSelect>
+        </div>
+        {/* GET form: no server action, so a plain button (SubmitButton is for actions). */}
+        <Button type="submit" variant="outline">
+          Filtrar
+        </Button>
       </form>
-      <p className={muted}>{total} cambio(s) hechos desde el panel. Los de los workers no se registran.</p>
+      <p className="text-sm text-muted-foreground">{total} cambio(s) hechos desde el panel. Los de los workers no se registran.</p>
       <ol className="flex flex-col">
         {entries.map((e) => (
-          <li key={e.id} className="flex flex-col gap-1 border-b border-neutral-200 py-3 dark:border-neutral-800">
+          <li key={e.id} className="flex flex-col gap-1 border-b py-3">
             <p className="text-sm">
               <time dateTime={e.at}>{formatDateTime(e.at)}</time> · {ACTIONS[e.action] ?? e.action} en{" "}
               <span className="font-mono">{e.table_name}</span>
@@ -82,7 +87,10 @@ async function History({ searchParams }: Props) {
               )}{" "}
               · {e.user_id === myId ? "tú" : (e.user_id ?? "—")}
             </p>
-            <table className="text-left text-xs">
+            <table className="w-full table-fixed text-left text-xs">
+              <caption className="sr-only">
+                Cambios en {e.table_name} {e.row_key}
+              </caption>
               <thead className="sr-only">
                 <tr>
                   <th>Campo</th>
@@ -93,9 +101,9 @@ async function History({ searchParams }: Props) {
               <tbody>
                 {auditDiff(e.before, e.after).map((d) => (
                   <tr key={d.field}>
-                    <td className="py-0.5 pr-3 font-mono">{d.field}</td>
-                    <td className="max-w-xs py-0.5 pr-3 break-words text-red-800 line-through dark:text-red-300">{d.before}</td>
-                    <td className="max-w-xs py-0.5 break-words text-emerald-800 dark:text-emerald-300">{d.after}</td>
+                    <td className="w-1/3 py-0.5 pr-3 font-mono [overflow-wrap:anywhere] sm:w-1/4">{d.field}</td>
+                    <td className="py-0.5 pr-3 [overflow-wrap:anywhere] text-destructive line-through">{d.before}</td>
+                    <td className="py-0.5 font-medium [overflow-wrap:anywhere]">{d.after}</td>
                   </tr>
                 ))}
               </tbody>
@@ -105,11 +113,11 @@ async function History({ searchParams }: Props) {
       </ol>
       {total > 50 && (
         <nav aria-label="Páginas" className="flex items-center gap-3 text-sm">
-          {page > 1 && <Link href={link(page - 1)} className="underline">← Anterior</Link>}
+          {page > 1 && <Link href={link(page - 1)} className="underline underline-offset-4">← Anterior</Link>}
           <span>
             Página {page} de {Math.ceil(total / 50)}
           </span>
-          {page * 50 < total && <Link href={link(page + 1)} className="underline">Siguiente →</Link>}
+          {page * 50 < total && <Link href={link(page + 1)} className="underline underline-offset-4">Siguiente →</Link>}
         </nav>
       )}
     </div>
@@ -121,7 +129,7 @@ export default function HistoryPage({ searchParams }: PageProps<"/admin/historia
   return (
     <>
       <h1 className="text-2xl font-semibold">Historial de cambios</h1>
-      <Suspense fallback={<p className="text-sm text-neutral-500">Cargando…</p>}>
+      <Suspense fallback={<p className="text-sm text-muted-foreground">Cargando…</p>}>
         <AdminGate>{() => <History searchParams={searchParams} />}</AdminGate>
       </Suspense>
     </>

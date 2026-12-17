@@ -2,7 +2,7 @@ import { io } from "next/cache";
 import Link from "next/link";
 import { buildAlerts, HOME_LIMIT } from "@/lib/alerts";
 import { getAlertsData } from "@/lib/get-alerts";
-import { AlertItem } from "./alert-item";
+import { AlertGrid } from "./alert-grid";
 import { AlertsStatus } from "./alerts-status";
 
 /** SPEC005 / RF12 — "Alertas activas" block of the dashboard: the 5 best by alert_score. */
@@ -13,7 +13,7 @@ export async function AlertsBlock() {
 
   if (!data.ok) {
     return (
-      <p role="status" className="text-sm text-neutral-600 dark:text-neutral-300">
+      <p role="status" className="text-sm text-muted-foreground">
         Las alertas no están disponibles ahora mismo.
       </p>
     );
@@ -21,17 +21,11 @@ export async function AlertsBlock() {
 
   const alerts = buildAlerts(data.rows);
   return (
-    <div className="flex flex-col gap-2">
-      {alerts.length > 0 && (
-        <ul className="flex flex-col">
-          {alerts.slice(0, HOME_LIMIT).map((a) => (
-            <AlertItem key={a.url + a.type} alert={a} now={now} />
-          ))}
-        </ul>
-      )}
+    <div className="flex flex-col gap-3">
       <AlertsStatus count={alerts.length} ttlDays={data.ttlDays} lastBuildAt={data.lastBuildAt} now={now} />
+      {alerts.length > 0 && <AlertGrid alerts={alerts.slice(0, HOME_LIMIT)} now={now} compact />}
       {alerts.length > 0 && (
-        <Link href="/alertas" className="text-sm underline underline-offset-4">
+        <Link href="/alertas" className="w-fit rounded-sm text-sm underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring">
           Ver todas ({alerts.length}) →
         </Link>
       )}

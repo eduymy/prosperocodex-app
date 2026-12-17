@@ -2,7 +2,10 @@ import { Suspense } from "react";
 import { untrackRepo, updateRepoCategory } from "../../actions";
 import { Flash } from "@/components/admin/flash";
 import { AdminGate } from "@/components/admin/gate";
-import { danger, input, muted, secondary } from "@/components/admin/ui";
+import { Label } from "@/components/ui/label";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Badge } from "@/components/ui/badge";
+import { SubmitButton } from "@/components/ui/submit-button";
 import { formatDateTime } from "@/lib/admin/format";
 import { getAdminSupabase } from "@/lib/admin/supabase";
 import { CATEGORIES } from "@/lib/admin/validation";
@@ -31,41 +34,48 @@ async function Repos() {
   const repos = (data ?? []) as Repo[];
   return (
     <div className="flex flex-col gap-3">
-      <p className={muted}>{repos.length} repos seguidos. Se sincronizan cada 6 h (métricas, README y releases).</p>
+      <p className="text-sm text-muted-foreground">{repos.length} repos seguidos. Se sincronizan cada 6 h (métricas, README y releases).</p>
+      <p className="text-sm text-muted-foreground">
+        «Dejar de seguir» afecta solo a ese repo: sus documentos se quitan en la próxima sincronización.
+      </p>
       <ul className="flex flex-col">
         {repos.map((r) => (
-          <li key={r.id} className="flex flex-col gap-2 border-b border-neutral-200 py-3 dark:border-neutral-800">
+          <li key={r.id} className="flex flex-col gap-2 border-b py-3">
             <div className="flex flex-wrap items-baseline gap-2">
               <a href={r.html_url ?? `https://github.com/${r.full_name}`} rel="noopener noreferrer" className="font-medium underline-offset-4 hover:underline">
                 {r.full_name}
               </a>
-              <span className="text-xs text-neutral-600 dark:text-neutral-400">
+              <span className="text-xs text-muted-foreground">
                 ★ {r.stars ?? "—"} · sincronizado {formatDateTime(r.last_synced_at)}
-                {r.archived && " · archivado"}
               </span>
+              {r.archived && <Badge variant="outline">Archivado</Badge>}
             </div>
-            {r.sync_error && <p className="text-xs text-red-800 dark:text-red-300">Error: {r.sync_error}</p>}
+            {r.sync_error && <p className="text-xs text-destructive">Error: {r.sync_error}</p>}
             <div className="flex flex-wrap items-end gap-4">
               <form action={updateRepoCategory} className="flex items-end gap-2">
                 <input type="hidden" name="id" value={r.id} />
-                <label className="flex flex-col gap-1 text-xs font-medium">
-                  Categoría
-                  <select className={input} name="category" defaultValue={r.category}>
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor={`cat-${r.id}`} className="text-xs">
+                    Categoría
+                  </Label>
+                  <NativeSelect id={`cat-${r.id}`} aria-label={`Categoría de ${r.full_name}`} name="category" defaultValue={r.category} size="sm">
                     {CATEGORIES.map((c) => (
-                      <option key={c} value={c}>
+                      <NativeSelectOption key={c} value={c}>
                         {CATEGORY_LABELS[c]}
-                      </option>
+                      </NativeSelectOption>
                     ))}
-                  </select>
-                </label>
-                <button className={secondary}>Guardar</button>
+                  </NativeSelect>
+                </div>
+                <SubmitButton size="sm" variant="outline" pendingText="Guardando…" aria-label={`Guardar categoría de ${r.full_name}`}>
+                  Guardar
+                </SubmitButton>
               </form>
-              <form action={untrackRepo} className="flex items-end gap-2">
+              {/* Reversible (the repo can be followed again), so no confirmation: SPEC012 / D4. */}
+              <form action={untrackRepo} className="flex flex-wrap items-center gap-2">
                 <input type="hidden" name="id" value={r.id} />
-                <label className="flex items-center gap-1 text-xs">
-                  <input type="checkbox" name="confirm" /> Confirmo: sus documentos se quitarán
-                </label>
-                <button className={danger}>Dejar de seguir</button>
+                <SubmitButton size="sm" variant="outline" pendingText="Quitando…" aria-label={`Dejar de seguir ${r.full_name}`}>
+                  Dejar de seguir
+                </SubmitButton>
               </form>
             </div>
           </li>
@@ -83,7 +93,7 @@ export default function ReposPage({ searchParams }: PageProps<"/admin/repos">) {
       <Suspense fallback={null}>
         <Flash searchParams={searchParams} />
       </Suspense>
-      <Suspense fallback={<p className="text-sm text-neutral-500">Cargando…</p>}>
+      <Suspense fallback={<p className="text-sm text-muted-foreground">Cargando…</p>}>
         <AdminGate>{() => <Repos />}</AdminGate>
       </Suspense>
     </>

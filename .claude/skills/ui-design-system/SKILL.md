@@ -1,0 +1,61 @@
+---
+name: ui-design-system
+description: Sistema de diseño de la web de Prospero Codex (shadcn/ui con Radix sobre Tailwind 4, SPEC012) — úsala antes de crear o cambiar cualquier pantalla, componente o estilo de apps/web. Cubre los tokens y el tema, qué componentes hay en src/components/ui, SubmitButton y ConfirmDialog en los formularios del panel, los badges de estado, cómo revisar lo que añade el CLI de shadcn, el presupuesto de JS y cómo medirlo, y la accesibilidad mínima.
+---
+
+# Sistema de diseño (SPEC012)
+
+Manda `docs/SPEC012-sistema-diseno/spec.md`: si esta skill la contradice, se corrige la skill.
+
+## Tokens y tema
+- Todo color sale de un **token** de `src/app/globals.css`: `background`, `foreground`, `muted(-foreground)`, `primary`, `secondary`, `accent`, `destructive`, `border`, `input`, `ring`, `card`, `popover`, `chart-1..5`, `warning(-foreground)` y `success(-foreground)`. Cada uno tiene su valor `.dark` y su `@theme inline`.
+- **Nada de colores sueltos de la paleta** (`sky-600`, `red-50`, `neutral-500`…) en `src/app` ni en `src/components` fuera de `ui/`. El grep de RNF4 debe dar 0:
+  `grep -rnE "(sky|red|green|emerald|amber|yellow|neutral|gray|zinc|slate|blue|purple|violet|orange|rose|pink|indigo|teal|cyan|lime|fuchsia|stone)-[0-9]" src/app src/components --include=*.tsx | grep -v components/ui/`
+- Si falta un color, se añade un token (en claro y en oscuro) y se mide el contraste en los dos temas.
+- Estética **neutra**: el color se reserva para los estados.
+- Fuente Geist (sans y mono). Variante oscura por clase (`@custom-variant dark`).
+- **Tema**: claro, oscuro o sistema, en `localStorage.theme`. `ThemeScript` en `<head>` aplica la clase antes del primer pintado. `ThemeToggle` son tres botones con `aria-pressed`, sin menú de Radix (con menú, `/` subía 45 KB). El layout raíz **no lee `cookies()`**: haría dinámicas todas las páginas.
+
+## Componentes (`src/components/ui/`)
+`button`, `badge`, `card`, `input`, `label`, `native-select`, `textarea`, `table` (con `regionLabel`: la región con scroll es enfocable y tiene nombre), `sheet` (cajón móvil), `alert-dialog`, `submit-button`, `confirm-dialog` (+ `confirm-dialog-content`) y `chart` (Recharts, ver la skill `data-visualization`). El helper es `cn` de `src/lib/utils.ts` (`clsx` + `tailwind-merge`).
+
+Fuera de `ui/`:
+- `StatusBadge` (`src/components/status-badge.tsx`, con los datos en `src/lib/status.ts`): **el único** badge para la vigencia (`active` → Activo, `deprecated` → Obsoleto, `warning` → Alerta) y para la matriz (`works` → Funciona, `partial` → Parcial, `patched` → Parcheado). Lleva icono lucide `aria-hidden` y texto, nunca solo color. Exporta `TONE_CLASSES` (`success | warning | neutral | danger`).
+- `AlertTypeBadge` (`src/components/alerts/`) reutiliza esos tonos.
+- `SiteHeader` (`src/components/site-header.tsx`) es la cabecera pública, de servidor: cada página pasa `current` para el `aria-current`. Un layout con `usePathname` costaba +9 KB.
+- El panel: `panel-nav.tsx` (isla de cliente con `aria-current`) y `mobile-nav.tsx`, que carga `mobile-nav-sheet.tsx` en diferido.
+
+## Formularios del panel
+- **Todo botón que envía** es `SubmitButton` (con `useFormStatus`): spinner, `pendingText` ("Guardando…", "Aprobando…") y desactivado mientras se envía, para que una doble pulsación sea una sola petición. Va **dentro** del `<form>` que envía: `useFormStatus` no ve un formulario enlazado con `form=`.
+- Un formulario no anida otro. Si un control pertenece a otro formulario (las casillas del lote de candidatos), se usa el atributo `form=` en el control, no en el botón.
+- Nada de `formAction` en botones con `name`: React lo sustituye por `$ACTION_ID`.
+- **Confirmación solo para lo que borra datos** (D4): `ConfirmDialog` con `itemLabel` ("el grupo de topics X") y `verb` ("Borrar" o "Quitar"). Por mejora progresiva es un `type="submit"`: sin JS envía directamente, y con JS abre el diálogo y confirma con `requestSubmit(button)`. El servidor **no exige** ninguna casilla `confirm` (CA13 y D6).
+- Lo reversible (ignorar candidatos, dejar de seguir un repo, descartar una señal) no pide confirmación, y su botón dice a cuántos elementos afecta.
+- Controles repetidos por fila: `aria-label` con el nombre del elemento ("Guardar categoría de owner/repo").
+
+## El CLI de shadcn
+- `shadcn add` puede generar `import { cn } from "cn"` (un paquete externo). Hay que revisar el diff de **cada** componente añadido: imports y dependencias nuevas. El paquete `cn` no puede aparecer nunca.
+- Dependencias permitidas (RNF5): `radix-ui`, `class-variance-authority`, `clsx`, `tailwind-merge`, `lucide-react`, `tw-animate-css` y `recharts`. Cualquier otra se anota antes en la spec.
+- Detrás del TLS inspeccionado del equipo, el CLI necesita `NODE_EXTRA_CA_CERTS` con los certificados raíz de Windows exportados. Nunca se desactiva la verificación. Copiar el componente a mano también vale.
+
+## Presupuesto de JS (RNF1)
+- Línea base (antes de SPEC012): 137,6 KB en las públicas y en `/admin/*`, y 134,3 KB en `/admin/login`.
+- Límites: públicas +5 KB, `/admin/*` +20 KB y rutas con gráficos +60 KB, solo de **primera carga**. Recharts va en diferido (D7).
+- **Método (el que manda)**: suma de `firstLoadChunkPaths` de `apps/web/.next/diagnostics/route-bundle-stats.json`, con `zlib.gzipSync` por chunk, ejecutado con node **desde `apps/web`** y, en Git Bash, con `MSYS_NO_PATHCONV=1`. Otras formas de medir dieron ~3–4 KB más.
+- La tabla de rutas del build no cambia: todo `◐` y `/` con revalidación de 1 m.
+- Lo que pesa: Radix (cajón y diálogos, cargados en diferido) y los iconos de lucide en los componentes de cliente (`ThemeToggle` usa SVG en línea).
+
+## Accesibilidad mínima (WCAG 2.2 AA)
+- Contraste de texto ≥ 4,5:1 (y ≥ 3:1 en texto grande) y de componentes, bordes y anillo de foco ≥ 3:1, **en los dos temas**. Se mide con el navegador: un canvas lee los colores `oklch` calculados.
+- **Anillo de foco** (T11): `focus-visible:ring-2 ring-ring`, más `ring-offset-2 ring-offset-background` en botones, badges y enlaces del menú. Las variantes destructivas usan `ring-destructive`, y las casillas `focus-visible:outline-2 outline-offset-2`. Nunca `ring-ring/50`: daba entre 1,8 y 2,9:1.
+- **Tokens ajustados por contraste** (no se suben sin medir): `--muted-foreground` claro 0,52 (5,04 sobre `muted`), `--input` claro 0,62 y oscuro 45 % (borde ≥ 3,6:1), y `--ring` 0,45 en claro y 0,75 en oscuro. El botón `outline` lleva `border-input`.
+- **Destructivos**: el botón que abre el diálogo es el destructivo "suave" (`variant="destructive"`), y el de confirmar dentro del `AlertDialog` es `destructive-solid` (con `--destructive-foreground`).
+- **Saltar al contenido**: lo pone el layout raíz como primer elemento enfocable, y cada página o layout tiene `<main id="contenido" tabIndex={-1}>`. Una pantalla nueva debe mantenerlo.
+- Zona táctil de casillas ≥ 24×24 (`size-6`, o `size-5` con etiqueta `min-h-6`).
+- Foco visible y no tapado: la barra fija de lote usa `scroll-padding-bottom`. Todo se usa con teclado; diálogos y cajón atrapan el foco, Escape cierra y el foco vuelve al disparador.
+- Los estados no dependen solo del color. Se respeta `prefers-reduced-motion`.
+- **Sin JS** (D6): el contenido en `Suspense` no se ve (prerender parcial), así que la web necesita JS. Aun así, los formularios siguen siendo nativos.
+
+## Revisión
+- Con `next build` + `next start` (nunca solo `next dev`) y el navegador de `scripts/browser.mjs`, a 375, 768, 1024 y 1280 px.
+- Los puertos 3100 y 3101 no se usan. El servidor se para por el puerto (`Get-NetTCPConnection -LocalPort <p> -State Listen` → `Stop-Process`), porque parar solo el pnpm deja el node huérfano.
