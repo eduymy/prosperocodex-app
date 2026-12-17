@@ -1,5 +1,5 @@
 # SPEC012 — Sistema de diseño con shadcn/ui
-Estado: approved   ·   Depende de: SPEC006, SPEC011
+Estado: done   ·   Depende de: SPEC006, SPEC011
 
 ## Contexto
 La web funciona, pero cada pantalla lleva estilos sueltos de Tailwind:

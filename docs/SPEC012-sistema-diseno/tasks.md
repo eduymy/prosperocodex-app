@@ -94,4 +94,7 @@ Línea base de JS de primera carga (gzip): públicas 137,6 KB, `/admin/login` 13
   - Abierto: `/admin/candidatos` tiene más de 250 paradas de Tab (paginar o saltar a la barra si molesta), y el destructivo suave da 5,15 en claro (pasa con poco margen).
 - [x] T12 — Skills `ui-design-system` y `data-visualization`, precarga en `frontend` y `ux-design` y actualización de `ux-design.md`. (cubre RF12, CA15)
   - `.claude/skills/ui-design-system/SKILL.md` (con las reglas de T11) y `.claude/skills/data-visualization/SKILL.md`, precargadas en `frontend` y `ux-design`. La sección de shadcn de `ux-design.md` está al día, y en `AGENTS.md` está la lista de skills. A la vez se cambió la regla de revisión: el diseño se revisa una vez por spec, y la verificación por tarea es ligera.
-- [ ] T13 — Despliegue en Vercel y comprobación en producción. Cierre de la spec. (cubre CA16)
+- [x] T13 — Despliegue en Vercel y comprobación en producción. Cierre de la spec. (cubre CA16)
+  - Commit 890feca con push el 17-12-2026. La CI salió en verde (`migrate` skipped, sin migración) y Vercel desplegó.
+  - En producción: `/`, `/alertas`, `/estado` y `/firmware/13.60` dan 200, `/firmware/abc` 404, `/firmware/13.6` 308, `/admin` 307 sin sesión y `/admin/login` 200. El script del tema va en `<head>` y aparece "Saltar al contenido".
+  - El humano comprobó el tema y el panel con el usuario admin real: todo correcto.
