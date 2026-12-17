@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 
 const LINKS = [
   ["/", "Inicio"],
+  ["/buscar", "Buscar"],
   ["/alertas", "Alertas"],
   ["/estado", "Estado"],
 ] as const;

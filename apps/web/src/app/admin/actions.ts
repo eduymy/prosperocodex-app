@@ -20,6 +20,7 @@ import {
   parseIds,
   parseReason,
   parseScoreSettings,
+  parseSearchSettings,
   parseTextQuery,
   parseTopicGroup,
   text,
@@ -63,6 +64,8 @@ const CHECK_MESSAGES: [constraint: string, message: string][] = [
   ["firmware_compat_source_url_legal", "Fuente: apunta a un dominio prohibido (regla legal)."],
   ["firmware_info_source_url_legal", "Fuente: apunta a un dominio prohibido (regla legal)."],
   ["firmware_compat_range_check", "Firmware: el mínimo no puede ser mayor que el máximo."],
+  ["search_settings_weights_sum", "Pesos: deben sumar 1."],
+  ["search_settings_overlap_lt_max", "Solape (tokens): debe ser menor que el tamaño del fragmento."],
 ];
 
 function dbError(error: { message: string; code?: string } | null): string | null {
@@ -293,6 +296,17 @@ export async function saveScoreSettings(form: FormData) {
   invalid(path, r);
   const { error } = await supabase.from("score_settings").update(r.value).eq("id", 1);
   await finish(path, error, "Pesos del ranking guardados: la portada ya usa los nuevos.", [CACHE_TAGS.ranking]);
+}
+
+// ---- search (SPEC007 / RF5) ------------------------------------------------------------------
+
+export async function saveSearchSettings(form: FormData) {
+  const supabase = await adminClient();
+  const path = "/admin/busqueda";
+  const r = parseSearchSettings(form);
+  invalid(path, r);
+  const { error } = await supabase.from("search_settings").update(r.value).eq("id", 1);
+  await finish(path, error, "Ajustes de búsqueda guardados.", [CACHE_TAGS.search]);
 }
 
 // ---- firmware matrix (SPEC011 / RF8) ---------------------------------------------------------

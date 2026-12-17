@@ -12,6 +12,7 @@ export const SECTIONS = [
   ["/admin/descubrimiento", "Descubrimiento"],
   ["/admin/alertas", "Alertas"],
   ["/admin/ranking", "Ranking"],
+  ["/admin/busqueda", "Búsqueda"],
   ["/admin/historial", "Historial"],
 ] as const;
 

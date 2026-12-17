@@ -3,4 +3,5 @@ export const CACHE_TAGS = {
   ranking: "ranking",
   alerts: "alerts",
   radar: "radar",
+  search: "search",
 } as const;

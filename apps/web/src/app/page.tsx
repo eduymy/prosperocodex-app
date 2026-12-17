@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { SearchForm } from "@/components/search/search-form";
 import { SiteHeader } from "@/components/site-header";
 import { AlertsBlock } from "@/components/alerts/alerts-block";
 import { RadarBlock } from "@/components/radar/radar-block";
@@ -15,6 +16,14 @@ export default function Home({ searchParams }: PageProps<"/">) {
           <h1 className="text-3xl font-semibold">Prospero Codex</h1>
           <p className="text-lg text-muted-foreground">Pulso de la Scene</p>
         </div>
+
+        <section aria-labelledby="buscar" className="flex flex-col gap-3 rounded-xl border bg-card p-4 text-card-foreground">
+          <h2 id="buscar" className="sr-only">
+            Buscador
+          </h2>
+          <SearchForm idPrefix="home" />
+          <p className="text-xs text-muted-foreground">Resultados con fuente, fecha y rango de firmware.</p>
+        </section>
 
         <div className="flex flex-1 flex-col gap-10">
           <section aria-labelledby="alertas" className="flex flex-col gap-3">

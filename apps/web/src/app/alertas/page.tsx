@@ -55,7 +55,7 @@ export default function AlertsPage({ searchParams }: PageProps<"/alertas">) {
   return (
     <>
       <SiteHeader current="/alertas" />
-      <main id="contenido" tabIndex={-1} className="focus:outline-nonemx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 py-8 sm:px-8">
+      <main id="contenido" tabIndex={-1} className="mx-auto focus:outline-none flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 py-8 sm:px-8">
         <p className="text-sm">
           <Link href="/" className="rounded-sm underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring">
             ← Pulso de la Scene

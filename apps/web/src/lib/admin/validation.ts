@@ -209,6 +209,48 @@ export function parseScoreSettings(form: Form): Result<ScoreSettings> {
   return r;
 }
 
+// ---- search (SPEC007 / RF5) ------------------------------------------------------------------
+
+export type SearchSettings = {
+  w_text: number;
+  w_vector: number;
+  rrf_k: number;
+  decay_half_life_days: number;
+  decay_floor: number;
+  stale_warning_days: number;
+  max_chunks_per_doc: number;
+  chunk_max_tokens: number;
+  chunk_overlap_tokens: number;
+  index_max_calls_per_run: number;
+  llm_firmware_max_calls_per_run: number;
+};
+
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+/** Same limits as the CHECKs of `search_settings` (columns are numeric(4,2) / numeric(6,2)). */
+export function parseSearchSettings(form: Form): Result<SearchSettings> {
+  const r = collect<SearchSettings>({
+    w_text: decimal(form, "w_text", "Peso del texto", 0, 1),
+    w_vector: decimal(form, "w_vector", "Peso del vector", 0, 1),
+    rrf_k: int(form, "rrf_k", "Constante RRF (k)", 1, 1000),
+    decay_half_life_days: decimal(form, "decay_half_life_days", "Vida media (días)", 0, 9999, true),
+    decay_floor: decimal(form, "decay_floor", "Suelo de la antigüedad", 0, 1),
+    stale_warning_days: int(form, "stale_warning_days", "Aviso de fuente antigua (días)", 1, 3650),
+    max_chunks_per_doc: int(form, "max_chunks_per_doc", "Fragmentos por documento", 1, 20),
+    chunk_max_tokens: int(form, "chunk_max_tokens", "Tamaño del fragmento (tokens)", 1, 8000),
+    chunk_overlap_tokens: int(form, "chunk_overlap_tokens", "Solape (tokens)", 0, 8000),
+    index_max_calls_per_run: int(form, "index_max_calls_per_run", "Llamadas de embeddings por ejecución", 1, 100000),
+    llm_firmware_max_calls_per_run: int(form, "llm_firmware_max_calls_per_run", "Llamadas de firmware con IA por ejecución", 0, 100000),
+  });
+  if (!r.ok) return r;
+  const sum = round2(round2(r.value.w_text) + round2(r.value.w_vector));
+  if (sum !== 1) return fail(`Pesos: deben sumar 1 (ahora suman ${sum.toString().replace(".", ",")})`);
+  if (r.value.chunk_overlap_tokens >= r.value.chunk_max_tokens) {
+    return fail("Solape (tokens): debe ser menor que el tamaño del fragmento");
+  }
+  return r;
+}
+
 // ---- firmware matrix (SPEC011 / RF8) ---------------------------------------------------------
 
 export const FIRMWARE_KINDS = ["exploit", "hen", "payload"] as const;
