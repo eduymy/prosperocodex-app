@@ -43,7 +43,7 @@ Orden recomendado: de arriba abajo. Cada tarea termina con sus tests en verde. E
 ## Cierre
 - [x] **T14 — Skill `hybrid-rag`** (orquestador). `.claude/skills/hybrid-rag/` (troceado, proveedores, reindexado, `search_chunks`, decay, filtro de firmware y pruebas), precargada en `backend` y `frontend`; `AGENTS.md` actualizado. *(RF10, CA16)*
 - [x] **T15 — Verificación local** (orquestador). En verde: pgTAP, ruff, pytest, lint, typecheck, vitest y build. Con `next build` + `next start` y la BD local con datos reales e `index` ejecutado con la clave real: comportamiento HTTP de `/api/search` y `/buscar`, latencia p95 < 1,5 s y avisos. *(CA9, CA10, RNF)*
-- [ ] **T16 — Despliegue en dos pasos** (orquestador y usuario):
+- [x] **T16 — Despliegue en dos pasos** (orquestador y usuario):
   1. Migración, workers y workflow → CI → `migrate` (lo aprueba el usuario) → `index` en producción con chunks y embeddings.
   2. Web → Vercel → `/buscar` devuelve resultados citados con datos reales.
 

@@ -2,7 +2,7 @@
 
 Hoja de ruta de Prospero Codex. Cada spec vive en `docs/SPEC00X-nombre/` (ver el método en [`AGENTS.md`](../AGENTS.md)). Este índice se actualiza cada vez que una spec se crea o cambia de estado.
 
-El orden de las filas es el orden previsto de trabajo (SPEC011 y SPEC012 van detrás de SPEC006).
+El orden de las filas es el orden previsto de trabajo (SPEC011 y SPEC012 van detrás de SPEC006, y SPEC007 detrás de SPEC012).
 
 Estados: `planned` (prevista, sin redactar) · `draft` · `approved` · `in-progress` · `done`.
 
@@ -16,7 +16,7 @@ Estados: `planned` (prevista, sin redactar) · `draft` · `approved` · `in-prog
 | [SPEC006](SPEC006-panel-admin/spec.md) | Panel de administración | done | SPEC002, SPEC003, SPEC005 | Acceso con usuario y contraseña (Supabase Auth + RLS) y edición visual de candidatos y repos de GitHub, descubrimiento, alertas y pesos del ranking; estado de las ingestas e historial de cambios. `github_repos.yaml` y `alerts.yaml` pasan a la BD. |
 | [SPEC011](SPEC011-panel-firmware/spec.md) | Panel de la matriz de firmware | done | SPEC004, SPEC006 | Edición de la matriz de firmware y revisión de señales desde el panel; `firmware_matrix.yaml` pasa a la BD. Va justo después de SPEC006. |
 | [SPEC012](SPEC012-sistema-diseno/spec.md) | Sistema de diseño con shadcn/ui | done | SPEC006, SPEC011 | Tema (claro/oscuro con interruptor), componentes shadcn/ui sobre Tailwind, menú lateral en el panel, indicador de guardado en los botones del panel (spinner y botón desactivado mientras se envía, para que no se pulse dos veces), gráficos con los charts de shadcn/ui (sparklines de actividad en el ranking, matriz visual de firmware), badges de estado (Activo/Obsoleto/Alerta), Bento Grid para alertas y tarjetas de vídeo con miniatura, y revisión de usabilidad y accesibilidad. Crea las skills `ui-design-system` y `data-visualization`. |
-| [SPEC007](SPEC007-rag-embeddings/spec.md) | RAG y embeddings | approved | SPEC002, SPEC005, SPEC006 | Troceado de README, releases y vídeos (con SPEC008, segmentos con timestamp), embeddings con Gemini detrás de una interfaz, búsqueda híbrida (texto + vector) con time-decay y filtro de firmware, buscador público `/buscar` con fuentes citadas (sin respuesta generada), ajustes en el panel y extracción de firmware con LLM de respaldo. Crea la skill `hybrid-rag`. |
+| [SPEC007](SPEC007-rag-embeddings/spec.md) | RAG y embeddings | done | SPEC002, SPEC005, SPEC006 | Troceado de README, releases y vídeos (con SPEC008, segmentos con timestamp), embeddings con Gemini detrás de una interfaz, búsqueda híbrida (texto + vector) con time-decay y filtro de firmware, buscador público `/buscar` con fuentes citadas (sin respuesta generada), ajustes en el panel y extracción de firmware con LLM de respaldo. Crea la skill `hybrid-rag`. |
 | SPEC008 | YouTube en la búsqueda | planned | SPEC005, SPEC007 | Transcripciones y segmentos de los vídeos (que ya ingiere SPEC005) para la búsqueda. |
 | SPEC009 | Chat a dos columnas | planned | SPEC007, SPEC008 | Respuesta con fuentes citadas a la izquierda y vídeos relacionados a la derecha. |
 | SPEC010 | Fuente X | planned | SPEC005, SPEC006 | Conector de la API de X (de pago por uso) para cuentas curadas. Condicionada a decidir el gasto en créditos. |
@@ -25,6 +25,8 @@ Estados: `planned` (prevista, sin redactar) · `draft` · `approved` · `in-prog
 
 - [ ] Cambiar la fuente del último firmware (hoy en `firmware_matrix.yaml`; con SPEC011, desde el panel) a la página oficial de Sony (`https://www.playstation.com/en-us/support/hardware/ps5/system-software-info/`) cuando muestre la 26.08-14.42.00. El 16-12-2026 aún mostraba la 14.40.
 - [ ] Revisar la matriz de firmware cada 30 días (`stale_after_days`) y cuando aparezcan señales "Pendiente de revisar" (con SPEC011, desde el panel).
+
+- [ ] Comprobar en los próximos días que las ejecuciones programadas de `index` completan los embeddings pendientes (el 17-12-2026 quedaban 144 de 536 por la cuota diaria gratuita de Gemini).
 
 ## Ideas sin spec
 

@@ -1,5 +1,5 @@
 # SPEC007 — RAG y embeddings
-Estado: approved   ·   Depende de: SPEC002, SPEC005 (y SPEC006 para el panel)
+Estado: done   ·   Depende de: SPEC002, SPEC005 (y SPEC006 para el panel)
 
 ## Contexto
 La BD ya guarda, con sus metadatos de vigencia, los documentos de la scene:
