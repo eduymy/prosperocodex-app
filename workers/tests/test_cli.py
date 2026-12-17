@@ -39,3 +39,19 @@ def test_youtube_key_never_reaches_the_logs(monkeypatch, caplog):
     monkeypatch.setenv("YOUTUBE_API_KEY", key)
     assert main(["youtube-sync"]) == 1
     assert key not in caplog.text
+
+
+def test_index_requires_a_gemini_key(monkeypatch):
+    monkeypatch.setattr("workers.config.load_dotenv", lambda: None)
+    monkeypatch.setenv("DATABASE_URL", "postgresql://u:p@127.0.0.1:1/nope")
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    assert main(["index"]) == 2
+
+
+def test_gemini_key_never_reaches_the_logs(monkeypatch, caplog):
+    key = "AIzaSy-gemini-secret"
+    monkeypatch.setattr("workers.config.load_dotenv", lambda: None)
+    monkeypatch.setenv("DATABASE_URL", f"postgresql://u:p@127.0.0.1:1/{key}")
+    monkeypatch.setenv("GEMINI_API_KEY", key)
+    assert main(["index"]) == 1
+    assert key not in caplog.text

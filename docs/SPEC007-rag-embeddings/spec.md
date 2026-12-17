@@ -21,7 +21,7 @@ Un **buscador de fuentes** que, para una consulta y opcionalmente un firmware, d
 - **D5** — Aviso de antigüedad: `stale_warning_days = 180`.
 - **D6** — Time-decay: vida media de 180 días y suelo de 0,3 (una fuente de 6 meses pesa la mitad y ninguna baja del 30 %).
 - **D7** — Navegación: enlace "Buscar" en la cabecera pública y una caja de búsqueda destacada en la portada que lleva a `/buscar`.
-- **D8** — Rangos estimados por IA: se calculan para GitHub (README y releases) y YouTube con Gemini Flash; se muestran como "estimado por IA" y **solo alimentan la búsqueda**: no generan señales en `firmware_signals`.
+- **D8** — Rangos estimados por IA: se calculan para GitHub (README y releases) y YouTube con Gemini Flash-Lite (`gemini-flash-lite-latest`, configurable con `GEMINI_LLM_MODEL`: Flash tardaba 30 s o más por llamada); se muestran como "estimado por IA" y **solo alimentan la búsqueda**: no generan señales en `firmware_signals`.
 
 ## Alcance
 **Dentro**
@@ -47,12 +47,12 @@ Un **buscador de fuentes** que, para una consulta y opcionalmente un firmware, d
 - README: por secciones de Markdown (encabezados), con las secciones largas partidas por tamaño y solape. Releases: un chunk por release salvo que supere el tamaño. YouTube: título + descripción, un chunk.
 - Cada chunk lleva como prefijo de contexto el título del documento (repo o vídeo) y, si aplica, el encabezado de la sección, para que el fragmento se entienda solo.
 - Tamaño máximo y solape (en tokens aproximados) en `search_settings` (RF5).
-- **Idempotente**: el documento guarda el hash del contenido troceado (`documents.chunked_hash`). Solo se re-trocea si cambia `content_hash`; al re-trocear se borran sus chunks y se crean los nuevos. Los chunks heredan la vigencia del documento (trigger existente).
+- **Idempotente**: el documento guarda la clave del troceado (`documents.chunked_hash` = `content_hash:tamaño:solape`). Solo se re-trocea si cambia el contenido o el tamaño o el solape configurados en el panel; al re-trocear se borran sus chunks y se crean los nuevos. Los chunks heredan la vigencia del documento (trigger existente).
 - Los documentos `deprecated` no se trocean y sus chunks se conservan con el estado propagado (la búsqueda los excluye, RF4).
 
 **RF2 — Job `index`.**
 - Comando de la CLI `index` con dos fases: troceado de lo pendiente y embeddings de los chunks sin vector, por lotes (`batchEmbedContents`), con `task_type = RETRIEVAL_DOCUMENT`.
-- Sigue los patrones de `ingestion-connectors`: reintentos con backoff, respeto del rate limit, tope de llamadas por ejecución configurable, fallos parciales sin perder lo ya guardado, y registro en `ingestion_runs` (troceados, embebidos, fallidos).
+- Sigue los patrones de `ingestion-connectors`: reintentos con backoff (en un 429, la espera que indica Google), lotes limitados en tokens y a ritmo del límite de tokens por minuto del plan gratuito (la fase se detiene en el primer lote sin cuota y la siguiente ejecución continúa), tope de llamadas por ejecución configurable, fallos parciales sin perder lo ya guardado, y registro en `ingestion_runs` (troceados, embebidos, fallidos).
 - Workflow `index.yml`: tras cada ejecución correcta de `ingest-github` e `ingest-alerts` (`workflow_run`) y una vez al día como red de seguridad, con concurrencia de una sola ejecución.
 - El texto que se envía al proveedor pasa por `redact` y `strip_banned_urls` (regla 5).
 
@@ -93,7 +93,7 @@ Un **buscador de fuentes** que, para una consulta y opcionalmente un firmware, d
 - La respuesta se valida con `workers/firmware.py` (dos decimales, rango plausible, `min ≤ max`) y se exige que `evidence` aparezca literalmente en el texto; si no, se descarta.
 - Se guarda con `firmware_source = 'llm'` y se recuerda el hash consultado (`documents.llm_checked_hash`) para no volver a preguntar si el texto no cambia. Respeta `llm_firmware_max_calls_per_run`.
 - Nunca sobrescribe `manual` ni `heuristic`. Si después la heurística encuentra rango, gana la heurística.
-- El modelo (Gemini Flash, D8) va detrás de una interfaz `LLMProvider` (Python), como los embeddings.
+- El modelo (Gemini Flash-Lite, D8) va detrás de una interfaz `LLMProvider` (Python), como los embeddings.
 - Los rangos `llm` no generan señales: la vista `firmware_signals` ignora `firmware_source = 'llm'` (D8).
 
 **RF9 — Reglas de dominio.** Solo PS5 y contenido legal: el índice solo contiene documentos que ya pasaron los filtros de las ingestas, y los fragmentos que se muestran no contienen URLs de dominios prohibidos.

@@ -247,7 +247,9 @@ def upsert_document(conn: psycopg.Connection, doc: Doc, now: datetime) -> bool:
         )
         return True
 
-    keep_firmware = existing[1] in ("manual", "llm")
+    # Manual ranges are never touched. An LLM range does not survive a content change: the
+    # heuristic replaces it, or NULL/NULL lets the index job re-estimate it (SPEC007 / D8).
+    keep_firmware = existing[1] == "manual"
     conn.execute(
         """
         update public.documents set

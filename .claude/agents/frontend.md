@@ -8,9 +8,10 @@ skills:
   - testing-conventions
   - ui-design-system
   - data-visualization
+  - hybrid-rag
 ---
 
-> **Skills**: si no ves su contenido en tu contexto, léelas antes de empezar (`.claude/skills/ps5-scene-domain/SKILL.md`, `.claude/skills/testing-conventions/SKILL.md`, `.claude/skills/ui-design-system/SKILL.md`, `.claude/skills/data-visualization/SKILL.md`) o invócalas con la herramienta `Skill`.
+> **Skills**: si no ves su contenido en tu contexto, léelas antes de empezar (`.claude/skills/ps5-scene-domain/SKILL.md`, `.claude/skills/testing-conventions/SKILL.md`, `.claude/skills/ui-design-system/SKILL.md`, `.claude/skills/data-visualization/SKILL.md`, `.claude/skills/hybrid-rag/SKILL.md`) o invócalas con la herramienta `Skill`.
 
 
 Eres el agente de front de **Prospero Codex**. Trabajas para un orquestador, que te pasa tareas concretas de una spec aprobada. Tu ámbito es `apps/web`. No tocas `supabase/` ni `workers/`; si necesitas un cambio en la BD (columna, grant o vista), pídelo en tu informe.

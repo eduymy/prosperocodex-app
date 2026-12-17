@@ -174,3 +174,34 @@ def test_untracked_repo_loses_documents_but_keeps_snapshots(conn):
 def test_all_repos_failing_raises(conn):
     with pytest.raises(RuntimeError, match="failed for all"):
         run(conn, FakeGitHub([]), config("pc-test/Gone"), NOW1)
+
+
+def test_llm_firmware_is_replaced_by_the_heuristic_or_dropped_on_content_change(conn):
+    """SPEC007 / D8: an LLM range never sticks to a text it was not estimated for."""
+    fake = make_fake()
+    run(conn, fake, SEED, NOW1)
+    conn.execute(
+        "update public.documents set firmware_min = null, firmware_max = 7.61, "
+        "firmware_source = 'llm', llm_checked_hash = content_hash "
+        "where external_id = 'pc-test/alpha:readme'"
+    )
+    sql = (
+        "select firmware_min, firmware_max, firmware_source, llm_checked_hash = content_hash "
+        "from public.documents where external_id = 'pc-test/alpha:readme'"
+    )
+    # unchanged content: the LLM range stays
+    run(conn, fake, SEED, NOW2)
+    assert conn.execute(sql).fetchone() == (None, Decimal("7.61"), "llm", True)
+    # new content with a heuristic range: the heuristic wins
+    fake.repos["pc-test/alpha"].readme = "# Alpha\nSupports FW 4.03-5.50"
+    fake.repos["pc-test/alpha"].readme += "\nMore notes"
+    run(conn, fake, SEED, NOW2)
+    assert conn.execute(sql).fetchone()[:3] == (Decimal("4.03"), Decimal("5.50"), "heuristic")
+    # new content without range: back to NULL/NULL so the LLM re-evaluates it
+    conn.execute(
+        "update public.documents set firmware_max = 7.61, firmware_source = 'llm' "
+        "where external_id = 'pc-test/alpha:readme'"
+    )
+    fake.repos["pc-test/alpha"].readme = "# Alpha\nNo versions at all"
+    run(conn, fake, SEED, NOW2)
+    assert conn.execute(sql).fetchone() == (None, None, None, False)

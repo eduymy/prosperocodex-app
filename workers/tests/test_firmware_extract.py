@@ -25,3 +25,12 @@ def test_extraction(case):
 
 def test_none_text():
     assert extract_firmware_range(None) is None
+
+
+def test_has_firmware_hint():
+    from workers.firmware_extract import has_firmware_hint
+
+    assert has_firmware_hint("Works on PS5 firmware 7.61 and below")
+    assert not has_firmware_hint("PS5 homebrew news")  # cue but no version
+    assert not has_firmware_hint("Tool v2.5 released")  # version but no cue
+    assert not has_firmware_hint(None)

@@ -124,8 +124,10 @@ def upsert_document(
         )
         return True
 
-    # The heuristic never overwrites a manual or LLM range (SPEC002 / RF9).
-    keep_fw = existing[1] in ("manual", "llm")
+    # The heuristic never overwrites a manual range (SPEC002 / RF9). It does replace an LLM one:
+    # it wins when it finds a range, and when it finds none the old LLM estimate (made for the
+    # previous text) is dropped so the index job asks again (SPEC007 / D8).
+    keep_fw = existing[1] == "manual"
     conn.execute(
         """
         update public.documents set

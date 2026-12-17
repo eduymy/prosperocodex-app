@@ -148,3 +148,9 @@ def extract_firmware_range(
     if fmin is not None and fmax is not None and fmin > fmax:
         return None
     return FirmwareRange(fmin, fmax)
+
+
+def has_firmware_hint(text: str | None) -> bool:
+    """True if the text has a firmware cue (fw, firmware, PS5, console) and a version with two
+    decimals: the cheap filter before asking an LLM (SPEC007 / RF8)."""
+    return bool(text) and bool(_CUE.search(text)) and bool(_ANY_VERSION.search(text))

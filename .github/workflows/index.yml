@@ -1,0 +1,39 @@
+# SPEC007 / RF2, RF8 — Search index: chunking, embeddings and LLM firmware estimation.
+# Runs after a successful ingest-github or ingest-alerts, once a day as a safety net, or on demand.
+name: index
+
+on:
+  workflow_run:
+    workflows: [ingest-github, ingest-alerts]
+    types: [completed]
+  schedule:
+    - cron: "43 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: index
+  cancel-in-progress: false
+
+jobs:
+  index:
+    # workflow_run fires for failed runs too: only index after a successful one.
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: workers
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked --no-dev
+      - name: index
+        run: uv run python -m workers index
