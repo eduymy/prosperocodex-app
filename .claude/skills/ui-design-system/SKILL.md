@@ -1,6 +1,6 @@
 ---
 name: ui-design-system
-description: Sistema de diseño de la web de Prospero Codex (shadcn/ui con Radix sobre Tailwind 4, SPEC012) — úsala antes de crear o cambiar cualquier pantalla, componente o estilo de apps/web. Cubre los tokens y el tema, qué componentes hay en src/components/ui, SubmitButton y ConfirmDialog en los formularios del panel, los badges de estado, cómo revisar lo que añade el CLI de shadcn, el presupuesto de JS y cómo medirlo, y la accesibilidad mínima.
+description: Sistema de diseño de la web de Prospero Codex (shadcn/ui con Radix sobre Tailwind 4, SPEC012) — úsala antes de crear o cambiar cualquier pantalla, componente o estilo de apps/web. Cubre los tokens y el tema, qué componentes hay en src/components/ui, SubmitButton y ConfirmDialog en los formularios del panel, los badges de estado, cómo revisar lo que añade el CLI de shadcn, el presupuesto de JS y cómo medirlo, la accesibilidad mínima, y el movimiento (Motion, View Transitions) y las imágenes (`AppImage`) de SPEC013.
 ---
 
 # Sistema de diseño (SPEC012)
@@ -43,7 +43,24 @@ Fuera de `ui/`:
 - Límites: públicas +5 KB, `/admin/*` +20 KB y rutas con gráficos +60 KB, solo de **primera carga**. Recharts va en diferido (D7).
 - **Método (el que manda)**: suma de `firstLoadChunkPaths` de `apps/web/.next/diagnostics/route-bundle-stats.json`, con `zlib.gzipSync` por chunk, ejecutado con node **desde `apps/web`** y, en Git Bash, con `MSYS_NO_PATHCONV=1`. Otras formas de medir dieron ~3–4 KB más.
 - La tabla de rutas del build no cambia: todo `◐` y `/` con revalidación de 1 m.
+- **SPEC013 (D8)**: las públicas pueden crecer como mucho **+40 KB** sobre 137,6 (techo 177,6 KB). Al cerrar SPEC013: `/` 174,5 · `/ranking` 171,7 · `/alertas` 169,2 · `/buscar` 150,8 · `/firmware` 145,7. Lo caro es el núcleo de `motion/react` (~18,8 KB), que solo cargan las rutas con `Stagger` o `HoverLift`. Hay que volver a medir siempre que se añada movimiento a `/`.
 - Lo que pesa: Radix (cajón y diálogos, cargados en diferido) y los iconos de lucide en los componentes de cliente (`ThemeToggle` usa SVG en línea).
+
+## Movimiento (SPEC013, D4)
+- **Páginas públicas en `src/app/(public)/`** (route group): su `layout.tsx` monta `MotionProvider` (`LazyMotion` con `domAnimation` en diferido y `MotionConfig reducedMotion="user"`), y su `template.tsx` envuelve la página en `<ViewTransition enter="page-enter" exit="page-exit" default="none">` (React 19.3; en Next 16.5 ya no hay `experimental.viewTransition`). Toda página pública nueva va dentro del grupo, y `/admin` no carga Motion.
+- **Primitivas** en `src/components/motion/`: `Reveal`, `Stagger`/`StaggerItem`, `HoverLift`, `AnimatedNumber` (tween propio con rAF, copia `sr-only` con el valor final y formato de `src/lib/number-format.ts`), `DrawPath` y `GrowBar`. Usan `animate` de `motion/mini` (WAAPI) y `m` de `motion/react-m`; nada del `animate` numérico ni de `useScroll` en la primera carga.
+- **Nada se oculta sin JS**: `MotionScript` (en `<head>`) pone `html[data-motion="on"]` solo si hay JS y no hay movimiento reducido, y el CSS solo oculta `[data-reveal]` bajo ese atributo; si la página no hidrata, todo aparece a los 4 s.
+- **Movimiento reducido**: sin reveal, contadores, dibujado ni elevación; las transiciones de página quedan en fundidos (80 + 120 ms). Sin parallax. El fondo del hero es CSS, se puede pausar (`aria-pressed`) y queda quieto con movimiento reducido.
+- Transición de página normal: 90 + 160 ms (`--vt-out`, `--vt-in`). La cabecera lleva `viewTransitionName: "site-header"` para no moverse.
+- Con medida: `HoverLift` no se anida (salta), y `Stagger` limita el retraso a 12 elementos.
+
+## Imágenes (SPEC013, D3 y D7)
+- **`AppImage`** (`src/components/app-image.tsx`, servidor) con `resolveAppImage` (`src/lib/app-image.ts`): miniatura de YouTube → icono de catálogo (`catalog_apps.image_url`, expuesto en `active_alerts.image_url`) → imagen social de GitHub (`opengraph.githubassets.com/1/<owner>/<repo>`) → portada generada (`AppCover`, solo CSS, por `Category` o `AlertType`).
+- `RemoteImage` es la única parte cliente: si la imagen falla (`onError`), pone la portada ya renderizada en el servidor. La imagen social responde 200 incluso con repos inexistentes.
+- **`images.remotePatterns`** cerrado a `https` en `i.ytimg.com` (`/vi/**`), `opengraph.githubassets.com` y `raw.githubusercontent.com`. Un host nuevo es una decisión de spec.
+- En tamaños pequeños (`compact`, 1/1) la imagen social se recorta al avatar del propietario (`crop="avatar"`) y la portada pasa a `iconOnly`.
+- Tras una navegación por cliente, `FocusMain` (en `(public)/template.tsx`) lleva el foco a `main#contenido`.
+- Caja con `aspect-ratio` fijo (CLS 0), `alt` descriptivo y `sizes` ajustado al tamaño real.
 
 ## Accesibilidad mínima (WCAG 2.2 AA)
 - Contraste de texto ≥ 4,5:1 (y ≥ 3:1 en texto grande) y de componentes, bordes y anillo de foco ≥ 3:1, **en los dos temas**. Se mide con el navegador: un canvas lee los colores `oklch` calculados.

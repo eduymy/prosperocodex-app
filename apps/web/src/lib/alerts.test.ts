@@ -25,6 +25,7 @@ const row = (title: string, type: AlertRow["type"], score: number | string, hour
   alert_score: score,
   firmware_min: null,
   firmware_max: null,
+  image_url: null,
 });
 
 describe("formatAge", () => {
@@ -48,6 +49,12 @@ describe("buildAlerts", () => {
     expect(buildAlerts(rows).map((a) => a.title)).toEqual(["b", "c", "a"]);
     expect(buildAlerts(rows, "exploit").map((a) => a.title)).toEqual(["c"]);
     expect(buildAlerts(rows)[0]).toMatchObject({ source: "Canal", alertScore: 1.48, firmwareMin: null });
+  });
+
+  it("carries the catalog icon as imageUrl (null when missing)", () => {
+    const icon = "https://raw.githubusercontent.com/o/r/main/icon.png";
+    const rows = [{ ...row("a", "new_app", 2), image_url: icon }, row("b", "video", 1), { ...row("c", "video", 0.5), image_url: undefined }];
+    expect(buildAlerts(rows).map((a) => a.imageUrl)).toEqual([icon, null, null]);
   });
 
   it("breaks ties with the newest alert", () => {

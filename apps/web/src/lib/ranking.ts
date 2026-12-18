@@ -1,4 +1,5 @@
 /** SPEC003 — Pure helpers for the activity ranking (no I/O, safe to unit test). */
+import { numberFormat } from "./number-format";
 
 export const CATEGORY_LABELS = {
   hen: "HEN",
@@ -36,6 +37,8 @@ export type RankingRow = {
   rank: number | null;
   category_rank: number | null;
   stars_delta: number | null;
+  /** Public icon of the app (`catalog_apps.image_url`). `app_ranking` does not expose it yet: the UI is ready for it. */
+  image_url?: string | null;
 };
 
 export type RankingItem = RankingRow & { position: number };
@@ -64,6 +67,11 @@ export function parseCategory(param: string | string[] | null | undefined): Cate
   const value = Array.isArray(param) ? param[0] : param;
   if (value == null || value === "") return null;
   return isCategory(value) ? value : "invalid";
+}
+
+/** Href of the ranking filtered by category (`null` → all). Shareable: the filter lives in the URL. */
+export function rankingHref(category: Category | null, basePath = "/ranking"): string {
+  return category === null ? basePath : `${basePath}?categoria=${category}`;
 }
 
 /** Splits the view rows into the ranked list (optionally by category) and the archived ones. */
@@ -114,6 +122,6 @@ export function formatTrend(delta: number | null, windowDays: number): string | 
   return `${sign} ★ en ${windowDays} días`;
 }
 
-const integer = new Intl.NumberFormat("es");
+const integer = numberFormat();
 export const formatNumber = (n: number) => integer.format(n);
 export const formatScore = (score: number) => score.toFixed(1).replace(".", ",");

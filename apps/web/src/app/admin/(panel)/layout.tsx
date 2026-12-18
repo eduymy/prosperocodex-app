@@ -35,7 +35,7 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
         <div className="mt-auto flex flex-col items-start gap-3 px-3">
           <ThemeToggle />
           <Link href="/" className="text-sm underline underline-offset-4">
-            ← Pulso de la Scene
+            ← Sitio público
           </Link>
         </div>
       </aside>
@@ -49,7 +49,7 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
             </Suspense>
           </div>
         </header>
-        <main id="contenido" tabIndex={-1} className="focus:outline-nonemx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 py-6 sm:px-8">{children}</main>
+        <main id="contenido" tabIndex={-1} className="focus:outline-none mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 py-6 sm:px-8">{children}</main>
       </div>
     </div>
   );

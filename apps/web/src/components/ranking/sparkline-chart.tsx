@@ -44,6 +44,8 @@ export default function SparklineChart({ trend }: { trend: ActivityTrend }) {
         dot={false}
         activeDot={false}
         isAnimationActive={!reduced}
+        animationDuration={800}
+        animationEasing="ease-out"
       />
     </LineChart>
   );

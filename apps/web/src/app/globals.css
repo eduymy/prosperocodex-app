@@ -83,6 +83,9 @@
   --success-foreground: oklch(0.37 0.09 150);
   --warning: oklch(0.95 0.08 85);
   --warning-foreground: oklch(0.4 0.1 70);
+  --cover-l-from: 0.94;
+  --cover-l-to: 0.84;
+  --cover-c: 0.06;
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
   --sidebar-primary: oklch(0.205 0 0);
@@ -122,6 +125,9 @@
   --success-foreground: oklch(0.88 0.12 150);
   --warning: oklch(0.3 0.06 75);
   --warning-foreground: oklch(0.88 0.12 85);
+  --cover-l-from: 0.32;
+  --cover-l-to: 0.22;
+  --cover-c: 0.07;
   --sidebar: oklch(0.205 0 0);
   --sidebar-foreground: oklch(0.985 0 0);
   --sidebar-primary: oklch(0.488 0.243 264.376);
@@ -161,5 +167,136 @@ html:has(#bulk-ignore) {
 @media (min-width: 1024px) {
   html:has(#bulk-ignore) {
     scroll-padding-bottom: 6rem;
+  }
+}
+
+/* ---- Motion (SPEC013 / D4) ---------------------------------------------------------------------
+   Elements marked data-reveal / data-stagger start hidden ONLY when <html data-motion="on"> (set by
+   MotionScript: JS runs and no reduced motion). Without JS or with reduced motion the server HTML is
+   fully visible. The client sets data-revealed on the element when it enters the viewport.
+   Fail-safe: if the page never hydrates (no data-hydrated), everything shows after 4 s. */
+html[data-motion="on"] [data-reveal]:not([data-revealed]),
+html[data-motion="on"] [data-stagger]:not([data-revealed]) > [data-reveal-item] {
+  opacity: 0;
+}
+html[data-motion="on"]:not([data-hydrated]) [data-reveal],
+html[data-motion="on"]:not([data-hydrated]) [data-stagger] > [data-reveal-item] {
+  animation: reveal-failsafe 0.01s linear 4s forwards;
+}
+@keyframes reveal-failsafe {
+  to {
+    opacity: 1;
+  }
+}
+
+/* Page transitions (View Transitions API, via <ViewTransition> in app/(public)/template.tsx). */
+:root {
+  --vt-out: 90ms;
+  --vt-in: 160ms; /* total 250 ms: exit, then enter */
+}
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(.page-exit) {
+  animation: var(--vt-out) ease-in both page-fade reverse;
+}
+::view-transition-new(.page-enter) {
+  animation:
+    var(--vt-in) ease-out var(--vt-out) both page-fade,
+    var(--vt-in) ease-out var(--vt-out) both page-rise;
+}
+@keyframes page-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes page-rise {
+  from {
+    translate: 0 10px;
+  }
+  to {
+    translate: 0 0;
+  }
+}
+/* The header stays put while the content changes. */
+::view-transition-group(site-header) {
+  animation: none;
+  z-index: 100;
+}
+::view-transition-old(site-header) {
+  display: none;
+}
+::view-transition-new(site-header) {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --vt-out: 80ms;
+    --vt-in: 120ms;
+  }
+  ::view-transition-new(.page-enter) {
+    animation: var(--vt-in) ease-out var(--vt-out) both page-fade;
+  }
+}
+
+/* Generated cover of an app without image (SPEC013 / D3): hue per category (--cover-hue, inline),
+   lightness and chroma per theme. Text uses --foreground: >= 7:1 on both ends in light and dark. */
+.app-cover {
+  background:
+    radial-gradient(120% 120% at 100% 0%, oklch(var(--cover-l-from) var(--cover-c) calc(var(--cover-hue) + 40)) 0%, transparent 60%),
+    linear-gradient(
+      135deg,
+      oklch(var(--cover-l-from) var(--cover-c) var(--cover-hue)),
+      oklch(var(--cover-l-to) var(--cover-c) var(--cover-hue))
+    );
+}
+
+/* ---- T9 / SPEC013 RF4: accent per search source ------------------------------------------------
+   Used as a 4px side bar and as the colour of the brand icon (>= 3:1 on card/muted, non-text).
+   The kind label stays as text, so the meaning never depends on colour alone. */
+@theme inline {
+  --color-src-github: var(--src-github);
+  --color-src-youtube: var(--src-youtube);
+  --color-src-other: var(--src-other);
+}
+:root {
+  --src-github: oklch(0.5 0.2 295);
+  --src-youtube: oklch(0.55 0.22 27);
+  --src-other: oklch(0.5 0 0);
+}
+.dark {
+  --src-github: oklch(0.74 0.15 295);
+  --src-youtube: oklch(0.7 0.19 27);
+  --src-other: oklch(0.708 0 0);
+}
+
+/* Hero of the home page (SPEC013 / D1): a slow drifting wash of the foreground colour over the page
+   background. Purely CSS and decorative. It is paused from the hero button (:has [aria-pressed=true]) and
+   it is still with reduced motion. The tint is <= 7 %: with 12 % the muted paragraph measured 4.24:1 (< 4.5) in light, so text keeps AA. */
+.hero-bg {
+  background:
+    radial-gradient(40% 60% at 20% 30%, color-mix(in oklab, var(--foreground) 7%, transparent), transparent 70%),
+    radial-gradient(35% 55% at 80% 70%, color-mix(in oklab, var(--foreground) 5%, transparent), transparent 70%);
+  background-size: 140% 140%;
+  background-position: 0% 0%;
+  animation: hero-drift 18s ease-in-out infinite alternate;
+}
+.hero:has([aria-pressed="true"]) .hero-bg {
+  animation-play-state: paused;
+}
+@keyframes hero-drift {
+  from {
+    background-position: 0% 0%;
+  }
+  to {
+    background-position: 100% 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-bg {
+    animation: none;
   }
 }

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { MotionScript } from "@/components/motion/motion-script";
 import { ThemeScript } from "@/components/theme/theme-script";
 
 const geistSans = Geist({
@@ -27,6 +28,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <head>
         <ThemeScript />
+        <MotionScript />
       </head>
       <body className="min-h-full flex flex-col">
         <a

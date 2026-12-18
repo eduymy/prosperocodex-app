@@ -6,6 +6,7 @@ import {
   formatScore,
   formatTrend,
   parseCategory,
+  rankingHref,
   type RankingRow,
 } from "./ranking";
 
@@ -142,5 +143,13 @@ describe("buildRanking", () => {
 
   it("handles an empty view", () => {
     expect(buildRanking([], null)).toEqual({ updatedAt: null, categories: [], items: [], archived: [] });
+  });
+});
+
+describe("rankingHref", () => {
+  it("keeps the category in the URL and drops it for all", () => {
+    expect(rankingHref(null)).toBe("/ranking");
+    expect(rankingHref("hen")).toBe("/ranking?categoria=hen");
+    expect(rankingHref("hen", "/")).toBe("/?categoria=hen");
   });
 });

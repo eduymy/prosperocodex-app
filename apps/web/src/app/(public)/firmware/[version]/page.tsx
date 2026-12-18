@@ -41,11 +41,11 @@ export default async function FirmwarePage({ params }: PageProps<"/firmware/[ver
 
   return (
     <>
-      <SiteHeader />
-      <main id="contenido" tabIndex={-1} className="focus:outline-nonemx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 py-8 sm:px-8">
+      <SiteHeader current="/firmware" />
+      <main id="contenido" tabIndex={-1} className="focus:outline-none mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 py-8 sm:px-8">
         <p className="text-sm">
-          <Link href={`/?fw=${fw}`} className="underline underline-offset-4">
-            ← Pulso de la Scene
+          <Link href="/firmware" className="rounded-sm underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            ← Radar
           </Link>
         </p>
         <header>

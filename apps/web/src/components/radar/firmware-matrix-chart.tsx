@@ -4,7 +4,7 @@ import { Ban, CheckCircle2, CircleDashed, type LucideIcon } from "lucide-react";
 import { useId, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { Bar, BarChart, ReferenceLine, XAxis, YAxis } from "recharts";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
-import type { MatrixData, MatrixRow } from "@/lib/radar-matrix";
+import { matrixChartHeight, type MatrixData, type MatrixRow } from "@/lib/radar-matrix";
 import type { State } from "@/lib/radar";
 
 // Series colours are theme tokens: the dark tone of each state on the card in light mode and the
@@ -18,7 +18,6 @@ const CONFIG = {
 const ICONS: Record<State, LucideIcon> = { works: CheckCircle2, partial: CircleDashed, patched: Ban };
 
 const AXIS_WIDTH = 150;
-const ROW_HEIGHT = 46;
 const NAME_MAX = 20;
 
 const REDUCED_QUERY = "(prefers-reduced-motion: reduce)";
@@ -118,7 +117,7 @@ export default function FirmwareMatrixChart({ data }: { data: MatrixData }) {
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const rows = new Map(data.rows.map((r) => [r.id, r]));
   const chartRows = data.rows.map((r) => ({ ...r, range: [r.min, r.max] }));
-  const height = data.rows.length * ROW_HEIGHT + 48;
+  const height = matrixChartHeight(data.rows.length);
   const last = data.rows.length - 1;
   const activeRow = activeIndex === null ? null : data.rows[activeIndex];
 

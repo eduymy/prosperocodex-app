@@ -3,6 +3,11 @@ import { format, parse } from "./firmware";
 import { formatRange, STATE_LABELS, type Radar, type RadarEntry, type State } from "./radar";
 
 /** One tool in the matrix: a firmware range with its state, source and freshness. */
+/** Height of one bar row of the matrix chart, in px. Shared with the loading placeholder so the chart does not shift the page. */
+export const MATRIX_ROW_HEIGHT = 46;
+/** Height of the chart box for `rows` rows (rows plus the axis and the reference-line label). */
+export const matrixChartHeight = (rows: number) => rows * MATRIX_ROW_HEIGHT + 48;
+
 export type MatrixRow = {
   id: string;
   name: string;

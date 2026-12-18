@@ -1,3 +1,5 @@
+import { AnimatedNumber } from "@/components/motion/animated-number";
+import { GrowBar } from "@/components/motion/draw-path";
 import { formatScore } from "@/lib/ranking";
 
 /** Score 0–100 as a bar plus its number (D3); the number is the accessible text. */
@@ -6,11 +8,11 @@ export function ScoreBar({ score }: { score: number }) {
   return (
     <div className="flex items-center gap-2">
       <div aria-hidden="true" className="h-2 w-24 overflow-hidden rounded-full bg-muted ring-1 ring-input">
-        <div className="h-full rounded-full bg-foreground" style={{ width: `${width}%` }} />
+        <GrowBar className="block h-full rounded-full bg-foreground" style={{ width: `${width}%` }} />
       </div>
       <span className="w-10 text-right font-mono text-sm tabular-nums">
         <span className="sr-only">Score </span>
-        {formatScore(score)}
+        <AnimatedNumber value={score} decimals={1} finalText={formatScore(score)} />
       </span>
     </div>
   );

@@ -39,7 +39,7 @@ async function LoginForm({ searchParams }: Props) {
 /** SPEC006 / RF1 — Admin login (works without JS). There is no sign-up. */
 export default function LoginPage({ searchParams }: PageProps<"/admin/login">) {
   return (
-    <main id="contenido" tabIndex={-1} className="focus:outline-nonemx-auto flex w-full max-w-sm flex-1 flex-col gap-6 px-4 py-16">
+    <main id="contenido" tabIndex={-1} className="focus:outline-none mx-auto flex w-full max-w-sm flex-1 flex-col gap-6 px-4 py-16">
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">Panel de administración</h1>
         <ThemeToggle />

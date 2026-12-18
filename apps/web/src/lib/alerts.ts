@@ -27,10 +27,12 @@ export type AlertRow = {
   alert_score: number | string;
   firmware_min: number | string | null;
   firmware_max: number | string | null;
+  /** Public icon of the catalog app behind the alert (`catalog_apps.image_url`, SPEC013 / D9); null for the rest. */
+  image_url?: string | null;
 };
 
 export const ALERT_COLUMNS =
-  "type, label, origin, title, source_name, source_url, published_at, expires_at, alert_score, firmware_min, firmware_max";
+  "type, label, origin, title, source_name, source_url, published_at, expires_at, alert_score, firmware_min, firmware_max, image_url";
 
 export type Alert = {
   type: AlertType;
@@ -44,6 +46,7 @@ export type Alert = {
   alertScore: number;
   firmwareMin: number | null;
   firmwareMax: number | null;
+  imageUrl: string | null;
 };
 
 /** Hours after which the last alerts-build run is considered late (RF12). */
@@ -80,6 +83,7 @@ export function buildAlerts(rows: AlertRow[], type: AlertType | null = null): Al
       alertScore: Number(r.alert_score),
       firmwareMin: toNumber(r.firmware_min),
       firmwareMax: toNumber(r.firmware_max),
+      imageUrl: r.image_url ?? null,
     }))
     .sort((a, b) => b.alertScore - a.alertScore || b.publishedAt.localeCompare(a.publishedAt));
 }

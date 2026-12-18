@@ -63,7 +63,7 @@ Una web pública más clara y más atractiva:
   - fragmentos del mismo documento agrupados en una sola tarjeta;
   - jerarquía visual del resultado: título, fuente, fecha, firmware y fragmento.
 - Bento de alertas: imágenes en cascada (D3) y tarjetas equilibradas, sin cajas vacías.
-- Datos e ingesta: la migración de `documents.image_url` (D9), y que los catálogos rellenen esa columna desde `catalogs/parsers.py` y su sync.
+- Datos e ingesta: la migración de `catalog_apps.image_url` (D9) y que el sync de catálogos rellene esa columna desde `catalogs/parsers.py`.
 - Movimiento (D4) en las páginas públicas.
 - Actualización de las skills `ui-design-system` y `data-visualization` (Motion, View Transitions, imágenes remotas, portadas generadas y movimiento reducido).
 
@@ -115,7 +115,7 @@ Una web pública más clara y más atractiva:
 
 Requisitos:
 - Con `prefers-reduced-motion: reduce`, nada se desplaza ni hace parallax: como mucho, fundidos.
-- Sin JS, el contenido es visible y completo. La animación nunca oculta contenido en el HTML inicial.
+- La animación nunca oculta contenido. Sin JS o con movimiento reducido no hay nada animado oculto. Se mantiene el límite aceptado en D6 de SPEC012: lo que va dentro de `Suspense` (PPR) necesita JS para mostrarse, y la web pública necesita JS. Esta spec no lo empeora. Aclarado el 18-12-2026 en T6.
 - Nada se mueve solo durante más de 5 s, salvo el fondo del hero, que se puede pausar. Así se cumple WCAG 2.2.2.
 
 **RF7 — Imágenes remotas.**
@@ -131,17 +131,17 @@ Requisitos:
 - **Legal.** Solo imágenes públicas de las fuentes (miniaturas de YouTube, imagen social de GitHub e iconos de catálogo) y marcas usadas para identificar la fuente.
 
 ## Modelo de datos / contratos
-- Migración nueva: `documents.image_url text` (nullable), con CHECK `image_url is null or image_url like 'https://raw.githubusercontent.com/%'` y `grant select (image_url)` a `anon` y `authenticated` (D9).
-- `catalogs/parsers.py` deja de descartar `icon_url` (ProsperoStore) e `icon_key`/`icons_url` (Payload Manager). Resuelve la URL y la guarda en `documents.image_url` solo si es `https` en `raw.githubusercontent.com`.
-- Las alertas leen `image_url` a través de su documento. Si la vista o la consulta de alertas no lo expone, se añade la columna al final.
+- Migración nueva: `catalog_apps.image_url text` (nullable), con CHECK `image_url is null or image_url like 'https://raw.githubusercontent.com/%'` y `grant select (image_url)` a `anon` y `authenticated` (D9).
+- `catalogs/parsers.py` deja de descartar `icon_url` (ProsperoStore) e `icon_key`/`icons_url` (Payload Manager). Resuelve la URL y la guarda en `catalog_apps.image_url`, en el mismo upsert del sync, solo si es `https` en `raw.githubusercontent.com`.
+- La vista `active_alerts` añade `image_url` al final de sus columnas, con un `left join catalog_apps` por `alerts.catalog_app_id`. Las alertas de catálogo no tienen documento.
 
 ## Criterios de aceptación
 - **CA1** — La portada tiene hero con buscador, cuatro tarjetas de sección con adelanto y el bloque "Qué ofrece", y no repite el ranking completo ni la lista de alertas. La cabecera enlaza las seis secciones, también en móvil (script de navegador sobre `next start`).
 - **CA2** — `/ranking` muestra el ranking completo con filtros en la URL, imagen por app y explicación del score. `/firmware` muestra el selector, el último firmware y el resumen de la matriz. Las dos responden 200 y las rutas que no existen siguen dando 404 (`next build` + `next start`).
 - **CA3** — `/buscar` muestra el icono de marca de cada fuente, la miniatura en los vídeos y agrupa los fragmentos del mismo documento. El contrato de `/api/search` no cambia (vitest + navegador).
 - **CA4** — El bento de alertas no tiene tarjetas sin imagen ni portada. La cascada D3 funciona en sus tres niveles, y el fallo de una imagen remota muestra la portada generada (vitest de la lógica de la cascada + navegador).
-- **CA5** — Los catálogos guardan `documents.image_url` solo si es `https` en `raw.githubusercontent.com`. El CHECK rechaza cualquier otro host, y `anon` lee la columna (pytest con fixtures + pgTAP).
-- **CA6** — Con `prefers-reduced-motion: reduce` no hay parallax ni desplazamientos, y sin JS todo el contenido es visible (navegador con emulación de movimiento reducido y con JS desactivado).
+- **CA5** — Los catálogos guardan `catalog_apps.image_url` solo si es `https` en `raw.githubusercontent.com`. El CHECK rechaza cualquier otro host, y `anon` la lee directamente y a través de `active_alerts` (pytest con fixtures + pgTAP).
+- **CA6** — Con `prefers-reduced-motion: reduce` no hay parallax ni desplazamientos. Sin JS, la animación no oculta nada que fuera visible antes de SPEC013, con el límite de `Suspense` de D6 de SPEC012 (navegador con emulación de movimiento reducido y con JS desactivado).
 - **CA7** — Presupuesto de JS (D8, +40 KB) cumplido y medido, con la tabla en `tasks.md`.
 - **CA8** — Pasada de `ux-design` sobre todas las páginas públicas, en claro y oscuro, a 375, 768 y 1366 px: contraste, foco, teclado, CLS sin saltos y movimiento reducido.
 - **CA9** — Producción: las páginas nuevas y rediseñadas en Vercel, con las imágenes remotas cargando y respuestas 200/404 correctas.
@@ -151,12 +151,13 @@ Requisitos:
 Resueltas (18-12-2026):
 - **P1 — Presupuesto de JS (D8).** Las páginas públicas pueden crecer hasta **+40 KB gzip** en la primera carga sobre la línea base de SPEC012 (137,6 KB), lo que permite Motion completo. Se mide con el método de SPEC012 y, si se pasa, se para y se consulta. Las rutas con Recharts conservan su carga diferida (D7 de SPEC012). El panel no cambia (+20 KB).
 - **P2 — Columna propia para la imagen (D9).** Migración compatible hacia atrás:
-  - columna `documents.image_url text` (nullable), con un CHECK que solo admite `https://raw.githubusercontent.com/…`, concedida a `anon` para lectura;
+  - columna `catalog_apps.image_url text` (nullable), con un CHECK que solo admite `https://raw.githubusercontent.com/…`, concedida a `anon` para lectura y expuesta en `active_alerts`;
+  - corregido el 18-12-2026 (antes decía `documents.image_url`): las apps de los catálogos no son documentos, viven en `catalog_apps` y sus alertas enlazan por `alerts.catalog_app_id`. Decisión del usuario;
   - la ingesta de catálogos la rellena con el icono resuelto (`icon_url` de ProsperoStore, o `icons_url` + `icon_key` de Payload Manager);
   - la web la lee en el bento, el ranking y la búsqueda.
   
   Despliegue en dos pasos: primero la migración y los workers, después la web.
 - **P3 — Hosts de iconos (D7).** Revisado el 18-12-2026 en los catálogos reales:
   - ProsperoStore: 38 de 40 fichas tienen `icon_url` en `raw.githubusercontent.com` y 2 lo tienen a `null`.
-  - Payload Manager: `icons_url` es un `icons.json` relativo al repo, con `icon_key` por payload, y se resuelve también a `raw.githubusercontent.com`.
+  - Payload Manager: `icons_url` es un `icons.json` relativo al repo, con `icon_key` por payload. Corregido en T2 el 18-12-2026: sus valores son data URIs en base64 (`data:image/png;base64,…`), no URLs. Por eso sus apps quedan con `image_url` NULL y usan la cascada D3. El sync resolvería una ruta relativa o una URL absoluta si un catálogo futuro las usara.
   - Por tanto, el único host de iconos permitido es `raw.githubusercontent.com`.

@@ -1,5 +1,6 @@
 import type { Alert } from "@/lib/alerts";
 import { bentoLayout } from "@/lib/alerts-layout";
+import { Stagger } from "@/components/motion/reveal";
 import { AlertItem } from "./alert-item";
 
 /**
@@ -10,10 +11,10 @@ import { AlertItem } from "./alert-item";
 export function AlertGrid({ alerts, now, compact = false }: { alerts: Alert[]; now: Date; compact?: boolean }) {
   const layout = bentoLayout(alerts.map((a) => a.alertScore));
   return (
-    <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4">
+    <Stagger as="ul" className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4">
       {alerts.map((a, i) => (
-        <AlertItem key={a.url + a.type} alert={a} now={now} layout={layout[i]} compact={compact} />
+        <AlertItem key={a.url + a.type} alert={a} now={now} layout={layout[i]} compact={compact} priority={!compact && i < 2} />
       ))}
-    </ul>
+    </Stagger>
   );
 }

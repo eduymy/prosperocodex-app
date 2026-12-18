@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bentoLayout, featuredFlags, packSpans, youtubeThumbnail, youtubeVideoId } from "./alerts-layout";
+import { bentoLayout, cardImageLayout, featuredFlags, packSpans, youtubeThumbnail, youtubeVideoId } from "./alerts-layout";
 
 describe("featuredFlags", () => {
   it("features the scores close to the best one", () => {
@@ -62,5 +62,26 @@ describe("youtubeVideoId", () => {
 describe("youtubeThumbnail", () => {
   it("points to i.ytimg.com", () => {
     expect(youtubeThumbnail("NOTjra0NFkw")).toBe("https://i.ytimg.com/vi/NOTjra0NFkw/mqdefault.jpg");
+  });
+});
+
+describe("cardImageLayout", () => {
+  it("puts icons, covers and photos on top, and beside the text only in wide cards", () => {
+    for (const kind of ["icon", "generated", "video", "social"] as const) {
+      expect(cardImageLayout(kind, false).rowFrom).toBe("wide");
+    }
+  });
+  it("puts wide images on top with a fixed ratio, and beside the text only in wide cards", () => {
+    expect(cardImageLayout("video", false)).toEqual({ rowFrom: "wide", aspect: "16 / 9" });
+    expect(cardImageLayout("social", false)).toEqual({ rowFrom: "wide", aspect: "2 / 1", aspectWide: "3 / 1" });
+  });
+  it("uses a short ratio for icons and the cover on top", () => {
+    expect(cardImageLayout("icon", false).aspect).toBe("5 / 2");
+    expect(cardImageLayout("generated", false).aspect).toBe("21 / 9");
+  });
+  it("always uses the side column in compact mode, whatever the image", () => {
+    for (const kind of ["video", "icon", "social", "generated"] as const) {
+      expect(cardImageLayout(kind, true).rowFrom).toBe("always");
+    }
   });
 });

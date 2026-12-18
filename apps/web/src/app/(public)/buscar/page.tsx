@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { io } from "next/cache";
-import Link from "next/link";
 import { Suspense } from "react";
 import { SearchForm } from "@/components/search/search-form";
 import { SearchResults } from "@/components/search/search-results";
@@ -73,11 +72,6 @@ export default function SearchPage({ searchParams }: PageProps<"/buscar">) {
     <>
       <SiteHeader current="/buscar" />
       <main id="contenido" tabIndex={-1} className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 py-8 focus:outline-none sm:px-8">
-        <p className="text-sm">
-          <Link href="/" className="rounded-sm underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            ← Pulso de la Scene
-          </Link>
-        </p>
         <header>
           <h1 className="text-3xl font-semibold">Buscar en las fuentes</h1>
           <p className="text-muted-foreground">README, releases y vídeos de la scene de PS5, ordenados por relevancia y vigencia.</p>

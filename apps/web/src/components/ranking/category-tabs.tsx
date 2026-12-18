@@ -1,15 +1,20 @@
 import Link from "next/link";
-import { CATEGORY_LABELS, type Category } from "@/lib/ranking";
+import { CATEGORY_LABELS, rankingHref, type Category } from "@/lib/ranking";
 import { cn } from "@/lib/utils";
 
-type Props = { categories: Category[]; active: Category | null };
+type Props = {
+  categories: Category[];
+  active: Category | null;
+  /** Page that carries the filter: `/ranking` (default) or `/` while the home still lists the ranking. */
+  basePath?: string;
+};
 
 /** Category filter as plain links (`?categoria=`), so it works without JS and with the keyboard. */
-export function CategoryTabs({ categories, active }: Props) {
+export function CategoryTabs({ categories, active, basePath = "/ranking" }: Props) {
   const tabs: { href: string; label: string; current: boolean }[] = [
-    { href: "/", label: "Todas", current: active === null },
+    { href: rankingHref(null, basePath), label: "Todas", current: active === null },
     ...categories.map((c) => ({
-      href: `/?categoria=${c}`,
+      href: rankingHref(c, basePath),
       label: CATEGORY_LABELS[c],
       current: active === c,
     })),

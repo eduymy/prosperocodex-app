@@ -2,6 +2,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { CACHE_TAGS } from "./cache-tags";
 import type { FirmwareInfo, RadarEntry, Signal } from "./radar";
+import { buildOverview, type Overview, type OverviewEntry } from "./radar-overview";
 import { getSupabase } from "./supabase";
 
 export type RadarData =
@@ -50,6 +51,36 @@ export async function getRadarData(fw: string | null): Promise<RadarData> {
       entries: (entries.data ?? []) as RadarEntry[],
       signals: (signals.data ?? []) as Signal[],
     };
+  } catch {
+    cacheLife("seconds");
+    return { ok: false };
+  }
+}
+
+export type RadarOverviewData =
+  | { ok: true; info: FirmwareInfo; overview: Overview }
+  | { ok: false };
+
+/**
+ * SPEC013 / RF3 — Summary of the whole verified matrix for `/firmware`: tools covering each version.
+ * Same tag as the radar, so the panel invalidates both. Failures are returned and cached for seconds.
+ */
+export async function getRadarOverview(): Promise<RadarOverviewData> {
+  "use cache";
+  cacheTag(CACHE_TAGS.radar);
+  try {
+    const supabase = getSupabase();
+    const [info, entries] = await Promise.all([
+      supabase
+        .from("firmware_info")
+        .select("latest_firmware, latest_source_url, latest_verified_at, stale_after_days")
+        .maybeSingle(),
+      supabase.from("firmware_compat").select("id, name, firmware_min, firmware_max, state, verified_at"),
+    ]);
+    if (info.error || entries.error || info.data === null) throw new Error("overview query failed");
+    cacheLife("hours");
+    const data = info.data as FirmwareInfo;
+    return { ok: true, info: data, overview: buildOverview((entries.data ?? []) as OverviewEntry[], data.latest_firmware) };
   } catch {
     cacheLife("seconds");
     return { ok: false };

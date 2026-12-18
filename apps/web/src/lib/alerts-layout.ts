@@ -65,6 +65,40 @@ export function bentoLayout(scores: number[]): BentoItem[] {
   return featured.map((f, i) => ({ featured: f, md: md[i], lg: lg[i] }));
 }
 
+/** Level of the image cascade of a card (same names as `ImageLevel` of app-image.ts, plus the generated cover). */
+export type CardImageKind = "video" | "icon" | "social" | "generated";
+
+/**
+ * When the image goes in a side column instead of on top, in terms of the width of the card itself
+ * (CSS container queries, so it holds for any span of the grid): `always` (home preview) or `wide`, from
+ * 40 rem (a card that spans three or four columns, or two on `md`).
+ */
+export type RowFrom = "always" | "wide";
+
+export type CardImageLayout = {
+  rowFrom: RowFrom;
+  /** CSS `aspect-ratio` of the image box when it is on top. It grows to fill the row, so no card has a gap. */
+  aspect: string;
+  /** Ratio from 28 rem of card width (a card that spans two or more columns), when it differs. Keeps the row short. */
+  aspectWide?: string;
+};
+
+/**
+ * How the image of an alert card is laid out (SPEC013 / RF5). On top, the box has the ratio of its image
+ * and absorbs any height the row adds (`grow` + `object-cover`), so a card never has an empty strip between
+ * the title and the source, and a row that mixes icons, covers and photos stays even. Only the wide cards
+ * (40 rem) put the image beside the text. A side column in a narrow card was tried and dropped: it squeezed
+ * the badge ("App homebrew nueva" in 3 lines) and left the text column empty when a neighbour made the row tall.
+ * `compact` (home preview) is always a side column to keep the cards low.
+ */
+export function cardImageLayout(kind: CardImageKind, compact: boolean): CardImageLayout {
+  if (compact) return { rowFrom: "always", aspect: "auto" };
+  if (kind === "video") return { rowFrom: "wide", aspect: "16 / 9" };
+  if (kind === "social") return { rowFrom: "wide", aspect: "2 / 1", aspectWide: "3 / 1" };
+  if (kind === "icon") return { rowFrom: "wide", aspect: "5 / 2" };
+  return { rowFrom: "wide", aspect: "21 / 9" };
+}
+
 const VIDEO_ID = /^[\w-]{11}$/;
 
 /** Id of a YouTube video from its watch URL (or `youtu.be`); null for anything else. */

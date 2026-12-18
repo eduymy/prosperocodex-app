@@ -1,6 +1,5 @@
 import { AlertTriangle, CheckCircle2, CircleDashed, type LucideIcon } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { SiteHeader } from "@/components/site-header";
 import { TONE_CLASSES } from "@/components/status-badge";
@@ -75,7 +74,7 @@ export default function StatusPage() {
   return (
     <>
       <SiteHeader current="/estado" />
-      <main id="contenido" tabIndex={-1} className="focus:outline-nonemx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 py-8 sm:px-8">
+      <main id="contenido" tabIndex={-1} className="focus:outline-none mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 py-8 sm:px-8">
         <h1 className="text-2xl font-semibold">Estado del sistema</h1>
         <Card>
           <CardHeader>
@@ -88,9 +87,6 @@ export default function StatusPage() {
             </Suspense>
           </CardContent>
         </Card>
-        <Link href="/" className="text-sm underline underline-offset-4">
-          ← Volver al Pulso de la Scene
-        </Link>
       </main>
     </>
   );

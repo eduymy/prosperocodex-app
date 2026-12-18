@@ -6,10 +6,18 @@ import { buildRadar, firmwarePath, normalizeVersion, quickVersions, statusMessag
 import { countByState } from "@/lib/radar-matrix";
 import { FirmwareForm } from "./firmware-form";
 
-type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+type Props = {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+  /** Page that holds the block: where the form submits (`?fw=`). */
+  action?: string;
+  /** Link of the quick chips (see `FirmwareForm`). */
+  chipHref?: (version: string) => string;
+  /** The page shows the latest firmware by itself (`/firmware`). */
+  hideLatest?: boolean;
+};
 
-/** SPEC004 / RF6 — Compact "Radar de firmware" block for the dashboard (`?fw=`). */
-export async function RadarBlock({ searchParams }: Props) {
+/** SPEC004 / RF6 — Compact "Radar de firmware" block (`?fw=`): the home page and `/firmware`. */
+export async function RadarBlock({ searchParams, action, chipHref, hideLatest = false }: Props) {
   const raw = (await searchParams).fw;
   const input = Array.isArray(raw) ? raw[0] : raw;
   const fw = normalizeVersion(input);
@@ -31,7 +39,13 @@ export async function RadarBlock({ searchParams }: Props) {
 
   return (
     <div className="flex flex-col gap-4">
-      <FirmwareForm value={fw ?? input} versions={quickVersions(data.ranges)} error={error} />
+      <FirmwareForm
+        value={fw ?? input}
+        versions={quickVersions(data.ranges)}
+        error={error}
+        action={action}
+        chipHref={chipHref}
+      />
       {radar && (
         <div className="flex flex-col gap-3" aria-live="polite">
           {message && <p className="text-sm">{message}</p>}
@@ -81,9 +95,11 @@ export async function RadarBlock({ searchParams }: Props) {
           )}
         </div>
       )}
-      <p className="text-xs text-muted-foreground">
-        Último firmware publicado por Sony: {radar?.latestFirmware ?? data.info.latest_firmware.toFixed(2)}.
-      </p>
+      {!hideLatest && (
+        <p className="text-xs text-muted-foreground">
+          Último firmware publicado por Sony: {radar?.latestFirmware ?? data.info.latest_firmware.toFixed(2)}.
+        </p>
+      )}
     </div>
   );
 }

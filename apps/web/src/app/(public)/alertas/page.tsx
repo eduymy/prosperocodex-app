@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { io } from "next/cache";
 import { AlertTriangle } from "lucide-react";
-import Link from "next/link";
 import { Suspense } from "react";
 import { AlertGrid } from "@/components/alerts/alert-grid";
 import { AlertsStatus } from "@/components/alerts/alerts-status";
@@ -56,11 +55,6 @@ export default function AlertsPage({ searchParams }: PageProps<"/alertas">) {
     <>
       <SiteHeader current="/alertas" />
       <main id="contenido" tabIndex={-1} className="mx-auto focus:outline-none flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 py-8 sm:px-8">
-        <p className="text-sm">
-          <Link href="/" className="rounded-sm underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            ← Pulso de la Scene
-          </Link>
-        </p>
         <header>
           <h1 className="text-3xl font-semibold">Alertas de la scene</h1>
           <p className="text-muted-foreground">
