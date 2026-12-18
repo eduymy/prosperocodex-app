@@ -56,7 +56,7 @@ Cada tarea termina con sus tests en verde. Entre paréntesis va el agente que la
   - 404 en las rutas que no existen;
   - las imágenes remotas cargan;
   - la medición final de JS. *(CA1–CA4, CA7)*
-- [ ] **T14 — Despliegue en dos pasos** (orquestador y usuario):
+- [x] **T14 — Despliegue en dos pasos** (orquestador y usuario):
   1. Migración y workers → CI → `migrate` (lo aprueba el usuario). El sync de catálogos sale pronto si el commit del catálogo no cambia, así que para rellenar ya los iconos se pone `catalog_sources.last_sha = NULL` en `prosperostore` (con permiso del usuario; no genera alertas falsas) y se lanza `ingest-alerts`.
   2. Web → Vercel → comprobar en producción las páginas y las imágenes. *(CA9)*
 
@@ -93,3 +93,5 @@ Línea base de SPEC012: 137,6 KB; techo de las públicas: 177,6 KB (+40, D8).
 | CA8 | T11 |
 | CA9 | T14 |
 | CA10 | T12 |
+
+- Desplegada el 18-12-2026: 8afd9f2 (migración y workers, `migrate` aprobado, `last_sha` de ProsperoStore a NULL y `ingest-alerts`: 270 fichas actualizadas, 0 alertas nuevas) y 19bad59 (web). En producción: públicas 200, `/firmware/abc` y `/nope` 404, `/admin` 307, e iconos de `raw.githubusercontent.com` servidos en `/alertas`.

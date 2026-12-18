@@ -1,5 +1,5 @@
 # SPEC013 — Rediseño visual de la web pública
-Estado: approved   ·   Depende de: SPEC003, SPEC004, SPEC005, SPEC007, SPEC012
+Estado: done   ·   Depende de: SPEC003, SPEC004, SPEC005, SPEC007, SPEC012
 
 ## Contexto
 SPEC012 dio a la web un sistema de diseño (shadcn/ui, tema claro y oscuro, badges y bento de alertas). La revisión del 18-12-2026, con capturas de producción, encontró estos problemas:
