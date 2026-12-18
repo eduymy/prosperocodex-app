@@ -21,6 +21,7 @@ const row: SearchRow = {
   status: "active",
   firmware_match: true,
   score: 1,
+  start_seconds: null,
 };
 
 describe("searchResponse", () => {

@@ -15,6 +15,8 @@ const r = (source_url: string, score: number, extra: Partial<SearchResult> = {})
   status: "active",
   firmware_match: true,
   score,
+  start_seconds: null,
+  url_at: null,
   ...extra,
 });
 
@@ -45,6 +47,18 @@ describe("groupResults", () => {
     const [g] = groupResults([r("a", 0.9), r("a", 0.5, { firmware_match: false })]);
     expect(g.firmwareMatch).toBe(false);
     expect(groupResults([r("b", 1)])[0].firmwareMatch).toBe(true);
+  });
+
+  it("keeps a video and its transcript in separate cards, transcript fragments together", () => {
+    const url = "https://www.youtube.com/watch?v=abcdefghijk";
+    const groups = groupResults([
+      r(url, 0.9, { source_kind: "youtube" }),
+      r(url, 0.8, { source_kind: "youtube_transcript", start_seconds: 60 }),
+      r(url, 0.7, { source_kind: "youtube_transcript", start_seconds: 120 }),
+    ]);
+    expect(groups).toHaveLength(2);
+    expect(groups[0].best.source_kind).toBe("youtube");
+    expect(groups[1].fragments.map((f) => f.start_seconds)).toEqual([60, 120]);
   });
 
   it("does not lose any fragment", () => {

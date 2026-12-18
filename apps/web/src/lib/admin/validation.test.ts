@@ -139,11 +139,34 @@ describe("search settings", () => {
     chunk_overlap_tokens: "60",
     index_max_calls_per_run: "50",
     llm_firmware_max_calls_per_run: "0",
+    transcripts_enabled: "on",
+    transcript_max_minutes_per_day: "120",
+    transcript_max_embeddings_per_day: "400",
+    transcript_max_video_minutes: "90",
+    transcript_max_attempts: "3",
   };
 
   it("accepts valid values (also 0 firmware calls)", () => {
     const r = parseSearchSettings(form(base));
     expect(r.ok && [r.value.w_vector, r.value.llm_firmware_max_calls_per_run]).toEqual([0.4, 0]);
+  });
+
+  it("reads the transcription switch and limits (SPEC008)", () => {
+    const on = parseSearchSettings(form(base));
+    expect(on.ok && on.value).toMatchObject({ transcripts_enabled: true, transcript_max_minutes_per_day: 120, transcript_max_attempts: 3 });
+    const withoutSwitch: Record<string, string> = { ...base };
+    delete withoutSwitch.transcripts_enabled;
+    const off = parseSearchSettings(form(withoutSwitch));
+    expect(off.ok && off.value.transcripts_enabled).toBe(false);
+    expect(parseSearchSettings(form({ ...base, transcript_max_embeddings_per_day: "0" })).ok).toBe(true);
+  });
+
+  it("rejects transcription limits outside the CHECKs", () => {
+    expect(err(parseSearchSettings(form({ ...base, transcript_max_minutes_per_day: "0" })))).toMatch(/^Minutos de vídeo al día/);
+    expect(err(parseSearchSettings(form({ ...base, transcript_max_embeddings_per_day: "-1" })))).toMatch(/^Embeddings de transcripción/);
+    expect(err(parseSearchSettings(form({ ...base, transcript_max_video_minutes: "0" })))).toMatch(/^Minutos máximos por vídeo/);
+    expect(err(parseSearchSettings(form({ ...base, transcript_max_attempts: "0" })))).toMatch(/^Intentos por vídeo/);
+    expect(err(parseSearchSettings(form({ ...base, transcript_max_attempts: "2,5" })))).toMatch(/^Intentos por vídeo/);
   });
 
   it("tolerates rounding in the weights", () => {

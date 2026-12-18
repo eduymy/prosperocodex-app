@@ -125,7 +125,7 @@ De la prueba de concepto (confirmadas al aprobar la spec el 18-12-2026):
   - enlaza al minuto;
   - lleva fechas, rango de firmware y badge, como el resto.
 - En el panel (`/admin/busqueda` o `/admin/ingestas`): los topes (RF5) y un resumen de `video_transcripts` (hechas, pendientes, saltadas y fallidas, con el motivo).
-- Presupuesto de JS de SPEC012: `/buscar` sigue en 0 KB de JS propio.
+- Presupuesto de JS: `/buscar` no añade JS sobre lo que dejó SPEC013 (150,8 KB de primera carga; techo de las públicas 177,6 KB, D8 de SPEC013). Actualizado el 18-12-2026: SPEC013 se implementó antes (su D5) y dejó en `/buscar` el movimiento y `AppImage`.
 
 **RF7 — Reglas de dominio.** Solo PS5: solo se transcriben los vídeos que ya pasaron el filtro de `youtube-sync`. Contenido legal: solo vídeos públicos, sin descargar nada, sin URLs prohibidas en el texto y sin publicar la transcripción completa (D4). Toda cita lleva fuente y fecha.
 

@@ -20,6 +20,7 @@ const TABLES = [
   "alert_types",
   "alerts",
   "score_settings",
+  "search_settings",
 ];
 const ACTIONS: Record<string, string> = { insert: "Alta", update: "Cambio", delete: "Baja" };
 

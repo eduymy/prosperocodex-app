@@ -63,14 +63,14 @@ Orden recomendado: de arriba abajo. Cada tarea termina con sus tests en verde. E
 - [x] **T9 — Workflow y healthcheck.** Revisar el `timeout-minutes` de `index.yml` con el ritmo de D7 (2 h de vídeo al día repartidas entre ejecuciones) y `GEMINI_TRANSCRIPT_MODEL` opcional. Sin secretos nuevos. *(RF2, CA11 parte CI)*
 
 ## Web (`frontend`)
-- [ ] **T10 — Contrato de búsqueda.** `get-search.ts` y `/api/search` añaden `start_seconds` y `url_at` (`watch?v=…&t=…s`, construido en el servidor a partir de `source_url`); el resto del contrato no cambia. La web nunca lee la transcripción completa. Tests vitest. *(RF4, CA8, CA10)*
-- [ ] **T11 — Resultado de vídeo en `/buscar`.** Los resultados `youtube_transcript` muestran "Vídeo · mm:ss" con el enlace al minuto, fechas, rango y badge, y se distinguen del chunk del vídeo. Sigue en 0 KB de JS propio. *(RF6, CA8)*
-- [ ] **T12 — Panel.** En `/admin/busqueda`, el interruptor `transcripts_enabled` y los cuatro topes (validación en `validation.ts` y la server action actual). Resumen de `video_transcripts` (hechas, pendientes, saltadas y fallidas, con el motivo) y gasto del día de `ai_daily_usage`, en `/admin/busqueda` o `/admin/ingestas`. *(RF5, RF6, CA9)*
-- [ ] **T13 — Pasada de diseño** (`ux-design`). Revisión con `scripts/browser.mjs` del resultado de vídeo en `/buscar` y de los añadidos del panel: usabilidad, accesibilidad y presupuesto de JS de SPEC012. *(CA8, CA9)*
+- [x] **T10 — Contrato de búsqueda.** `get-search.ts` y `/api/search` añaden `start_seconds` y `url_at` (`watch?v=…&t=…s`, construido en el servidor a partir de `source_url`); el resto del contrato no cambia. La web nunca lee la transcripción completa. Tests vitest. *(RF4, CA8, CA10)*
+- [x] **T11 — Resultado de vídeo en `/buscar`.** Los resultados `youtube_transcript` muestran "Vídeo · mm:ss" con el enlace al minuto, fechas, rango y badge, y se distinguen del chunk del vídeo. Va sobre el diseño de SPEC013 (iconos y acento por fuente, miniatura, agrupación por documento) y no añade JS a `/buscar` (150,8 KB). *(RF6, CA8)*
+- [x] **T12 — Panel.** En `/admin/busqueda`, el interruptor `transcripts_enabled` y los cuatro topes (validación en `validation.ts` y la server action actual). Resumen de `video_transcripts` (hechas, pendientes, saltadas y fallidas, con el motivo) y gasto del día de `ai_daily_usage`, en `/admin/busqueda` o `/admin/ingestas`. *(RF5, RF6, CA9)*
+- [x] **T13 — Pasada de diseño** (`ux-design`). Revisión con `scripts/browser.mjs` del resultado de vídeo en `/buscar` y de los añadidos del panel: usabilidad, accesibilidad y presupuesto de JS de SPEC012. *(CA8, CA9)*
 
 ## Cierre
-- [ ] **T14 — Skills** (orquestador). `hybrid-rag` (tipo `youtube_transcript`, troceado por segmento, `start_seconds`, topes e interruptor) e `ingestion-connectors` (`TranscriptProvider`, `"MM:SS"`, gasto diario en `ai_daily_usage`). *(RF8, CA12)*
-- [ ] **T15 — Verificación local** (orquestador). En verde: pgTAP, ruff, pytest, lint, typecheck, vitest y build.
+- [x] **T14 — Skills** (orquestador). `hybrid-rag` (tipo `youtube_transcript`, troceado por segmento, `start_seconds`, topes e interruptor) e `ingestion-connectors` (`TranscriptProvider`, `"MM:SS"`, gasto diario en `ai_daily_usage`). *(RF8, CA12)*
+- [x] **T15 — Verificación local** (orquestador). En verde: pgTAP, ruff, pytest, lint, typecheck, vitest y build.
   - Con la BD local y la clave real: `index` transcribe 2–3 vídeos cortos dentro de los topes.
   - `/buscar` con `next build` + `next start` enlaza al minuto correcto.
   - Con el interruptor apagado no salen transcripciones. *(CA8, CA10, CA13, RNF)*

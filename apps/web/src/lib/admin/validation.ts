@@ -223,6 +223,11 @@ export type SearchSettings = {
   chunk_overlap_tokens: number;
   index_max_calls_per_run: number;
   llm_firmware_max_calls_per_run: number;
+  transcripts_enabled: boolean;
+  transcript_max_minutes_per_day: number;
+  transcript_max_embeddings_per_day: number;
+  transcript_max_video_minutes: number;
+  transcript_max_attempts: number;
 };
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -241,6 +246,12 @@ export function parseSearchSettings(form: Form): Result<SearchSettings> {
     chunk_overlap_tokens: int(form, "chunk_overlap_tokens", "Solape (tokens)", 0, 8000),
     index_max_calls_per_run: int(form, "index_max_calls_per_run", "Llamadas de embeddings por ejecución", 1, 100000),
     llm_firmware_max_calls_per_run: int(form, "llm_firmware_max_calls_per_run", "Llamadas de firmware con IA por ejecución", 0, 100000),
+    // SPEC008 / RF5: minimums equal to the CHECKs; the maximums only keep the value inside an int column.
+    transcripts_enabled: ok(checked(form, "transcripts_enabled")),
+    transcript_max_minutes_per_day: int(form, "transcript_max_minutes_per_day", "Minutos de vídeo al día", 1, 100000),
+    transcript_max_embeddings_per_day: int(form, "transcript_max_embeddings_per_day", "Embeddings de transcripción al día", 0, 1000000),
+    transcript_max_video_minutes: int(form, "transcript_max_video_minutes", "Minutos máximos por vídeo", 1, 10000),
+    transcript_max_attempts: int(form, "transcript_max_attempts", "Intentos por vídeo", 1, 100),
   });
   if (!r.ok) return r;
   const sum = round2(round2(r.value.w_text) + round2(r.value.w_vector));

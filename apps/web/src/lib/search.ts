@@ -1,4 +1,5 @@
-import { format, InvalidFirmwareError, parse } from "./firmware";
+import { youtubeVideoId } from "./alerts-layout";
+import { format,InvalidFirmwareError, parse } from "./firmware";
 import type { ValidityStatus } from "./status";
 
 /** SPEC007 / RF6, RF7 — Pure logic of the search: validation, warnings, snippets and response shape. */
@@ -69,6 +70,8 @@ export type SearchRow = {
   status: ValidityStatus;
   firmware_match: boolean;
   score: number;
+  /** SPEC008: start of the fragment inside a video (transcript chunks), else null. */
+  start_seconds: number | null;
 };
 
 export type SearchWarning = { kind: "stale" | "other_firmware" | "degraded"; message: string };
@@ -86,6 +89,9 @@ export type SearchResult = {
   status: ValidityStatus;
   firmware_match: boolean;
   score: number;
+  start_seconds: number | null;
+  /** SPEC008 / RF4: the video link at the fragment's second (`&t=…s`), built on the server; else null. */
+  url_at: string | null;
 };
 
 export type SearchResponse = {
@@ -193,7 +199,28 @@ export function highlightParts(snippet: string, q: string): { text: string; matc
     .map((text) => ({ text, match: list.includes(text.toLowerCase()) }));
 }
 
-const fwText = (v: number | null) => (v === null ? null : format(Number(v)));
+/**
+ * SPEC008 / RF4 — `https://www.youtube.com/watch?v=<id>&t=<s>s` for a valid YouTube video URL and a
+ * non-null, non-negative `start_seconds`; null otherwise. Always rebuilt from the id, so any previous
+ * `t` (or any other parameter) is dropped.
+ */
+export function videoUrlAt(sourceUrl: string, startSeconds: number | null | undefined): string | null {
+  if (startSeconds === null || startSeconds === undefined) return null;
+  if (!Number.isFinite(startSeconds) || startSeconds < 0) return null;
+  const id = youtubeVideoId(sourceUrl);
+  return id === null ? null : `https://www.youtube.com/watch?v=${id}&t=${Math.floor(startSeconds)}s`;
+}
+
+/** "12:34", or "1:02:03" past one hour. */
+export function formatTimestamp(totalSeconds: number): string {
+  const s = Math.max(0, Math.floor(totalSeconds));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const ss = String(s % 60).padStart(2, "0");
+  return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
+}
+
+const fwText =(v: number | null) => (v === null ? null : format(Number(v)));
 
 /** Contract of `GET /api/search` (200). */
 export function buildSearchResponse(input: {
@@ -222,6 +249,8 @@ export function buildSearchResponse(input: {
       status: r.status,
       firmware_match: r.firmware_match,
       score: r.score,
+      start_seconds: r.start_seconds ?? null,
+      url_at: videoUrlAt(r.source_url, r.start_seconds ?? null),
     })),
   };
 }

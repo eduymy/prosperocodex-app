@@ -12,7 +12,10 @@ Modelos:
 - `workers/src/workers/github/client.py` (`GitHubClient`): `httpx` con timeout, reintentos con espera exponencial ante 5xx o errores de red, y rate limit con `retry-after` y `x-ratelimit-reset`. Si la espera supera el máximo, lanza `RateLimitExhaustedError` (no se queda bloqueado). La búsqueda va con throttle (`_throttle_search`). Usa GraphQL para lotes y REST para lo puntual. `NotFoundError` es para el 404.
 - `workers/src/workers/youtube/client.py` (`YouTubeClient`): la cuota agotada (`quotaExceeded`, `dailyLimitExceeded`) lanza `QuotaExceededError` y corta el job. Un 404 de un recurso concreto se anota en esa fuente y no rompe las demás.
 
+- `workers/src/workers/ai/gemini.py` (`GeminiTranscripts`, SPEC008): implementa el Protocol `TranscriptProvider` de `ai/base.py`. Manda la URL pública del vídeo en `file_data.file_uri` (no se descarga nada), con `responseSchema` (`TRANSCRIPT_SCHEMA`) y timeout de 300 s. Los tiempos van como cadenas `"MM:SS"`: con enteros el modelo devolvía MMSS (820 = 8:20). Los 503 se cuentan como fallo del proveedor (`tr_provider_errors`) y se reintentan en la siguiente ejecución.
+
 Reglas:
+- **Gasto de IA con tope diario** (SPEC008): lo que consume cuota gratuita (minutos de vídeo, embeddings de transcripción) se suma en `ai_daily_usage(day, kind, amount)` con `add_usage`, donde `day` es el **día del Pacífico** (la cuota de Gemini se reinicia a medianoche del Pacífico, las 09:00 en Madrid), y se compara con el tope de `search_settings` antes de cada llamada. Los topes y el interruptor viven en la BD y se editan en el panel.
 - **Secretos**: el token o la key van en una cabecera o parámetro, nunca en logs ni en mensajes de error. Los clientes limpian los textos (`_clean`), y `workers/src/workers/redact.py` redacta lo que acaba en `ingestion_runs.error`.
 - Los clientes son context managers (`with GitHubClient(...) as gh:`) y aceptan `transport`, `sleep` y `clock` inyectables, para que los tests no esperen ni llamen a la red.
 

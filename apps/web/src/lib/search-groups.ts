@@ -13,13 +13,20 @@ export type ResultGroup = {
   firmwareMatch: boolean;
 };
 
+/**
+ * SPEC008 — A video and its transcript share `source_url`, but they are two documents: the video card
+ * (title and description) and a transcript card (timestamped fragments) stay apart.
+ */
+const groupKey = (r: SearchResult) => (r.source_kind === "youtube_transcript" ? `${r.source_url}#transcript` : r.source_url);
+
 /** Groups results by document. Cards are ordered by their best fragment, fragments by score (stable on ties). */
 export function groupResults(results: SearchResult[]): ResultGroup[] {
   const byKey = new Map<string, SearchResult[]>();
   for (const r of results) {
-    const list = byKey.get(r.source_url);
+    const key = groupKey(r);
+    const list = byKey.get(key);
     if (list) list.push(r);
-    else byKey.set(r.source_url, [r]);
+    else byKey.set(key, [r]);
   }
   const groups: ResultGroup[] = [];
   for (const [key, list] of byKey) {

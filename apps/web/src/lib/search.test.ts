@@ -3,6 +3,8 @@ import {
   buildSearchResponse,
   buildWarnings,
   firmwareRangeLabel,
+  formatTimestamp,
+  videoUrlAt,
   highlightParts,
   makeSnippet,
   normalizeQuery,
@@ -28,6 +30,7 @@ const row = (over: Partial<SearchRow> = {}): SearchRow => ({
   status: "active",
   firmware_match: true,
   score: 0.5,
+  start_seconds: null,
   ...over,
 });
 
@@ -213,6 +216,66 @@ describe("buildSearchResponse", () => {
     expect(body.firmware).toBeNull();
     expect(body.results).toEqual([]);
     expect(body.warnings.map((w) => w.kind)).toEqual(["degraded"]);
+  });
+});
+
+describe("videoUrlAt (SPEC008)", () => {
+  const watch = "https://www.youtube.com/watch?v=abcdefghijk";
+  it("builds the link at the second, keeping the id", () => {
+    expect(videoUrlAt(watch, 754)).toBe("https://www.youtube.com/watch?v=abcdefghijk&t=754s");
+    expect(videoUrlAt(watch, 0)).toBe("https://www.youtube.com/watch?v=abcdefghijk&t=0s");
+  });
+  it("drops a previous t and other parameters", () => {
+    expect(videoUrlAt("https://www.youtube.com/watch?v=abcdefghijk&t=5s&list=x", 30)).toBe(
+      "https://www.youtube.com/watch?v=abcdefghijk&t=30s",
+    );
+    expect(videoUrlAt("https://m.youtube.com/watch?t=9&v=abcdefghijk", 30)).toBe(
+      "https://www.youtube.com/watch?v=abcdefghijk&t=30s",
+    );
+  });
+  it("accepts youtu.be", () => {
+    expect(videoUrlAt("https://youtu.be/abcdefghijk?t=3", 12)).toBe("https://www.youtube.com/watch?v=abcdefghijk&t=12s");
+  });
+  it("is null without seconds or without a valid YouTube video", () => {
+    expect(videoUrlAt(watch, null)).toBeNull();
+    expect(videoUrlAt(watch, undefined)).toBeNull();
+    expect(videoUrlAt(watch, -1)).toBeNull();
+    expect(videoUrlAt(watch, Number.NaN)).toBeNull();
+    expect(videoUrlAt("https://github.com/x/y", 10)).toBeNull();
+    expect(videoUrlAt("https://www.youtube.com/watch?v=short", 10)).toBeNull();
+    expect(videoUrlAt("https://www.youtube.com/channel/abc", 10)).toBeNull();
+    expect(videoUrlAt("https://evil.com/watch?v=abcdefghijk", 10)).toBeNull();
+    expect(videoUrlAt("not a url", 10)).toBeNull();
+  });
+});
+
+describe("formatTimestamp", () => {
+  it("formats mm:ss and h:mm:ss", () => {
+    expect(formatTimestamp(0)).toBe("0:00");
+    expect(formatTimestamp(754)).toBe("12:34");
+    expect(formatTimestamp(3599)).toBe("59:59");
+    expect(formatTimestamp(3600)).toBe("1:00:00");
+    expect(formatTimestamp(3723)).toBe("1:02:03");
+  });
+});
+
+describe("buildSearchResponse with transcripts (SPEC008)", () => {
+  it("adds start_seconds and url_at without exposing the content", () => {
+    const body = buildSearchResponse({
+      params: { q: "kstuff", fw: null, limit: 10 },
+      rows: [
+        row({ source_kind: "youtube_transcript", source_url: "https://www.youtube.com/watch?v=abcdefghijk", start_seconds: 90 }),
+        row(),
+      ],
+      degraded: false,
+      staleDays: 180,
+      now,
+    });
+    expect(body.results[0]).toMatchObject({
+      start_seconds: 90,
+      url_at: "https://www.youtube.com/watch?v=abcdefghijk&t=90s",
+    });
+    expect(body.results[1]).toMatchObject({ start_seconds: null, url_at: null });
   });
 });
 
