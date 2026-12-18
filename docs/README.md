@@ -27,7 +27,10 @@ Estados: `planned` (prevista, sin redactar) · `draft` · `approved` · `in-prog
 - [ ] Cambiar la fuente del último firmware (hoy en `firmware_matrix.yaml`; con SPEC011, desde el panel) a la página oficial de Sony (`https://www.playstation.com/en-us/support/hardware/ps5/system-software-info/`) cuando muestre la 26.08-14.42.00. El 16-12-2026 aún mostraba la 14.40.
 - [ ] Revisar la matriz de firmware cada 30 días (`stale_after_days`) y cuando aparezcan señales "Pendiente de revisar" (con SPEC011, desde el panel).
 
-- [ ] Comprobar en los próximos días que las ejecuciones programadas de `index` completan los embeddings pendientes (el 17-12-2026 quedaban 144 de 536 por la cuota diaria gratuita de Gemini).
+- [x] Comprobar en los próximos días que las ejecuciones programadas de `index` completan los embeddings pendientes (el 17-12-2026 quedaban 144 de 536 por la cuota diaria gratuita de Gemini).
+  - Completado el 18-12-2026 en el primer `index` tras el reinicio de la cuota (09:00 en Madrid): 243 chunks embebidos sin ningún 429, que son los 150 pendientes de SPEC007 más 93 de transcripción de SPEC008.
+  - En producción, `/buscar` da 200 y `/api/search` responde con `degraded: false`.
+  - Un día normal de `index` gasta unos 10–20 embeddings y 5–10 llamadas a Flash-Lite.
 
 ## Ideas sin spec
 
