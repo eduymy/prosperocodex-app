@@ -5,7 +5,9 @@ the SPEC006 migration seeds; channels are replaced by fake ones the FakeYouTube 
 Pending channels (SPEC006 / RF7, CA5) and the config_sync rules now done by triggers (RF8).
 """
 
+import json
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import psycopg
 import pytest
@@ -59,6 +61,9 @@ def video(
     )
 
 
+FIXTURES = Path(__file__).parent / "fixtures" / "catalogs"
+
+
 class FakeGitHub:
     """commits/HEAD + recursive tree of one catalog repo."""
 
@@ -75,16 +80,22 @@ class FakeGitHub:
 
 
 class FakeRaw:
-    def __init__(self, files: dict[str, object]):
-        self.files, self.fetched = files, []
+    def __init__(self, files: dict[str, object], down: tuple[str, ...] = ()):
+        self.files, self.fetched, self.down = files, [], down
 
     def json(self, repo, ref, path):
         self.fetched.append(path)
+        if path in self.down:
+            raise GitHubError(f"GET raw {path}: HTTP 404")
         return self.files[path]
 
 
-def record(titleid, name, version="1.0", repo=None):
+ICON = "https://raw.githubusercontent.com/dev/x/main/icon.png"
+
+
+def record(titleid, name, version="1.0", repo=None, icon_url=ICON):
     return {
+        "icon_url": icon_url,
         "titleid": titleid,
         "name": name,
         "version": version,
@@ -310,6 +321,108 @@ def test_catalog_sync_first_read_is_initial_and_cheap_afterwards(conn):
         "select initial from public.catalog_apps where app_key = 'CCCC00003'"
     ).fetchone()
     assert new == (False,)
+
+
+def images(conn):
+    return dict(conn.execute("select app_key, image_url from public.catalog_apps").fetchall())
+
+
+def test_catalog_sync_stores_only_allowed_prosperostore_icons(conn):
+    only_prosperostore(conn)
+    tree = [
+        {"path": f"apps/{k}.json", "type": "blob", "sha": f"s{i}"}
+        for i, k in enumerate(("AAAA00001", "DDDD00004", "EEEE00005", "FFFF00006"))
+    ]
+    files = {
+        "apps/AAAA00001.json": record("AAAA00001", "With icon"),
+        "apps/DDDD00004.json": record("DDDD00004", "No icon", icon_url=None),
+        "apps/EEEE00005.json": record(
+            "EEEE00005", "Bad host", icon_url="https://example.com/i.png"
+        ),
+        "apps/FFFF00006.json": record("FFFF00006", "Http", icon_url=ICON.replace("https", "http")),
+    }
+    run_catalog_sync(conn, FakeGitHub("c1", tree), FakeRaw(files), {}, frozenset(), NOW)
+    assert images(conn) == {
+        "AAAA00001": ICON,
+        "DDDD00004": None,
+        "EEEE00005": None,
+        "FFFF00006": None,
+    }
+    raw_keys = conn.execute("select raw ? 'icon_url' from public.catalog_apps").fetchall()
+    assert not any(r[0] for r in raw_keys)
+
+
+def test_catalog_sync_backfills_image_of_existing_apps(conn):
+    only_prosperostore(conn)
+    tree = [{"path": "apps/AAAA00001.json", "type": "blob", "sha": "s1"}]
+    old = record("AAAA00001", "Droid")
+    gh = FakeGitHub("c1", tree)
+    run_catalog_sync(
+        conn, gh, FakeRaw({"apps/AAAA00001.json": {**old, "icon_url": None}}), {}, frozenset(), NOW
+    )
+    assert images(conn) == {"AAAA00001": None}
+
+    gh.commit = "c2"  # same blob sha, the record itself did not change
+    raw = FakeRaw({"apps/AAAA00001.json": old})
+    stats: dict = {}
+    run_catalog_sync(conn, gh, raw, stats, frozenset(), NOW)
+    assert raw.fetched == ["apps/AAAA00001.json"]
+    assert images(conn) == {"AAAA00001": ICON}
+
+    gh.commit = "c3"  # now it has an image: nothing is read again and nothing is written
+    raw = FakeRaw({})
+    run_catalog_sync(conn, gh, raw, stats, frozenset(), NOW)
+    assert raw.fetched == [] and stats["items_upserted"] == 0
+
+
+PLD_TREE = [{"path": "pldmgr/repository.json", "type": "blob", "sha": "p1"}]
+
+
+def only_payload_manager(conn):
+    conn.execute("update public.catalog_sources set enabled = (kind = 'payload_manager')")
+
+
+def payload_files(icons=None):
+    repo = {
+        "icons_url": "icons.json",
+        "payloads": [
+            {"id": "ps5-theme", "name": "PS5 Themes", "icon_key": "ps5-theme", "version": "v1"}
+        ],
+    }
+    files = {"pldmgr/repository.json": repo}
+    if icons is not None:
+        files["pldmgr/icons.json"] = icons
+    return files
+
+
+def test_payload_manager_real_icons_format_gives_no_image(conn):
+    only_payload_manager(conn)
+    icons = json.loads((FIXTURES / "payload_icons.json").read_text())
+    raw = FakeRaw(payload_files(icons))
+    run_catalog_sync(conn, FakeGitHub("c1", PLD_TREE), raw, {}, frozenset(), NOW)
+    assert raw.fetched == ["pldmgr/repository.json", "pldmgr/icons.json"]  # once per catalog
+    assert images(conn) == {"ps5-theme": None}  # data: URIs are never stored
+
+
+def test_payload_manager_resolves_urls_and_relative_paths(conn):
+    only_payload_manager(conn)
+    icons = {"icons": {"ps5-theme": "img/theme.png"}}
+    run_catalog_sync(
+        conn, FakeGitHub("c1", PLD_TREE), FakeRaw(payload_files(icons)), {}, frozenset(), NOW
+    )
+    assert images(conn) == {
+        "ps5-theme": "https://raw.githubusercontent.com/Blaze414/ps5-theme/c1/pldmgr/img/theme.png"
+    }
+
+
+def test_payload_manager_icons_failure_is_partial(conn):
+    only_payload_manager(conn)
+    raw = FakeRaw(payload_files({"icons": {}}), down=("pldmgr/icons.json",))
+    stats: dict = {}
+    run_catalog_sync(conn, FakeGitHub("c1", PLD_TREE), raw, stats, frozenset(), NOW)
+    assert images(conn) == {"ps5-theme": None}  # the app is still saved
+    assert stats["items_upserted"] == 1
+    assert count(conn, "select last_error from public.catalog_sources where enabled") is None
 
 
 def test_failed_catalog_records_last_error(conn):

@@ -8,8 +8,10 @@ import respx
 
 from workers.catalogs.parsers import (
     CatalogFormatError,
+    allowed_image_url,
     parse_payload_manager,
     parse_prosperostore,
+    resolve_icon,
     source_repo,
 )
 from workers.catalogs.sync import RawFetcher
@@ -248,3 +250,59 @@ def test_raw_fetcher_retries_and_parses(sleeps):
     with RawFetcher(sleep=sleeps.append) as raw:
         assert raw.json("a/b", "abc", "apps/X.json") == {"ok": 1}
     assert sleeps == [1.0]
+
+
+RAW = "https://raw.githubusercontent.com"
+
+
+@pytest.mark.parametrize(
+    ("url", "expected"),
+    [
+        (f"{RAW}/o/r/main/icon.png", f"{RAW}/o/r/main/icon.png"),
+        (f"  {RAW}/o/r/main/icon.png ", f"{RAW}/o/r/main/icon.png"),
+        ("http://raw.githubusercontent.com/o/r/i.png", None),
+        ("https://example.com/i.png", None),
+        ("https://raw.githubusercontent.com.evil.com/i.png", None),
+        ("https://raw.githubusercontent.com@evil.com/i.png", None),
+        ("https://raw.githubusercontent.com:8443/o/r/i.png", None),
+        ("https://github.com/o/r/raw/main/i.png", None),
+        ("data:image/png;base64,AAAA", None),
+        ("", None),
+        (None, None),
+        (42, None),
+    ],
+)
+def test_allowed_image_url(url, expected):
+    assert allowed_image_url(url) == expected
+
+
+def test_prosperostore_icon_goes_to_image_url_not_to_raw():
+    app = parse_prosperostore({**PROSPERO_RECORD, "icon_url": f"{RAW}/o/r/main/i.png"})
+    assert app.image_url == f"{RAW}/o/r/main/i.png"
+    assert "icon_url" not in app.raw
+    assert parse_prosperostore({**PROSPERO_RECORD, "icon_url": None}).image_url is None
+    assert (
+        parse_prosperostore({**PROSPERO_RECORD, "icon_url": "https://x.io/i.png"}).image_url is None
+    )
+
+
+def test_payload_manager_keeps_icon_key_out_of_raw():
+    (app,) = parse_payload_manager(
+        {"payloads": [{"id": "a", "name": "A", "icon_key": "k", "url": "https://x"}]}
+    )
+    assert app.icon_key == "k" and "icon_key" not in app.raw
+
+
+def test_resolve_icon_formats():
+    args = ("o/r", "main", "pldmgr/icons.json")
+    assert (
+        resolve_icon({"icons": {"k": f"{RAW}/o/r/main/i.png"}}, "k", *args)
+        == f"{RAW}/o/r/main/i.png"
+    )
+    assert resolve_icon({"icons": {"k": "i.png"}}, "k", *args) == f"{RAW}/o/r/main/pldmgr/i.png"
+    assert resolve_icon({"icons": {"k": "../../x.png"}}, "k", *args) is None
+    assert resolve_icon({"icons": {"k": "data:image/png;base64,AA"}}, "k", *args) is None
+    assert resolve_icon({"icons": {"k": "https://example.com/i.png"}}, "k", *args) is None
+    assert resolve_icon({"icons": {}}, "k", *args) is None
+    assert resolve_icon(None, "k", *args) is None
+    assert resolve_icon({"icons": {"k": "i.png"}}, None, *args) is None

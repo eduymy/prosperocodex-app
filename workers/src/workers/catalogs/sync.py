@@ -10,6 +10,7 @@ import json
 import logging
 import time
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import PurePosixPath
 
@@ -23,6 +24,8 @@ from workers.catalogs.parsers import (
     CatalogFormatError,
     parse_payload_manager,
     parse_prosperostore,
+    payload_icons_path,
+    resolve_icon,
 )
 from workers.github.client import GitHubClient, GitHubError
 from workers.platform import is_out_of_scope
@@ -87,18 +90,22 @@ class RawFetcher:
 _UPSERT_APP = """
 insert into public.catalog_apps as a
   (source_id, app_key, name, author, version, category, description, source_repo, blob_sha,
-   initial, first_seen_at, raw)
+   initial, first_seen_at, raw, image_url)
 values (%(source_id)s, %(app_key)s, %(name)s, %(author)s, %(version)s, %(category)s,
-        %(description)s, %(source_repo)s, %(blob_sha)s, %(initial)s, %(now)s, %(raw)s)
+        %(description)s, %(source_repo)s, %(blob_sha)s, %(initial)s, %(now)s, %(raw)s,
+        %(image_url)s)
 on conflict (source_id, app_key) do update set
   name = excluded.name, author = excluded.author, category = excluded.category,
   description = excluded.description, source_repo = excluded.source_repo,
   blob_sha = excluded.blob_sha, raw = excluded.raw, version = excluded.version,
+  image_url = excluded.image_url,
   version_changed_at = case when a.version is distinct from excluded.version
                             then %(now)s else a.version_changed_at end
-where (a.name, a.author, a.version, a.category, a.description, a.source_repo, a.blob_sha, a.raw)
+where (a.name, a.author, a.version, a.category, a.description, a.source_repo, a.blob_sha, a.raw,
+       a.image_url)
   is distinct from (excluded.name, excluded.author, excluded.version, excluded.category,
-                    excluded.description, excluded.source_repo, excluded.blob_sha, excluded.raw)
+                    excluded.description, excluded.source_repo, excluded.blob_sha, excluded.raw,
+                    excluded.image_url)
 """
 
 
@@ -125,8 +132,23 @@ def _store_app(
             "initial": initial,
             "now": now,
             "raw": Jsonb(app.raw),
+            "image_url": app.image_url,
         },
     ).rowcount
+
+
+def _load_icons(
+    raw: RawFetcher, repo: str, ref: str, path: str, data: object, source_id: str
+) -> tuple[object, str | None]:
+    """icons.json of a Payload Manager catalog, once per source. A failure is only partial."""
+    icons_path = payload_icons_path(data, path)
+    if icons_path is None:
+        return None, None
+    try:
+        return raw.json(repo, ref, icons_path), icons_path
+    except (GitHubError, CatalogFormatError) as exc:
+        log.warning("%s icons %s: %s (apps keep no image)", source_id, icons_path, exc)
+        return None, icons_path
 
 
 def _sync_source(
@@ -156,16 +178,19 @@ def _sync_source(
             and str(PurePosixPath(e["path"]).parent) == path
             and e["path"].endswith(".json")
         }
-        stored = dict(
-            conn.execute(
-                "select app_key, blob_sha from public.catalog_apps where source_id = %s",
+        stored = {
+            k: (sha, img)
+            for k, sha, img in conn.execute(
+                "select app_key, blob_sha, image_url from public.catalog_apps where source_id = %s",
                 (source_id,),
             ).fetchall()
-        )
+        }
         for file_path, sha in sorted(files.items()):
             key = PurePosixPath(file_path).stem
             present.add(key)
-            if stored.get(key) == sha:
+            # An app without an icon is read again, so existing rows get their image_url (D9).
+            known = stored.get(key)
+            if known and known[0] == sha and known[1] is not None:
                 continue
             try:
                 parsed.append((parse_prosperostore(raw.json(repo, commit, file_path)), sha))
@@ -176,9 +201,12 @@ def _sync_source(
         entry = next((e for e in tree if e.get("path") == path), None)
         if entry is None:
             raise CatalogFormatError(f"{path} not found in {repo}")
-        for app in parse_payload_manager(raw.json(repo, commit, path)):
+        data = raw.json(repo, commit, path)
+        icons, icons_path = _load_icons(raw, repo, commit, path, data, source_id)
+        for app in parse_payload_manager(data):
             present.add(app.app_key)
-            parsed.append((app, entry["sha"]))
+            image = resolve_icon(icons, app.icon_key, repo, commit, icons_path or "")
+            parsed.append((replace(app, image_url=image), entry["sha"]))
 
     for app, sha in parsed:
         counters["seen"] += 1

@@ -1,11 +1,14 @@
 """Parsers for homebrew catalogs (SPEC005 / RF6, D11). Formats measured in T1 (D14).
 
-Download fields (artifact URLs, checksums, file names, icons) are dropped: catalogs are used as
-information only, and the only link kept is the developer's source repository on GitHub.
+Download fields (artifact URLs, checksums, file names) are dropped: catalogs are used as
+information only, and the only link kept is the developer's source repository on GitHub. The icon
+is kept apart from `raw`, as `CatalogApp.image_url`, only when it is an https URL on
+raw.githubusercontent.com (SPEC013 / D9).
 """
 
 import re
 from dataclasses import dataclass
+from urllib.parse import urlsplit
 
 from workers.legal import banned_domain
 
@@ -15,6 +18,7 @@ _GITHUB_REPO_URL = re.compile(
 
 PROSPEROSTORE_DROP = frozenset({"artifact_url", "sha256", "icon_url"})
 PAYLOAD_MANAGER_DROP = frozenset({"url", "filename", "checksum", "icon_key", "details_url"})
+IMAGE_HOST = "raw.githubusercontent.com"
 
 
 class CatalogFormatError(ValueError):
@@ -31,6 +35,8 @@ class CatalogApp:
     description: str | None
     source_repo: str | None
     raw: dict
+    image_url: str | None = None
+    icon_key: str | None = None  # Payload Manager: resolved later against icons.json
 
 
 def _text(value: object) -> str | None:
@@ -43,6 +49,53 @@ def source_repo(value: object) -> str | None:
     if not url or not _GITHUB_REPO_URL.match(url) or banned_domain(url):
         return None
     return url.rstrip("/")
+
+
+def allowed_image_url(value: object) -> str | None:
+    """Only https on the exact host raw.githubusercontent.com, outside the banned domains."""
+    url = _text(value)
+    if not url:
+        return None
+    try:
+        parts = urlsplit(url)
+        host, port = parts.hostname, parts.port
+    except ValueError:
+        return None
+    if parts.scheme != "https" or host != IMAGE_HOST or port is not None or parts.username:
+        return None
+    if banned_domain(url):
+        return None
+    return url
+
+
+def payload_icons_path(data: object, repository_path: str) -> str | None:
+    """Path (in the catalog repo) of the icons file that repository.json points to."""
+    icons_url = _text(data.get("icons_url")) if isinstance(data, dict) else None
+    if not icons_url or "://" in icons_url or icons_url.startswith("/") or ".." in icons_url:
+        return None
+    parent = repository_path.rpartition("/")[0]
+    return f"{parent}/{icons_url}" if parent else icons_url
+
+
+def resolve_icon(
+    icons: object, icon_key: str | None, repo: str, ref: str, icons_path: str
+) -> str | None:
+    """icon_key -> https URL, when icons.json maps it to a URL or a path of the same repo.
+
+    The real icons.json maps keys to `data:image/png;base64,...`, which is never accepted.
+    """
+    table = icons.get("icons") if isinstance(icons, dict) else None
+    value = _text(table.get(icon_key)) if isinstance(table, dict) and icon_key else None
+    if not value or value.startswith("data:"):
+        return None
+    if "://" not in value:
+        if ".." in value:
+            return None
+        parent = icons_path.rpartition("/")[0]
+        value = (
+            f"https://{IMAGE_HOST}/{repo}/{ref}/{parent + '/' if parent else ''}{value.lstrip('/')}"
+        )
+    return allowed_image_url(value)
 
 
 def parse_prosperostore(record: object) -> CatalogApp:
@@ -60,6 +113,7 @@ def parse_prosperostore(record: object) -> CatalogApp:
         category=_text(record.get("category")),
         description=_text(record.get("description")),
         source_repo=source_repo(record.get("source_repo")),
+        image_url=allowed_image_url(record.get("icon_url")),
         raw={k: v for k, v in record.items() if k not in PROSPEROSTORE_DROP},
     )
 
@@ -84,6 +138,7 @@ def parse_payload_manager(data: object) -> list[CatalogApp]:
                 category=_text(item.get("category")),
                 description=_text(item.get("description")),
                 source_repo=source_repo(item.get("source")),
+                icon_key=_text(item.get("icon_key")),
                 raw={k: v for k, v in item.items() if k not in PAYLOAD_MANAGER_DROP},
             )
         )
