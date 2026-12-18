@@ -9,6 +9,7 @@ import logging
 from datetime import UTC, datetime, timedelta
 
 import psycopg
+from psycopg.types.json import Jsonb
 
 from workers.alerts.store import (
     github_repos_in,
@@ -26,6 +27,24 @@ log = logging.getLogger("workers.youtube")
 
 def watch_url(video_id: str) -> str:
     return f"https://www.youtube.com/watch?v={video_id}"
+
+
+def refresh_video_raw(
+    conn: psycopg.Connection, video_id: str, duration_seconds: int | None, live: bool
+) -> None:
+    """SPEC008 / T7: `upsert_document` only rewrites a document when its content changes, so the
+    videos already stored would never get `durationSeconds`. Merge the two fields into `raw`
+    when missing or different, without touching `content_hash`. A missing duration (live
+    streams) never overwrites a known one."""
+    patch: dict = {"liveBroadcastContent": "live" if live else "none"}
+    if duration_seconds is not None:
+        patch["durationSeconds"] = duration_seconds
+    conn.execute(
+        "update public.documents set raw = coalesce(raw, '{}'::jsonb) || %s "
+        "where source_kind = 'youtube' and external_id = %s "
+        "and not (coalesce(raw, '{}'::jsonb) @> %s)",
+        (Jsonb(patch), video_id, Jsonb(patch)),
+    )
 
 
 def resolve_requests(conn: psycopg.Connection, client: YouTubeClient) -> tuple[int, int]:
@@ -165,12 +184,15 @@ def run_youtube_sync(
                     "channelTitle": v.channel_title,
                     "handle": handle,
                     "publishedAt": v.published_at.isoformat(),
+                    "durationSeconds": v.duration_seconds,
+                    "liveBroadcastContent": "live" if v.live else "none",
                 },
                 now=now,
                 other_platform_terms=rt.other_platform_terms,
                 ps5_terms=rt.ps5_terms,
             )
             upserted += changed
+            refresh_video_raw(conn, v.video_id, v.duration_seconds, v.live)
             candidates += propose_candidates(
                 conn, github_repos_in(description), f"youtube:{handle}", known_repos, now
             )

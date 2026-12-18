@@ -1,4 +1,4 @@
-from workers.index.chunking import chunk_document, estimate_tokens
+from workers.index.chunking import chunk_document, chunk_transcript, estimate_tokens
 
 README_ID = "github:owner/repo:readme"
 TITLE = "owner/repo — README"
@@ -112,3 +112,82 @@ def test_deterministic():
     assert readme(md, max_tokens=80, overlap_tokens=12) == readme(
         md, max_tokens=80, overlap_tokens=12
     )
+
+
+# --- transcripts (SPEC008 T6) ---
+
+
+def _segs(n, words=10, step=30):
+    return [
+        (i * step, (i + 1) * step, " ".join(f"w{i}x{j}" for j in range(words))) for i in range(n)
+    ]
+
+
+def test_transcript_groups_segments_and_keeps_first_start():
+    chunks = chunk_transcript("Video", _segs(10), [], 60)
+    assert len(chunks) > 1
+    assert [c.ordinal for c in chunks] == list(range(len(chunks)))
+    assert chunks[0].start_seconds == 0
+    assert all(c.token_count <= 60 and c.token_count == estimate_tokens(c.content) for c in chunks)
+    starts = [c.start_seconds for c in chunks]
+    assert starts == sorted(starts) and set(starts) <= {i * 30 for i in range(10)}
+    assert chunks[0].content.startswith("Video\n\n")  # no timestamp in the prefix
+    assert "w0x0" in chunks[0].content and "w9x9" in chunks[-1].content
+
+
+def test_transcript_never_crosses_a_chapter():
+    chapters = [(0, "Intro"), (90, "Exploit")]
+    chunks = chunk_transcript("Video", _segs(6), chapters, 400)  # all would fit in one chunk
+    assert [c.start_seconds for c in chunks] == [0, 90]
+    assert chunks[0].content.startswith("Video — Intro\n\n")
+    assert chunks[1].content.startswith("Video — Exploit\n\n")
+    assert "w2x0" in chunks[0].content and "w3x0" not in chunks[0].content
+    assert "w3x0" in chunks[1].content
+
+
+def test_transcript_segments_before_first_chapter_have_title_prefix_only():
+    chunks = chunk_transcript("Video", _segs(4), [(60, "Later")], 400)
+    assert chunks[0].content.startswith("Video\n\n") and chunks[0].start_seconds == 0
+    assert chunks[1].content.startswith("Video — Later\n\n") and chunks[1].start_seconds == 60
+
+
+def test_transcript_max_size_counts_the_prefix():
+    title = "A fairly long video title with several words"
+    chunks = chunk_transcript(title, _segs(30, words=7), [(0, "Chapter one")], 50)
+    assert all(estimate_tokens(c.content) <= 50 for c in chunks)
+    assert all(c.content.startswith(f"{title} — Chapter one\n\n") for c in chunks)
+
+
+def test_transcript_long_segment_is_split_and_keeps_its_start():
+    long_text = ". ".join(" ".join(f"s{i}w{j}" for j in range(8)) for i in range(20)) + "."
+    segs = [(0, 30, "short intro"), (30, 120, long_text), (120, 150, "short outro")]
+    chunks = chunk_transcript("V", segs, [], 40)
+    assert all(c.token_count <= 40 for c in chunks)
+    middle = [
+        c for c in chunks if "s0w0" in c.content or "s19w7" in c.content or "s10w3" in c.content
+    ]
+    assert len(middle) >= 1
+    pieces = [c for c in chunks if c.start_seconds == 30]
+    assert len(pieces) > 1
+    assert chunks[0].start_seconds == 0 and chunks[-1].start_seconds == 120
+    joined = " ".join(c.content for c in pieces)
+    assert all(f"s{i}w{j}" in joined for i in range(20) for j in range(8))
+
+
+def test_transcript_without_chapters_and_empty_input():
+    assert chunk_transcript("V", [], [], 400) == []
+    assert chunk_transcript("V", [(0, 5, "   ")], [], 400) == []
+    only = chunk_transcript("V", [(5, 10, "hello world")], [], 400)
+    assert len(only) == 1 and only[0].start_seconds == 5 and only[0].content == "V\n\nhello world"
+
+
+def test_transcript_strips_banned_urls():
+    segs = [(0, 30, "get it at https://github.com/ps5/exploit and https://pirate.example/x")]
+    from workers.legal import BANNED_DOMAINS
+
+    banned = f"https://{sorted(BANNED_DOMAINS)[0]}/game.pkg"
+    segs.append((30, 60, f"download {banned} now"))
+    chunks = chunk_transcript("V", segs, [(0, f"Ch {banned}")], 400)
+    text = " ".join(c.content for c in chunks)
+    assert banned not in text and sorted(BANNED_DOMAINS)[0] not in text
+    assert "github.com/ps5/exploit" in text

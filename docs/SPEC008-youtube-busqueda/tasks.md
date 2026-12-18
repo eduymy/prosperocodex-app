@@ -3,8 +3,8 @@
 Orden recomendado: de arriba abajo. Cada tarea termina con sus tests en verde. Entre paréntesis va el agente que la implementa; el orquestador revisa el diff y repite la verificación antes de marcarla. Ningún test hace llamadas reales a Gemini ni a YouTube: se usan fixtures con respx en Python y mocks de `fetch` en vitest. Las fixtures de transcripción se graban a partir de las respuestas de la prueba de concepto, que dan `start`/`end` en `"MM:SS"`.
 
 ## Base de datos (`backend`)
-- [ ] **T1 — Valor nuevo del enum.** Migración propia: `alter type public.source_kind add value if not exists 'youtube_transcript'`. Va sola porque el valor no se puede usar en la misma transacción. *(RF3, RNF)*
-- [ ] **T2 — Esquema de transcripciones.** Migración nueva, compatible hacia atrás:
+- [x] **T1 — Valor nuevo del enum.** Migración propia: `alter type public.source_kind add value if not exists 'youtube_transcript'`. Va sola porque el valor no se puede usar en la misma transacción. *(RF3, RNF)*
+- [x] **T2 — Esquema de transcripciones.** Migración nueva, compatible hacia atrás:
   - `chunks.start_seconds int` (nullable, `>= 0`);
   - en `search_settings`:
     - `transcripts_enabled` (true);
@@ -22,11 +22,11 @@ Orden recomendado: de arriba abajo. Cada tarea termina con sus tests en verde. E
     - pasar un canal a `enabled = false` borra sus transcripciones.
 
   Tests pgTAP: RLS, CHECK, auditoría, herencia de estado y firmware, y el borrado al borrar o desactivar un canal. *(RF3, RF5, D9, CA4, CA9, CA13)*
-- [ ] **T3 — `search_chunks` con `start_seconds`.** Drop y create con la misma firma y la misma salida, más `start_seconds`. Con `transcripts_enabled = false`, excluye `youtube_transcript`. Los grants se mantienen. Tests pgTAP: el contrato anterior intacto (los de `09_search`), `start_seconds` en la salida y la exclusión con el interruptor apagado. *(RF4, CA7, CA13)*
+- [x] **T3 — `search_chunks` con `start_seconds`.** Drop y create con la misma firma y la misma salida, más `start_seconds`. Con `transcripts_enabled = false`, excluye `youtube_transcript`. Los grants se mantienen. Tests pgTAP: el contrato anterior intacto (los de `09_search`), `start_seconds` en la salida y la exclusión con el interruptor apagado. *(RF4, CA7, CA13)*
 
 ## Workers (`backend`)
-- [ ] **T4 — Duración en `youtube-sync`.** `videos?part=snippet,contentDetails` (sin unidades extra), conversión de ISO 8601 a segundos y `raw.durationSeconds` en el documento del vídeo. También se marcan los directos en curso o programados (`liveBroadcastContent`). Tests con respx. *(RF1, CA1)*
-- [ ] **T5 — Proveedor de transcripción.** En `workers/src/workers/ai/`, interfaz `TranscriptProvider` e implementación Gemini:
+- [x] **T4 — Duración en `youtube-sync`.** `videos?part=snippet,contentDetails` (sin unidades extra), conversión de ISO 8601 a segundos y `raw.durationSeconds` en el documento del vídeo. También se marcan los directos en curso o programados (`liveBroadcastContent`). Tests con respx. *(RF1, CA1)*
+- [x] **T5 — Proveedor de transcripción.** En `workers/src/workers/ai/`, interfaz `TranscriptProvider` e implementación Gemini:
   - `generateContent` con `file_data.file_uri`, `mediaResolution` baja y `responseSchema` con `start`/`end` en `"MM:SS"`;
   - si la descripción trae capítulos, se pasan como cortes;
   - modelo `GEMINI_TRANSCRIPT_MODEL`, por defecto `gemini-flash-lite-latest` (D5);
@@ -36,14 +36,14 @@ Orden recomendado: de arriba abajo. Cada tarea termina con sus tests en verde. E
   Validación pura (D6, D8): conversión de `MM:SS`/`H:MM:SS` a segundos, orden, sin solapes, dentro de la duración, texto no vacío y cobertura ≥ 90 % con ≥ 40 palabras por minuto. Los enteros se rechazan.
 
   `.env.example` actualizado. Tests con respx y fixtures, incluida una respuesta con enteros MMSS que debe rechazarse. *(RF2, D5, D6, D8, CA3)*
-- [ ] **T6 — Troceado de transcripción.** Función pura en `index/chunking.py`:
+- [x] **T6 — Troceado de transcripción.** Función pura en `index/chunking.py`:
   - agrupa segmentos consecutivos hasta `chunk_max_tokens` sin cruzar capítulos;
   - `start_seconds` del primer segmento;
   - prefijo con el título del vídeo y el capítulo;
   - `strip_banned_urls` aplicado.
 
   La fase de troceado de `index` usa esta función para `youtube_transcript` y guarda `start_seconds`. Tests unitarios. *(RF3, CA5, CA10)*
-- [ ] **T7 — Fase de transcripción en `index`.** Antes del troceado y solo si `transcripts_enabled`:
+- [x] **T7 — Fase de transcripción en `index`.** Antes del troceado y solo si `transcripts_enabled`:
   - candidatos según RF2;
   - salta, con estado `skipped` y el motivo, los vídeos demasiado largos y los directos;
   - comprueba el tope diario de minutos, con el día del Pacífico;
@@ -55,12 +55,12 @@ Orden recomendado: de arriba abajo. Cada tarea termina con sus tests en verde. E
   - idempotente por `source_hash`.
 
   Los contadores van a la línea de log `index:` (`tr_pending`, `tr_done`, `tr_skipped`, `tr_failed`, `tr_minutes`). Tests de BD con `FakeTranscripts`. *(RF2, RF3, RF5, CA2, CA3, CA4, CA13)*
-- [ ] **T8 — Tope de embeddings y firmware.**
+- [x] **T8 — Tope de embeddings y firmware.**
   - La fase de embeddings no embebe más chunks de `youtube_transcript` al día que `transcript_max_embeddings_per_day` (contados en `ai_daily_usage`). Los demás chunks se embeben antes y sin ese tope.
   - La fase de firmware con LLM también considera `youtube_transcript` cuando el vídeo no tiene rango.
 
   Tests de BD. *(RF3, CA6)*
-- [ ] **T9 — Workflow y healthcheck.** Revisar el `timeout-minutes` de `index.yml` con el ritmo de D7 (2 h de vídeo al día repartidas entre ejecuciones) y `GEMINI_TRANSCRIPT_MODEL` opcional. Sin secretos nuevos. *(RF2, CA11 parte CI)*
+- [x] **T9 — Workflow y healthcheck.** Revisar el `timeout-minutes` de `index.yml` con el ritmo de D7 (2 h de vídeo al día repartidas entre ejecuciones) y `GEMINI_TRANSCRIPT_MODEL` opcional. Sin secretos nuevos. *(RF2, CA11 parte CI)*
 
 ## Web (`frontend`)
 - [ ] **T10 — Contrato de búsqueda.** `get-search.ts` y `/api/search` añaden `start_seconds` y `url_at` (`watch?v=…&t=…s`, construido en el servidor a partir de `source_url`); el resto del contrato no cambia. La web nunca lee la transcripción completa. Tests vitest. *(RF4, CA8, CA10)*

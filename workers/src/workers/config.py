@@ -17,6 +17,7 @@ class Settings:
     youtube_api_key: str | None = None
     gemini_api_key: str | None = None
     gemini_llm_model: str = "gemini-flash-lite-latest"
+    gemini_transcript_model: str = "gemini-flash-lite-latest"
 
 
 def load_settings() -> Settings:
@@ -30,5 +31,7 @@ def load_settings() -> Settings:
         youtube_api_key=os.environ.get("YOUTUBE_API_KEY", "").strip() or None,
         gemini_api_key=os.environ.get("GEMINI_API_KEY", "").strip() or None,
         gemini_llm_model=os.environ.get("GEMINI_LLM_MODEL", "").strip()
+        or "gemini-flash-lite-latest",
+        gemini_transcript_model=os.environ.get("GEMINI_TRANSCRIPT_MODEL", "").strip()
         or "gemini-flash-lite-latest",
     )

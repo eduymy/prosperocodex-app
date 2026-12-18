@@ -44,7 +44,9 @@ class FakeYouTube:
         return [everything[i] for i in ids if i in everything]
 
 
-def video(vid, title, channel="UC-moddedwarfare", hours_ago=2, description=""):
+def video(
+    vid, title, channel="UC-moddedwarfare", hours_ago=2, description="", duration=None, live=False
+):
     return Video(
         video_id=vid,
         channel_id=channel,
@@ -52,6 +54,8 @@ def video(vid, title, channel="UC-moddedwarfare", hours_ago=2, description=""):
         title=title,
         description=description,
         published_at=NOW - timedelta(hours=hours_ago),
+        duration_seconds=duration,
+        live=live,
     )
 
 
@@ -189,6 +193,58 @@ def test_youtube_sync_ingests_filters_and_proposes_candidates(conn):
 
     run_youtube_sync(conn, yt, stats, frozenset(), NOW)  # second run: nothing changes
     assert stats["items_upserted"] == 0
+
+
+def test_youtube_raw_carries_duration_and_live_state(conn):
+    yt = FakeYouTube(
+        {
+            "UU-moddedwarfare": [
+                video("v1", "PS5 Jailbreak News", duration=3723),
+                video("v2", "PS5 live stream", live=True),
+            ]
+        }
+    )
+    run_youtube_sync(conn, yt, {}, frozenset(), NOW)
+    rows = dict(
+        conn.execute(
+            "select external_id, raw from public.documents where source_kind = 'youtube'"
+        ).fetchall()
+    )
+    assert rows["v1"]["durationSeconds"] == 3723 and rows["v1"]["liveBroadcastContent"] == "none"
+    assert rows["v2"]["durationSeconds"] is None and rows["v2"]["liveBroadcastContent"] == "live"
+
+
+def test_existing_video_gets_duration_without_touching_content_hash(conn):
+    yt = FakeYouTube({"UU-moddedwarfare": [video("v1", "PS5 Jailbreak News")]})
+    run_youtube_sync(conn, yt, {}, frozenset(), NOW)
+    # Simulate a video stored before SPEC008: raw without the new fields.
+    conn.execute(
+        "update public.documents set raw = raw - 'durationSeconds' - 'liveBroadcastContent' "
+        "where external_id = 'v1' and source_kind = 'youtube'"
+    )
+    digest = conn.execute(
+        "select content_hash from public.documents where external_id = 'v1'"
+    ).fetchone()[0]
+
+    yt = FakeYouTube({"UU-moddedwarfare": [video("v1", "PS5 Jailbreak News", duration=480)]})
+    stats: dict = {}
+    run_youtube_sync(conn, yt, stats, frozenset(), NOW)
+    row = conn.execute(
+        "select content_hash, raw from public.documents where external_id = 'v1'"
+    ).fetchone()
+    assert stats["items_upserted"] == 0 and row[0] == digest  # content did not change
+    assert row[1]["durationSeconds"] == 480 and row[1]["liveBroadcastContent"] == "none"
+
+    # A later response without duration does not erase the known one.
+    run_youtube_sync(
+        conn,
+        FakeYouTube({"UU-moddedwarfare": [video("v1", "PS5 Jailbreak News", live=True)]}),
+        {},
+        frozenset(),
+        NOW,
+    )
+    raw = conn.execute("select raw from public.documents where external_id = 'v1'").fetchone()[0]
+    assert raw["durationSeconds"] == 480 and raw["liveBroadcastContent"] == "live"
 
 
 def test_deleted_video_is_deprecated(conn):

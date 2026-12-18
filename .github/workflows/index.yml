@@ -1,4 +1,5 @@
-# SPEC007 / RF2, RF8 — Search index: chunking, embeddings and LLM firmware estimation.
+# SPEC007 / RF2, RF8 and SPEC008 / RF2 — Search index: video transcripts, chunking, embeddings
+# and LLM firmware estimation.
 # Runs after a successful ingest-github or ingest-alerts, once a day as a safety net, or on demand.
 name: index
 
@@ -22,13 +23,17 @@ jobs:
     # workflow_run fires for failed runs too: only index after a successful one.
     if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # SPEC008: the transcription phase adds ~25 s per video (call + token pacing); a run that
+    # spends the whole daily cap (120 min of video, ~15 videos) stays well under this.
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: workers
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      # Optional repository variable; empty means the default model (gemini-flash-lite-latest).
+      GEMINI_TRANSCRIPT_MODEL: ${{ vars.GEMINI_TRANSCRIPT_MODEL }}
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.2

@@ -13,7 +13,12 @@ from workers.catalogs.parsers import (
     source_repo,
 )
 from workers.catalogs.sync import RawFetcher
-from workers.youtube.client import QuotaExceededError, YouTubeClient, YouTubeError
+from workers.youtube.client import (
+    QuotaExceededError,
+    YouTubeClient,
+    YouTubeError,
+    parse_iso_duration,
+)
 
 KEY = "AIzaSy-test-secret-key"
 API = "https://www.googleapis.com/youtube/v3"
@@ -31,7 +36,7 @@ def yt(sleeps):
     c.close()
 
 
-def video_item(vid, title="PS5 Jailbreak News", channel="UC1"):
+def video_item(vid, title="PS5 Jailbreak News", channel="UC1", duration="PT12M5S", live="none"):
     return {
         "id": vid,
         "snippet": {
@@ -40,7 +45,9 @@ def video_item(vid, title="PS5 Jailbreak News", channel="UC1"):
             "title": title,
             "description": "Repo: https://github.com/a/b",
             "publishedAt": "2026-12-15T10:00:00Z",
+            "liveBroadcastContent": live,
         },
+        "contentDetails": {"duration": duration},
     }
 
 
@@ -83,6 +90,52 @@ def test_videos_in_batches_of_50(yt):
     videos = yt.videos(ids)
     assert len(videos) == 60 and route.call_count == 2
     assert videos[0].published_at.year == 2026
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        ("PT1H2M3S", 3723),
+        ("PT45S", 45),
+        ("PT10M", 600),
+        ("PT2H", 7200),
+        ("P1DT2H", 93600),
+        ("P1D", 86400),
+        ("PT0S", None),
+        ("P0D", None),
+        ("", None),
+        (None, None),
+        ("garbage", None),
+        ("PT", None),
+        ("1H2M", None),
+    ],
+)
+def test_parse_iso_duration(value, expected):
+    assert parse_iso_duration(value) == expected
+
+
+@respx.mock
+def test_videos_request_content_details_with_the_same_units(yt):
+    route = respx.get(f"{API}/videos").mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "items": [
+                    video_item("v1", duration="PT1H2M3S"),
+                    video_item("v2", duration="P0D", live="live"),
+                    video_item("v3", live="upcoming"),
+                    {**video_item("v4"), "contentDetails": {}},
+                ]
+            },
+        )
+    )
+    v1, v2, v3, v4 = yt.videos(["v1", "v2", "v3", "v4"])
+    assert route.calls[0].request.url.params["part"] == "snippet,contentDetails"
+    assert yt.units == 1  # contentDetails does not add quota cost
+    assert (v1.duration_seconds, v1.live) == (3723, False)
+    assert (v2.duration_seconds, v2.live) == (None, True)
+    assert (v3.duration_seconds, v3.live) == (725, True)
+    assert v4.duration_seconds is None
 
 
 @respx.mock

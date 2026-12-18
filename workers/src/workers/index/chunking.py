@@ -33,6 +33,7 @@ class Chunk:
     ordinal: int
     content: str
     token_count: int
+    start_seconds: int | None = None  # video transcripts only (SPEC008)
 
 
 def count_words(text: str) -> int:
@@ -211,4 +212,79 @@ def chunk_document(
         for piece in _pack(sec.text, body_budget, min(overlap_w, body_budget // 2)):
             text = f"{prefix}\n\n{piece}" if prefix else piece
             chunks.append(Chunk(len(chunks), text, estimate_tokens(text)))
+    return chunks
+
+
+def chunk_transcript(
+    title: str,
+    segments: list[tuple[int, int, str]],
+    chapters: list[tuple[int, str]],
+    max_tokens: int = 400,
+) -> list[Chunk]:
+    """Group transcript segments `(start, end, text)` into chunks of at most `max_tokens`.
+
+    A chunk never crosses a chapter start (a segment belongs to the last chapter starting at or
+    before its own start). The prefix is `title — chapter` and a blank line; the timestamp is not
+    in the text but in `start_seconds` (the first segment of the chunk). A segment bigger than
+    the budget is split by sentence or word, and every piece keeps that segment's start.
+    """
+    title = _normalize(strip_banned_urls(title)[0]).replace("\n", " ")
+    clean_chapters = sorted(
+        (start, _normalize(strip_banned_urls(name)[0]).replace("\n", " "))
+        for start, name in chapters
+    )
+    max_w = _max_words(max_tokens)
+
+    def chapter_at(start: int) -> str:
+        name = ""
+        for c_start, c_name in clean_chapters:
+            if c_start > start:
+                break
+            name = c_name
+        return name
+
+    chunks: list[Chunk] = []
+    cur: list[str] = []
+    cur_words = 0
+    cur_start = 0
+    cur_chapter = ""
+    budget = max_w
+
+    def flush() -> None:
+        nonlocal cur, cur_words
+        if cur:
+            emit(" ".join(cur), cur_start, cur_chapter)
+        cur, cur_words = [], 0
+
+    def prefix_for(chapter: str) -> str:
+        full = f"{title} — {chapter}" if chapter and title else (chapter or title)
+        return _prefix(full, (), False, max_w)
+
+    def emit(body: str, start: int, chapter: str) -> None:
+        prefix = prefix_for(chapter)
+        text = f"{prefix}\n\n{body}" if prefix else body
+        chunks.append(Chunk(len(chunks), text, estimate_tokens(text), start))
+
+    for start, _end, raw_text in segments:
+        text = _normalize(strip_banned_urls(raw_text)[0]).replace("\n", " ")
+        if not text:
+            continue
+        chapter = chapter_at(start)
+        if cur and chapter != cur_chapter:
+            flush()
+        budget = max(1, max_w - count_words(prefix_for(chapter)))
+        words = count_words(text)
+        if words > budget:
+            flush()
+            for piece in _pack(text, budget, 0):
+                emit(piece, start, chapter)
+            cur_chapter = chapter
+            continue
+        if cur and cur_words + words > budget:
+            flush()
+        if not cur:
+            cur_start, cur_chapter = start, chapter
+        cur.append(text)
+        cur_words += words
+    flush()
     return chunks

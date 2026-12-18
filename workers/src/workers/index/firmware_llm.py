@@ -92,7 +92,7 @@ def infer_pending_firmware(
     rows = conn.execute(
         """
         select id, title, coalesce(content, '') from public.documents
-         where source_kind in ('github', 'youtube')
+         where source_kind in ('github', 'youtube', 'youtube_transcript')
            and firmware_min is null and firmware_max is null and firmware_source is null
            and llm_checked_hash is distinct from content_hash
          order by id

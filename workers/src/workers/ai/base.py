@@ -1,6 +1,7 @@
 """Provider interfaces (SPEC007 / D3): the rest of the code never imports a vendor client."""
 
-from typing import Protocol, runtime_checkable
+from dataclasses import dataclass
+from typing import Any, Protocol, runtime_checkable
 
 
 class AIError(RuntimeError):
@@ -32,3 +33,35 @@ class LLMProvider(Protocol):
     calls: int
 
     def generate_json(self, prompt: str, schema: dict) -> dict: ...
+
+
+@dataclass(frozen=True)
+class RawSegment:
+    """A segment as the model wrote it. `start` and `end` are NOT trusted: they must be
+    "MM:SS" / "H:MM:SS" strings and `validate_transcript` rejects anything else (SPEC008 / D6)."""
+
+    start: Any
+    end: Any
+    text: Any
+
+
+@dataclass(frozen=True)
+class TranscriptResult:
+    segments: list[RawSegment]
+    language: str
+    model: str
+    input_tokens: int = 0
+    output_tokens: int = 0
+
+
+@runtime_checkable
+class TranscriptProvider(Protocol):
+    model: str
+    calls: int
+
+    def transcribe(
+        self,
+        video_url: str,
+        duration_seconds: int,
+        chapters: list[tuple[int, str]] | None = None,
+    ) -> TranscriptResult: ...

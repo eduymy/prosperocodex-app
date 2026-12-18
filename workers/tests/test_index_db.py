@@ -5,6 +5,7 @@ the tests do not depend on local data.
 """
 
 import hashlib
+import json
 
 import psycopg
 import pytest
@@ -248,3 +249,33 @@ def test_quota_exhausted_on_the_first_batch_is_not_a_failure(conn):
     emb.embed_documents = limited
     counters, _, _ = run(conn, emb)  # no IndexFailedError
     assert counters["chunks_embedded"] == 0 and counters["embed_rate_limited"] == 1
+
+
+def test_transcript_document_is_chunked_from_raw_with_start_seconds(conn):
+    doc_id = insert_doc(conn, "tr1", "plain concatenated text", kind="youtube_transcript")
+    raw = {
+        "segments": [
+            {"start": 0, "end": 30, "text": "intro words about the exploit"},
+            {"start": 30, "end": 60, "text": "more words on the loader"},
+            {"start": 75, "end": 120, "text": "second chapter content here"},
+        ],
+        "chapters": [{"start": 0, "title": "Intro"}, {"start": 70, "title": "Loader"}],
+    }
+    conn.execute(
+        "update public.documents set raw = %s::jsonb where id = %s", (json.dumps(raw), doc_id)
+    )
+    counters, _, _ = run(conn)
+    rows = conn.execute(
+        "select ordinal, start_seconds, content from public.chunks "
+        "where document_id = %s order by ordinal",
+        (doc_id,),
+    ).fetchall()
+    assert [r[1] for r in rows] == [0, 75]
+    assert rows[0][2].startswith("Title tr1 — Intro\n\n") and "loader" in rows[0][2]
+    assert rows[1][2].startswith("Title tr1 — Loader\n\n")
+    assert counters["docs_chunked"] == 1
+
+    before = chunk_rows(conn)
+    counters, stats, emb = run(conn)
+    assert chunk_rows(conn) == before and counters["docs_chunked"] == 0
+    assert emb.calls == 0 and stats == {"items_seen": 0, "items_upserted": 0}

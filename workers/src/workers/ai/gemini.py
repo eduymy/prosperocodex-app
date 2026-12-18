@@ -10,7 +10,7 @@ from typing import Any
 
 import httpx
 
-from workers.ai.base import AIError
+from workers.ai.base import AIError, RawSegment, TranscriptResult
 from workers.redact import redact
 
 log = logging.getLogger("workers.ai")
@@ -22,6 +22,33 @@ EMBEDDING_MODEL = "gemini-embedding-001"
 EMBEDDING_DIMENSION = 768
 BATCH_SIZE = 100
 DEFAULT_LLM_MODEL = "gemini-flash-lite-latest"
+DEFAULT_TRANSCRIPT_MODEL = "gemini-flash-lite-latest"
+TRANSCRIPT_TIMEOUT = 300.0  # a video takes much longer than an embedding
+TRANSCRIPT_PROMPT = (
+    "Transcribe the spoken audio of this video verbatim, in its original language. "
+    "Split it into consecutive segments of about 30-60 seconds, each with start and end as "
+    "MM:SS timestamps measured from the start of the video. Cover the whole video from 00:00. "
+    "Do not summarize or translate."
+)
+TRANSCRIPT_SCHEMA = {
+    "type": "OBJECT",
+    "properties": {
+        "language": {"type": "STRING"},
+        "segments": {
+            "type": "ARRAY",
+            "items": {
+                "type": "OBJECT",
+                "properties": {
+                    "start": {"type": "STRING"},
+                    "end": {"type": "STRING"},
+                    "text": {"type": "STRING"},
+                },
+                "required": ["start", "end", "text"],
+            },
+        },
+    },
+    "required": ["language", "segments"],
+}
 
 
 class _GeminiHttp:
@@ -33,6 +60,7 @@ class _GeminiHttp:
         max_retries: int,
         sleep: Callable[[float], None],
         transport: httpx.BaseTransport | None,
+        timeout: float = 60,
     ) -> None:
         self._key = api_key
         self._max_retries = max_retries
@@ -41,7 +69,7 @@ class _GeminiHttp:
         self._http = httpx.Client(
             base_url=base_url,
             headers={"User-Agent": "prosperocodex-workers", "x-goog-api-key": api_key},
-            timeout=60,
+            timeout=timeout,
             transport=transport,
         )
 
@@ -201,3 +229,99 @@ class GeminiLLM(_GeminiHttp):
         if not isinstance(parsed, dict):
             raise AIError("LLM response is not a JSON object")
         return parsed
+
+
+def _timestamp(seconds: int) -> str:
+    hours, rest = divmod(max(seconds, 0), 3600)
+    minutes, secs = divmod(rest, 60)
+    return f"{hours}:{minutes:02d}:{secs:02d}" if hours else f"{minutes:02d}:{secs:02d}"
+
+
+def transcript_prompt(chapters: list[tuple[int, str]] | None) -> str:
+    if not chapters:
+        return TRANSCRIPT_PROMPT
+    lines = "\n".join(f"{_timestamp(sec)} {title}" for sec, title in chapters)
+    return (
+        f"{TRANSCRIPT_PROMPT}\nThe video has these chapters; prefer to cut segments at their "
+        f"start times:\n{lines}"
+    )
+
+
+def _count(usage: Any, key: str) -> int:
+    value = usage.get(key) if isinstance(usage, dict) else None
+    return value if isinstance(value, int) and not isinstance(value, bool) else 0
+
+
+class GeminiTranscripts(_GeminiHttp):
+    """Transcription of a public YouTube video through `file_data.file_uri` (SPEC008 / D5)."""
+
+    def __init__(
+        self,
+        api_key: str,
+        *,
+        model: str = DEFAULT_TRANSCRIPT_MODEL,
+        base_url: str = API_URL,
+        max_retries: int = 3,
+        sleep: Callable[[float], None] = time.sleep,
+        transport: httpx.BaseTransport | None = None,
+        timeout: float = TRANSCRIPT_TIMEOUT,
+    ) -> None:
+        super().__init__(
+            api_key,
+            base_url=base_url,
+            max_retries=max_retries,
+            sleep=sleep,
+            transport=transport,
+            timeout=timeout,
+        )
+        self.model = model
+
+    def transcribe(
+        self,
+        video_url: str,
+        duration_seconds: int,
+        chapters: list[tuple[int, str]] | None = None,
+    ) -> TranscriptResult:
+        body = {
+            "contents": [
+                {
+                    "parts": [
+                        {"file_data": {"file_uri": video_url}},
+                        {"text": transcript_prompt(chapters)},
+                    ]
+                }
+            ],
+            "generationConfig": {
+                "temperature": 0,
+                "mediaResolution": "MEDIA_RESOLUTION_LOW",
+                "responseMimeType": "application/json",
+                "responseSchema": TRANSCRIPT_SCHEMA,
+            },
+        }
+        data = self._post(f"/models/{self.model}:generateContent", body)
+        try:
+            text = data["candidates"][0]["content"]["parts"][0]["text"]
+        except (KeyError, IndexError, TypeError):
+            raise AIError("transcript response has no text candidate") from None
+        try:
+            parsed = json.loads(text)
+        except (TypeError, ValueError):
+            raise AIError("transcript response is not valid JSON") from None
+        items = parsed.get("segments") if isinstance(parsed, dict) else None
+        if not isinstance(items, list):
+            raise AIError("transcript response has no segments list")
+        segments = [
+            RawSegment(start=i.get("start"), end=i.get("end"), text=i.get("text"))
+            if isinstance(i, dict)
+            else RawSegment(None, None, None)
+            for i in items
+        ]
+        language = parsed.get("language")
+        usage = data.get("usageMetadata")
+        return TranscriptResult(
+            segments=segments,
+            language=language if isinstance(language, str) else "",
+            model=self.model,
+            input_tokens=_count(usage, "promptTokenCount"),
+            output_tokens=_count(usage, "candidatesTokenCount"),
+        )

@@ -4,6 +4,7 @@ Quota: channels/playlistItems/videos cost 1 unit per call; search (100 units) is
 """
 
 import logging
+import re
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -45,6 +46,30 @@ class Video:
     title: str
     description: str
     published_at: datetime
+    duration_seconds: int | None = None
+    live: bool = False
+
+
+_ISO_DURATION = re.compile(
+    r"^P(?:(?P<d>\d+)D)?(?:T(?:(?P<h>\d+)H)?(?:(?P<m>\d+)M)?(?:(?P<s>\d+)S)?)?$"
+)
+
+
+def parse_iso_duration(value: str | None) -> int | None:
+    """ISO 8601 duration (`PT1H2M3S`, `P1DT2H`) to seconds; absent, zero or invalid -> None."""
+    if not value:
+        return None
+    match = _ISO_DURATION.match(value.strip())
+    if not match:
+        return None
+    parts = {k: int(v) for k, v in match.groupdict().items() if v}
+    total = (
+        parts.get("d", 0) * 86400
+        + parts.get("h", 0) * 3600
+        + parts.get("m", 0) * 60
+        + parts.get("s", 0)
+    )
+    return total or None
 
 
 def _parse_dt(value: str) -> datetime:
@@ -109,7 +134,9 @@ class YouTubeClient:
         result: list[Video] = []
         for start in range(0, len(video_ids), VIDEOS_BATCH):
             batch = video_ids[start : start + VIDEOS_BATCH]
-            body = self._get("/videos", part="snippet", id=",".join(batch), maxResults=50)
+            body = self._get(
+                "/videos", part="snippet,contentDetails", id=",".join(batch), maxResults=50
+            )
             for item in body.get("items") or []:
                 sn = item["snippet"]
                 result.append(
@@ -120,6 +147,10 @@ class YouTubeClient:
                         title=sn.get("title") or "",
                         description=sn.get("description") or "",
                         published_at=_parse_dt(sn["publishedAt"]),
+                        duration_seconds=parse_iso_duration(
+                            (item.get("contentDetails") or {}).get("duration")
+                        ),
+                        live=sn.get("liveBroadcastContent") in ("live", "upcoming"),
                     )
                 )
         return result

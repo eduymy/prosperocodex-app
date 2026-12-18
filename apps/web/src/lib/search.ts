@@ -103,6 +103,7 @@ export const ageInDays = (iso: string, now: Date) => Math.floor((now.getTime() -
 const SOURCE_KIND_LABELS: Record<string, string> = {
   github: "GitHub",
   youtube: "YouTube",
+  youtube_transcript: "YouTube · transcripción",
   reddit: "Reddit",
   manual: "Manual",
 };

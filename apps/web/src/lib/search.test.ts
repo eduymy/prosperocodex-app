@@ -7,6 +7,7 @@ import {
   makeSnippet,
   normalizeQuery,
   parseSearchParams,
+  sourceKindLabel,
   type SearchRow,
 } from "./search";
 
@@ -212,5 +213,13 @@ describe("buildSearchResponse", () => {
     expect(body.firmware).toBeNull();
     expect(body.results).toEqual([]);
     expect(body.warnings.map((w) => w.kind)).toEqual(["degraded"]);
+  });
+});
+
+describe("sourceKindLabel", () => {
+  it("labels every source kind, including video transcripts (SPEC008)", () => {
+    expect(sourceKindLabel("github")).toBe("GitHub");
+    expect(sourceKindLabel("youtube_transcript")).toBe("YouTube · transcripción");
+    expect(sourceKindLabel("unknown")).toBe("unknown");
   });
 });
