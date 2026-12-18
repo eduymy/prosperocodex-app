@@ -74,7 +74,7 @@ Orden recomendado: de arriba abajo. Cada tarea termina con sus tests en verde. E
   - Con la BD local y la clave real: `index` transcribe 2–3 vídeos cortos dentro de los topes.
   - `/buscar` con `next build` + `next start` enlaza al minuto correcto.
   - Con el interruptor apagado no salen transcripciones. *(CA8, CA10, CA13, RNF)*
-- [ ] **T16 — Despliegue en dos pasos** (orquestador y usuario):
+- [x] **T16 — Despliegue en dos pasos** (orquestador y usuario):
   1. Migraciones, workers y workflow → CI → `migrate` (lo aprueba el usuario) → `index` en producción. Las transcripciones de la ventana (~187 min) se completan en unos 2 días dentro de los topes, sin dejar `/buscar` degradado.
   2. Web → Vercel → `/buscar` muestra un resultado de vídeo que enlaza al minuto correcto. *(CA11)*
 
@@ -94,3 +94,5 @@ Orden recomendado: de arriba abajo. Cada tarea termina con sus tests en verde. E
 | CA11 | T9, T16 |
 | CA12 | T14 |
 | CA13 | T2, T3, T7, T15 |
+
+- Desplegada el 18-12-2026: d7bacaa (migraciones y workers, `migrate` aprobado) y 170b6de (web). En producción, `/api/search?q=jailbreak` devuelve 11 fragmentos de transcripción con `start_seconds` y `url_at` (`&t=318s`…), y `/buscar` muestra "Vídeo · 5:18" enlazado al minuto. Los minutos de vídeo que faltan se transcriben en los días siguientes dentro de los topes.

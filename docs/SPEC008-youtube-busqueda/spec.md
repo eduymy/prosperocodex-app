@@ -1,5 +1,5 @@
 # SPEC008 — YouTube en la búsqueda
-Estado: approved   ·   Depende de: SPEC005, SPEC007
+Estado: done   ·   Depende de: SPEC005, SPEC007
 
 ## Contexto
 `youtube-sync` (SPEC005) guarda los vídeos recientes de los canales curados en `public.documents`, solo con el título y la descripción. Sin transcripciones (D5 de SPEC005): la API oficial solo da los subtítulos al dueño del canal, y las vías no oficiales van contra los términos de YouTube y están bloqueadas desde las IPs de Actions. El índice de SPEC007 trocea cada vídeo en un solo chunk (título + descripción). Por eso la búsqueda no encuentra lo que se **dice** en el vídeo y no puede llevar al minuto en que se dice.
