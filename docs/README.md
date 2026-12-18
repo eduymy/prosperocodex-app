@@ -18,6 +18,7 @@ Estados: `planned` (prevista, sin redactar) · `draft` · `approved` · `in-prog
 | [SPEC012](SPEC012-sistema-diseno/spec.md) | Sistema de diseño con shadcn/ui | done | SPEC006, SPEC011 | Tema (claro/oscuro con interruptor), componentes shadcn/ui sobre Tailwind, menú lateral en el panel, indicador de guardado en los botones del panel (spinner y botón desactivado mientras se envía, para que no se pulse dos veces), gráficos con los charts de shadcn/ui (sparklines de actividad en el ranking, matriz visual de firmware), badges de estado (Activo/Obsoleto/Alerta), Bento Grid para alertas y tarjetas de vídeo con miniatura, y revisión de usabilidad y accesibilidad. Crea las skills `ui-design-system` y `data-visualization`. |
 | [SPEC007](SPEC007-rag-embeddings/spec.md) | RAG y embeddings | done | SPEC002, SPEC005, SPEC006 | Troceado de README, releases y vídeos (con SPEC008, segmentos con timestamp), embeddings con Gemini detrás de una interfaz, búsqueda híbrida (texto + vector) con time-decay y filtro de firmware, buscador público `/buscar` con fuentes citadas (sin respuesta generada), ajustes en el panel y extracción de firmware con LLM de respaldo. Crea la skill `hybrid-rag`. |
 | [SPEC008](SPEC008-youtube-busqueda/spec.md) | YouTube en la búsqueda | approved | SPEC005, SPEC007 | Transcripciones con timestamp de los vídeos que ya ingiere SPEC005, hechas por Gemini a partir de la URL pública (Flash-Lite, con topes diarios e interruptor en el panel), troceadas por segmento sobre el índice de SPEC007; `/buscar` enlaza al minuto exacto y nunca muestra la transcripción completa. |
+| [SPEC013](SPEC013-rediseno-publico/spec.md) | Rediseño visual de la web pública | approved | SPEC003, SPEC004, SPEC005, SPEC007, SPEC012 | Portada como presentación (hero, tarjetas de sección y "Qué ofrece"), `/ranking` y `/firmware` propios, iconos de fuente y miniaturas en `/buscar`, imágenes en cascada en el bento (icono de catálogo en `documents.image_url`, imagen social de GitHub o portada generada) y movimiento con Motion y View Transitions (+40 KB de JS como máximo, con movimiento reducido). Va antes de la web de SPEC008 (T10–T13). |
 | SPEC009 | Chat a dos columnas | planned | SPEC007, SPEC008 | Respuesta con fuentes citadas a la izquierda y vídeos relacionados a la derecha. |
 | SPEC010 | Fuente X | planned | SPEC005, SPEC006 | Conector de la API de X (de pago por uso) para cuentas curadas. Condicionada a decidir el gasto en créditos. |
 
@@ -30,6 +31,7 @@ Estados: `planned` (prevista, sin redactar) · `draft` · `approved` · `in-prog
 
 ## Ideas sin spec
 
+- Guía de uso: un recorrido o una guía que enseñe a usar la herramienta (buscar con firmware, leer la vigencia, alertas y radar). Se enlaza desde el bloque "Qué ofrece" de la portada (D6 de SPEC013).
 - Discord: solo con un bot invitado por los administradores de cada servidor (ver D9 de SPEC005).
 - Panel: MFA y recuperación de contraseña por email (requiere SMTP; ver D7 de SPEC006).
 - Firmware: detectar automáticamente la última versión publicada por Sony y proponerla en el panel (ver D3 de SPEC011).
