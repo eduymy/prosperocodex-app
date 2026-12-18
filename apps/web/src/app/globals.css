@@ -273,30 +273,73 @@ html[data-motion="on"]:not([data-hydrated]) [data-stagger] > [data-reveal-item] 
   --src-other: oklch(0.708 0 0);
 }
 
-/* Hero of the home page (SPEC013 / D1): a slow drifting wash of the foreground colour over the page
-   background. Purely CSS and decorative. It is paused from the hero button (:has [aria-pressed=true]) and
-   it is still with reduced motion. The tint is <= 7 %: with 12 % the muted paragraph measured 4.24:1 (< 4.5) in light, so text keeps AA. */
+/* Hero of the home page (SPEC013 / D1): two blurred colour blobs that drift slowly behind the hero.
+   Purely CSS and decorative. Paused from the hero button (:has [aria-pressed=true]) and still with reduced
+   motion. Placed right/bottom so the title and the muted paragraph (left/top) keep AA (the old full-width
+   grey wash at 12 % gave 4.24:1 and at 7 % was invisible). */
 .hero-bg {
-  background:
-    radial-gradient(40% 60% at 20% 30%, color-mix(in oklab, var(--foreground) 7%, transparent), transparent 70%),
-    radial-gradient(35% 55% at 80% 70%, color-mix(in oklab, var(--foreground) 5%, transparent), transparent 70%);
-  background-size: 140% 140%;
-  background-position: 0% 0%;
-  animation: hero-drift 18s ease-in-out infinite alternate;
+  --hero-a: oklch(0.7 0.16 285);
+  --hero-b: oklch(0.75 0.14 200);
+  --hero-mix: 20%;
+  overflow: hidden;
+  /* Text lives on the left: fade the blobs out there so it keeps AA through the whole cycle. */
+  mask-image: linear-gradient(to right, transparent 50%, #000 95%);
 }
-.hero:has([aria-pressed="true"]) .hero-bg {
+.dark .hero-bg {
+  --hero-a: oklch(0.55 0.2 285);
+  --hero-b: oklch(0.55 0.15 200);
+  --hero-mix: 38%;
+}
+/* Two colour blobs kept to the right and bottom of the hero, away from the title and the paragraph (left/top),
+   so the text keeps AA. They move with transform (GPU), not background-position. */
+.hero-bg::before,
+.hero-bg::after {
+  content: "";
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(48px);
+  will-change: transform;
+}
+.hero-bg::before {
+  width: 55%;
+  aspect-ratio: 1;
+  right: -12%;
+  top: -25%;
+  background: color-mix(in oklab, var(--hero-a) var(--hero-mix), transparent);
+  animation: hero-orbit-a 14s ease-in-out infinite alternate;
+}
+.hero-bg::after {
+  width: 45%;
+  aspect-ratio: 1;
+  right: 4%;
+  bottom: -45%;
+  background: color-mix(in oklab, var(--hero-b) var(--hero-mix), transparent);
+  animation: hero-orbit-b 17s ease-in-out infinite alternate;
+}
+.hero:has([aria-pressed="true"]) .hero-bg::before,
+.hero:has([aria-pressed="true"]) .hero-bg::after {
   animation-play-state: paused;
 }
-@keyframes hero-drift {
+@keyframes hero-orbit-a {
   from {
-    background-position: 0% 0%;
+    transform: translate(0, 0) scale(1);
   }
   to {
-    background-position: 100% 100%;
+    transform: translate(-18%, 22%) scale(1.15);
+  }
+}
+@keyframes hero-orbit-b {
+  from {
+    transform: translate(0, 0) scale(1);
+  }
+  to {
+    transform: translate(-20%, -20%) scale(0.9);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hero-bg {
+  .hero-bg::before,
+  .hero-bg::after {
     animation: none;
   }
 }
+
