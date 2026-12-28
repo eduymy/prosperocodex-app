@@ -1,5 +1,5 @@
 # SPEC022 — Identidad y cabecera
-Estado: approved   ·   Depende de: SPEC012, SPEC013, SPEC021
+Estado: in-progress   ·   Depende de: SPEC012, SPEC013, SPEC021
 
 ## Contexto
 La web pública es casi toda en grises: la cabecera es texto sobre blanco, no hay logo y la pestaña del navegador lleva un icono sin relación con la marca. El usuario la ve sosa y demasiado informativa, y pidió un aire más moderno y un logo que acompañe al nombre (28-12-2026). Va antes del lanzamiento público (SPEC018).

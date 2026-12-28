@@ -13,8 +13,13 @@ Manda `docs/SPEC012-sistema-diseno/spec.md`: si esta skill la contradice, se cor
   `grep -rnE "(sky|red|green|emerald|amber|yellow|neutral|gray|zinc|slate|blue|purple|violet|orange|rose|pink|indigo|teal|cyan|lime|fuchsia|stone)-[0-9]" src/app src/components --include=*.tsx | grep -v components/ui/`
 - Si falta un color, se añade un token (en claro y en oscuro) y se mide el contraste en los dos temas.
 - Estética **neutra**: el color se reserva para los estados.
-- Fuente Geist (sans y mono). Variante oscura por clase (`@custom-variant dark`).
-- **Tema**: claro, oscuro o sistema, en `localStorage.theme`. `ThemeScript` en `<head>` aplica la clase antes del primer pintado. `ThemeToggle` son tres botones con `aria-pressed`, sin menú de Radix (con menú, `/` subía 45 KB). El layout raíz **no lee `cookies()`**: haría dinámicas todas las páginas.
+- Fuente Geist (sans y mono); Syne en el nombre y los títulos principales (ver Marca). Variante oscura por clase (`@custom-variant dark`).
+- **Tema**: claro, oscuro o sistema, en `localStorage.theme`. `ThemeScript` en `<head>` aplica la clase antes del primer pintado. La cabecera pública usa `ThemeSwitch` (un botón que alterna claro y oscuro) y el panel, `ThemeToggle` (tres botones con `aria-pressed`, sin menú de Radix); comparten `theme-store.ts` y `lib/theme.ts`. Nada de menús de Radix aquí (con uno, `/` subía 45 KB). El layout raíz **no lee `cookies()`**: haría dinámicas todas las páginas.
+
+## Marca (SPEC022)
+- **Logo**: `Logo` (`src/components/brand/logo.tsx`, servidor): `currentColor`, decorativo salvo que reciba `label`, tamaño con `size-*`. La geometría está en `logo-geometry.ts`; `src/app/icon.svg` la repite (test `logo.test.ts`), y `favicon.ico` y `apple-icon.png` se generan desde ese SVG. Sin símbolos de Sony o PlayStation.
+- **Colores**: `bg-brand` + `text-brand-foreground` (franja o bloque índigo), `bg-brand-accent` + `text-brand-accent-foreground` (lavanda de la sección actual, con algo más que color: peso), `bg-brand-surface` (píldora del menú) y `ring-brand-ring` con `ring-offset-brand` (foco sobre índigo; `ring-ring` no llega a 3:1 ahí). Dentro de una `card` sobre el índigo se usan los tokens normales. No sirven para estados de vigencia ni para el panel.
+- **Syne**: clase `font-display`, siempre con `font-bold` (solo se carga el 700). Solo el nombre y los `h1` públicos. La carga `app/(public)/layout.tsx` (`components/brand/fonts.ts`); fuera de `(public)` cae en Geist.
 
 ## Componentes (`src/components/ui/`)
 `button`, `badge`, `card`, `input`, `label`, `native-select`, `textarea`, `table` (con `regionLabel`: la región con scroll es enfocable y tiene nombre), `sheet` (cajón móvil), `alert-dialog`, `submit-button`, `confirm-dialog` (+ `confirm-dialog-content`) y `chart` (Recharts, ver la skill `data-visualization`). El helper es `cn` de `src/lib/utils.ts` (`clsx` + `tailwind-merge`).
