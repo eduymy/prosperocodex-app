@@ -11,7 +11,7 @@ Una sola entrega de la web (D6), con la migración antes:
 - Solo un agente usa Playwright MCP a la vez. Los demás, `scripts/browser.mjs`.
 
 ## BD (`backend`)
-- [ ] **T1 — Reabrir un candidato.** Función `admin_reopen_candidate(candidate_id uuid)`, con el patrón de `admin_unapprove_candidate`:
+- [x] **T1 — Reabrir un candidato.** Función `admin_reopen_candidate(candidate_id uuid)`, con el patrón de `admin_unapprove_candidate`:
   - pasa a `pending` un candidato `approved` o `ignored`, y borra `ignored_reason`, `reviewed_at` y `reviewed_by`;
   - si estaba aprobado, su repo pasa a `tracked = false` en la misma transacción;
   - errores: `42501` sin admin, `P0002` si no existe y `55000` si ya estaba pendiente. Sin permiso para `anon`;
