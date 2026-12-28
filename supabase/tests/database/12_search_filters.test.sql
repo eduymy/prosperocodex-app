@@ -1,7 +1,7 @@
 -- SPEC015 / T1 — search_chunks_filtered: filters applied before scoring (CA2), and the old
 -- 4-argument search_chunks keeps working.
 begin;
-select plan(38);
+select plan(46);
 
 update public.embedding_index set model = 'test-model-a', dimension = 768;
 update public.search_settings
@@ -170,10 +170,28 @@ select is((select array_agg(chunk_id order by score desc, chunk_id) from public.
   (select array_agg(chunk_id order by score desc, chunk_id) from public.search_chunks_filtered('zqsf', null, null, 50)),
   'search_chunks equals the unfiltered new function');
 
+-- channel_id in the output (T1b) -----------------------------------------------------------------------
+select is((select string_agg(title || '=' || coalesce(channel_id, 'null'), ',' order by title)
+             from public.search_chunks_filtered('zqsf', null, null, 50, array['video', 'transcripcion'])),
+  'SfTranscript1=UC-sf-1,SfVideo1=UC-sf-1,SfVideo2=UC-sf-2', 'channel_id: videos and transcripts carry their channel');
+select is((select count(*)::int from public.search_chunks_filtered('zqsf', null, null, 50, array['readme', 'release', 'manual'])
+            where channel_id is not null), 0, 'channel_id is NULL for github and manual');
+select is((select count(*)::int from public.search_chunks_filtered('zqsf', null, null, 50, array['manual'])
+            where channel_id is null), 1, 'channel_id is NULL for manual (row present)');
+select is((select pg_get_function_result('public.search_chunks(text, extensions.vector, numeric, int)'::regprocedure)),
+  'TABLE(chunk_id uuid, document_id uuid, content text, title text, source_url text, source_kind source_kind, published_at timestamp with time zone, last_verified_at timestamp with time zone, firmware_min numeric, firmware_max numeric, firmware_source text, status content_status, firmware_match boolean, score double precision, text_rank integer, vector_rank integer, decay double precision, start_seconds integer)',
+  'search_chunks keeps its exact output (no channel_id)');
+select is((select pg_get_function_result('public.search_chunks_filtered(text, extensions.vector, numeric, int, text[], timestamptz, public.content_status[], text, text)'::regprocedure)
+             like '%start_seconds integer, channel_id text)'), true, 'search_chunks_filtered ends with channel_id');
+select is((select count(*)::int from public.search_chunks('zqsf', null, null, 50)), 50, 'search_chunks still returns rows after the change');
+
 -- Permissions ------------------------------------------------------------------------------------------
 set local role anon;
 select is((select count(*)::int from public.search_chunks_filtered('zqsf', null, null, 50, null, null, null, null, 'UC-sf-1')), 2,
   'anon can filter by channel (definer helper)');
+select is((select string_agg(distinct channel_id, ',') from public.search_chunks_filtered('zqsf', null, null, 50, array['video'])),
+  'UC-sf-1,UC-sf-2', 'anon sees channel_id through the definer helper');
+select throws_ok($$select raw from public.documents limit 1$$, '42501', null, 'anon still cannot read documents.raw');
 reset role;
 
 select * from finish();

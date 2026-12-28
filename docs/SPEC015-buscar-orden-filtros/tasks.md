@@ -27,6 +27,7 @@ Orden recomendado: de arriba abajo. Cada tarea termina con sus tests en verde. E
   *(RF4, D4, CA2)*
 
 ## Web (`frontend`)
+- [x] **T1b — `channel_id` en la salida** *(backend; decisión del usuario, 28-12-2026)*. Los resultados no traían el canal, y sin él no hay enlace "Solo este canal" (D6). Migración nueva: `search_chunks_filtered` devuelve además `channel_id` (última columna; `NULL` salvo en `youtube` y `youtube_transcript`), sin exponer `documents.raw`. `search_chunks` mantiene su salida. Se despliega con su propio `migrate` antes de la web. *(CA2)*
 - [ ] **T2 — Parámetros validados.** En `apps/web/src/lib/search.ts`, el parseo de `orden` (`relevancia|fecha`), `fuente` (varios), `desde` (`semana|mes|año`), `estado` (`activo`, `ocultar-alerta`, o el que ya existe por defecto), `repo` (`owner/repo`) y `canal`.
   - Un valor desconocido se ignora y se devuelve un aviso. Nunca da error.
   - Lista de filtros aplicados para los chips y la API.
