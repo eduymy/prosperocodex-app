@@ -63,13 +63,25 @@ La sesión principal (Opus) **orquesta**: redacta y mantiene las specs y los `ta
 - Las tareas que cruzan capas se dividen: primero `backend` (migración), después `frontend` sobre esa migración. El diseño (`ux-design`) va sobre una pantalla que ya funciona, o en paralelo si no toca la misma.
 - Se pueden lanzar a la vez agentes con tareas independientes que no toquen los mismos ficheros.
 - **Colaboración directa**:
-  - El diseño se revisa **una vez por spec**, en una pasada final de `ux-design` con el navegador headless de `scripts/browser.mjs` (la última tarea visible de la spec). `frontend` solo lanza a `ux-design` en una tarea si el encargo lo pide (pantallas con mucha interacción nueva), y en una sola ronda.
+  - El diseño se revisa **una vez por spec**, en una pasada final de `ux-design` con el navegador (Playwright MCP; ver "Navegador y plugins") (la última tarea visible de la spec). `frontend` solo lanza a `ux-design` en una tarea si el encargo lo pide (pantallas con mucha interacción nueva), y en una sola ronda.
   - `backend` y `frontend`, si trabajan a la vez y el encargo da el nombre del otro, pueden consultarse el contrato de datos con `SendMessage`.
   - Nada de eso cambia el alcance, el orden de despliegue ni la spec: lo que lo haga vuelve al orquestador.
 - Los agentes **no** hacen commits ni push, no tocan producción y nunca aprueban `migrate`. Tampoco marcan `[x]` en `tasks.md`: eso lo hace el orquestador cuando ha revisado el diff y la verificación está en verde.
 - El orquestador no da por buena una tarea por el informe del agente:
-  - **por tarea**, verificación ligera: revisa el diff, ejecuta el build con la medición que pida la spec y un script de navegador sobre lo que cambia;
+  - **por tarea**, verificación ligera: revisa el diff, ejecuta el build con la medición que pida la spec y una comprobación en el navegador de lo que cambia;
   - **antes del commit**, la verificación completa de las capas tocadas (ver "Verificación y despliegue").
+
+**Navegador y plugins**
+- **Navegador**: Playwright MCP (`.mcp.json`, con versión fija en el `package.json` de la raíz; Edge headless con perfil aislado). Solo contra `next start` en local, nunca contra producción. Los agentes comparten ese navegador, así que **solo uno lo usa a la vez**.
+- `scripts/browser.mjs` queda de respaldo para el login de admin por cookie, las pasadas largas (varios anchos y temas) y cuando dos agentes necesitan navegador a la vez.
+- **Datos temporales** en la BD local: cada agente usa un prefijo propio (`spec017-ux/…`) y borra solo lo suyo.
+- **Plugins**: son apoyo. Si uno choca con este fichero, con una spec o con una skill de `.claude/skills/`, mandan estos.
+  - `/code-review` (integrada en Claude Code, no el plugin de PRs): sobre el diff local antes de un commit grande. Los niveles `max` y `ultra`, solo si los pide el humano.
+  - `frontend-design`: dirección estética de pantallas nuevas (la futura cabecera y el logo), dentro de `ui-design-system`.
+  - `code-simplifier`: solo bajo petición, sin cambiar comportamiento ni alcance.
+  - `superpowers`: solo `systematic-debugging` y `verification-before-completion`. Sus planes, worktrees y ramas no sustituyen el flujo SDD.
+  - `github` (MCP): consultas. La CI, `migrate` y el despliegue se siguen con `gh`.
+  - `skill-creator`: para crear o mejorar las skills del proyecto.
 
 ## Arquitectura (4 capas)
 

@@ -74,5 +74,5 @@ Fuera de `ui/`:
 - **Sin JS** (D6): el contenido en `Suspense` no se ve (prerender parcial), así que la web necesita JS. Aun así, los formularios siguen siendo nativos.
 
 ## Revisión
-- Con `next build` + `next start` (nunca solo `next dev`) y el navegador de `scripts/browser.mjs`, a 375, 768, 1024 y 1280 px.
+- Con `next build` + `next start` (nunca solo `next dev`) y Playwright MCP (`mcp__playwright__*`), a 375, 768, 1024 y 1280 px. `scripts/browser.mjs` queda para el login de admin por cookie y las pasadas largas (ver `testing-conventions`).
 - Los puertos 3100 y 3101 no se usan. El servidor se para por el puerto (`Get-NetTCPConnection -LocalPort <p> -State Listen` → `Stop-Process`), porque parar solo el pnpm deja el node huérfano.

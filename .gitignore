@@ -21,6 +21,9 @@ __pycache__/
 supabase/.temp/
 supabase/.branches/
 
+# Playwright MCP (snapshots and screenshots)
+.playwright-mcp/
+
 # OS / editors
 .DS_Store
 Thumbs.db

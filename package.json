@@ -10,6 +10,7 @@
     "db:test": "supabase test db"
   },
   "devDependencies": {
+    "@playwright/mcp": "0.0.88",
     "playwright-core": "^1.66.0",
     "supabase": "^3"
   },

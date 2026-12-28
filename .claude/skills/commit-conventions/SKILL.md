@@ -24,7 +24,7 @@ Solo el orquestador toca git para escribir. Los subagentes tienen git de solo le
 - Cuerpo opcional con viñetas que digan qué y por qué.
 - **Siempre** termina con una línea en blanco y:
   ```
-  Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+  Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
   ```
 - Se pasa con heredoc (`git commit -F - <<'EOF' … EOF`) para no romper comillas ni acentos.
 
