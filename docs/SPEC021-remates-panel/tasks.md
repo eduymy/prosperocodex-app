@@ -5,7 +5,7 @@ La migración va antes, en su propio commit (`migrate`). La web, T2–T6, va en 
 **Qué se puede hacer a la vez**: T1 (`backend`), T2, T3 y T4 no comparten ficheros. `qa` prueba T2–T4 juntas y es el único que compila.
 
 ## BD (`backend`)
-- [ ] **T1 — Lote seguro.** `admin_ignore_candidates` con `state = 'pending'`, misma firma, permisos y errores. pgTAP: lote mixto (pendiente, aprobado e ignorado), el repo del aprobado sigue en seguimiento, el motivo del ya ignorado no cambia, número devuelto y auditoría solo de lo cambiado. *(RF1, CA1, RNF1)*
+- [x] **T1 — Lote seguro.** `admin_ignore_candidates` con `state = 'pending'`, misma firma, permisos y errores. pgTAP: lote mixto (pendiente, aprobado e ignorado), el repo del aprobado sigue en seguimiento, el motivo del ya ignorado no cambia, número devuelto y auditoría solo de lo cambiado. *(RF1, CA1, RNF1)*
 
 ## Web (`frontend`)
 - [ ] **T2 — Candidatos.**
