@@ -36,7 +36,7 @@ Que el usuario elija el orden (relevancia o más recientes), filtre los resultad
   - Un selector "Ordenar por: relevancia · más recientes" guarda la elección en la URL (`?orden=fecha`) y funciona sin JS.
   - Con "más recientes" se toman los resultados relevantes, los mismos candidatos que con relevancia, y se ordenan por `published_at` descendente.
 - **D2 — Filtros.** Van en la URL y en un formulario GET nativo:
-  - **tipo de fuente** (`?fuente=`): README, release, vídeo, transcripción, catálogo y manual. Se puede elegir más de uno;
+  - **tipo de fuente** (`?fuente=`): README, release, vídeo, transcripción y manual. Se puede elegir más de uno. Sin "catálogo": las apps de catálogo viven en `catalog_apps` y no están en el índice (comprobado en T1, 28-12-2026);
   - **fecha de publicación** (`?desde=semana|mes|año`): última semana, último mes, último año o cualquiera (D5);
   - **estado de vigencia** (`?estado=`): por defecto entran `active` y `warning`, como ahora. Se puede dejar solo `active` u ocultar `warning`. `deprecated` sigue fuera;
   - **repositorio o canal** (`?repo=owner/repo` o `?canal=<id>`): se activa desde un enlace "Solo este repo" o "Solo este canal" en cada tarjeta, y se muestra como un chip que se puede quitar. Sin desplegable (D6).

@@ -3,7 +3,7 @@
 Orden recomendado: de arriba abajo. Cada tarea termina con sus tests en verde. Entre paréntesis va el agente que la implementa; el orquestador revisa el diff y repite la verificación antes de marcarla. Despliegue en dos pasos: T1 (migración) va en su propio commit y se aplica a producción (`migrate`) antes de desplegar la web (T2–T8).
 
 ## Base de datos (`backend`)
-- [ ] **T1 — `search_chunks` con filtros.** Migración nueva, compatible hacia atrás:
+- [x] **T1 — `search_chunks` con filtros.** Hecho como función nueva `search_chunks_filtered` (no sobrecarga, para no hacer ambigua la llamada de 4 argumentos), con el helper `channel_document_ids` y `search_chunks` delegando en ella. `catalogo` queda fuera porque los catálogos no están en el índice (D2). Migración nueva, compatible hacia atrás:
   - una **sobrecarga** de `public.search_chunks`, con los parámetros actuales más `source_kinds text[]`, `published_after timestamptz`, `statuses public.content_status[]`, `repo text` y `channel text`, todos con valores por defecto que equivalen a "sin filtro";
   - la firma actual `(text, vector, numeric, int)` sigue existiendo y se comporta igual, porque la usa la web desplegada. Puede delegar en la nueva;
   - los filtros se aplican **antes** de puntuar, en las dos ramas (texto y vector), como ya ocurre con el firmware. Se mantienen `max_chunks_per_doc`, el time-decay, el interruptor `transcripts_enabled` y la misma salida;
