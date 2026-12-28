@@ -10,6 +10,8 @@ La web funciona en `prosperocodex-app.vercel.app`, pero no está preparada para 
 4. **Sin medición.** No se sabe si alguien usa la web ni qué páginas visita.
 5. **Cabeceras de seguridad.** Solo se envía `Strict-Transport-Security`, que pone Vercel.
 6. **Repositorio público sin licencia.** Sin ella, nadie tiene permiso claro para reutilizar el código.
+7. **Panel más expuesto.** Se entra solo con correo y contraseña. Además, con la sesión caducada, enviar un formulario da un error genérico en vez de llevar al acceso.
+8. **Nadie enseña a usarla.** Quien llega nuevo no sabe qué significan la vigencia, los rangos de firmware o los estados del radar.
 
 ## Objetivo
 Poder anunciar la web sabiendo que aguanta un pico de visitas sin coste, que se encuentra y se comparte bien, y que deja claro qué es y qué no es.
@@ -21,11 +23,13 @@ Poder anunciar la web sabiendo que aguanta un pico de visitas sin coste, que se 
 - **D2 — Dominio propio.** Se compra antes de anunciar, para no cambiar los enlaces después. La dirección actual redirige a la nueva.
 - **D3 — Analítica de Vercel**, sin cookies propias. Incluye 50.000 eventos al mes y se pausa al superarlos, sin cobrar. No se registra lo que se busca.
 - **D4 — Página "Acerca de"** en `/acerca`, enlazada desde el pie de todas las páginas y no desde el menú. Reúne qué es, de dónde salen los datos, contenido excluido, relación con Sony (ninguna), privacidad y contacto.
+- **D5 — Guía de uso** (incluida a petición del usuario, 28-12-2026). Una página corta en `/guia`: buscar con tu firmware, leer la fecha y la vigencia, y usar el radar, las alertas y el ranking. Se enlaza desde el pie y desde "Qué ofrece" en la portada.
+- **D6 — Segundo factor en el panel** (incluido a petición del usuario, 28-12-2026). Código temporal de una aplicación de autenticación, obligatorio para el admin y comprobado también en la BD, no solo en la web. Si se pierde el móvil, se restablece desde el panel de Supabase. La recuperación de contraseña por correo queda fuera.
 
 ## Alcance
-**Dentro**: los seis puntos del contexto y el dominio.
+**Dentro**: los ocho puntos del contexto y el dominio.
 
-**Fuera**: cuentas de usuario, publicidad o donaciones, planes de pago, chat (SPEC009), guía de uso y versión en inglés.
+**Fuera**: cuentas de usuario, publicidad o donaciones, planes de pago, respuestas generadas con IA, recuperación de contraseña por correo y versión en inglés.
 
 ## Requisitos funcionales
 - **RF1 — Límite por visitante.** Según D1. Al superarlo se responde 429. Navegar con normalidad no lo alcanza.
@@ -37,6 +41,9 @@ Poder anunciar la web sabiendo que aguanta un pico de visitas sin coste, que se 
 - **RF7 — Cabeceras de seguridad.** Política de contenido, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` y prohibición de incrustar la web en otra.
 - **RF8 — Errores.** Páginas 404 y de error propias, con enlace al buscador.
 - **RF9 — Dominio.** Según D2. Se actualiza donde la dirección esté escrita.
+- **RF10 — Guía.** Según D5, con ejemplos reales y sin JS propio.
+- **RF11 — Segundo factor.** Según D6, con alta guiada la primera vez. Se despliega sin dejar fuera al admin: primero se activa y se prueba, y después se exige.
+- **RF12 — Sesión caducada.** Al enviar un formulario del panel sin sesión se va al acceso, con un aviso y vuelta a la misma página.
 
 ## Requisitos no funcionales
 - **RNF1** — Coste: 0 € más el dominio. El plan gratuito de Vercel es para uso personal y no comercial.
@@ -57,6 +64,9 @@ Un contador diario de embeddings de la web y su tope, en los ajustes de búsqued
 - **CA6** — La web y el panel funcionan sin errores de consola con las cabeceras de RF7 (navegador).
 - **CA7** — La web no instala cookies a los visitantes, y la analítica recibe visitas (producción).
 - **CA8** — El dominio responde con HTTPS y la dirección anterior redirige conservando la ruta (producción).
+- **CA10** — La guía se alcanza desde el pie y la portada, y sus ejemplos funcionan (navegador).
+- **CA11** — Sin el segundo factor no se puede leer ni cambiar nada del panel, ni desde la web ni con peticiones directas a la BD (pgTAP y navegador).
+- **CA12** — Con la sesión caducada, enviar un formulario lleva al acceso y no guarda nada (navegador).
 - **CA9** — RNF2 medido, revisión de `ux-design`, `/security-review` y verificación completa en verde.
 
 ## Preguntas abiertas

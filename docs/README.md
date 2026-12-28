@@ -29,7 +29,7 @@ Estados: `planned` (prevista, sin redactar) · `draft` · `approved` · `in-prog
 | [SPEC022](SPEC022-identidad-cabecera/spec.md) | Identidad y cabecera | approved | SPEC012, SPEC013, SPEC021 | Logo propio, color de marca y cabecera pública nueva, con la portada como una sola pieza de color. Dirección «La tempestad», elegida por el usuario entre tres maquetas (28-12-2026). |
 | [SPEC009](SPEC009-preguntas-buscador/spec.md) | Preguntas en el buscador | approved | SPEC007, SPEC011, SPEC015, SPEC017, SPEC022 | `/buscar` aplica a la vista el firmware escrito en la pregunta, muestra encima lo verificado en el radar y da fuentes más variadas. Sustituye al chat con respuesta generada (decisión del usuario, 28-12-2026). Va antes de SPEC018. |
 | SPEC010 | Fuente X | discarded | SPEC005, SPEC006 | Conector de la API de X (de pago por uso) para cuentas curadas. Descartada por el usuario el 28-12-2026. |
-| [SPEC018](SPEC018-lanzamiento/spec.md) | Lanzamiento público | draft | SPEC007, SPEC014, SPEC015, SPEC017, SPEC022 | Preparar la web para anunciarla: proteger la cuota de Gemini, dominio propio, buscadores e imagen para compartir, página "Acerca de", analítica sin cookies y cabeceras de seguridad. El coste se mantiene en 0 € más el dominio (~10–15 €/año). Va después de SPEC022. |
+| [SPEC018](SPEC018-lanzamiento/spec.md) | Lanzamiento público | draft | SPEC007, SPEC014, SPEC015, SPEC017, SPEC022 | Preparar la web para anunciarla: proteger la cuota de Gemini, dominio propio, buscadores e imagen para compartir, página "Acerca de", guía de uso, analítica sin cookies, cabeceras de seguridad y segundo factor en el panel. El coste se mantiene en 0 € más el dominio (~10–15 €/año). Va después de SPEC022. |
 
 ## Pendientes y mantenimiento
 
@@ -43,16 +43,11 @@ Estados: `planned` (prevista, sin redactar) · `draft` · `approved` · `in-prog
 
 - [x] Comprobado el 28-12-2026: las ejecuciones programadas de `index` siguen en verde (las 15 últimas), no queda ningún vídeo por transcribir (`tr_pending = 0`) y el gasto del 27-12 fue de unos 64 min de vídeo en 6 llamadas, frente al tope de 120 min/día, sin topes alcanzados ni 429 sin recuperar.
 
-- [ ] `/buscar` sin JavaScript (28-12-2026, visto en SPEC015/T8): el formulario y los resultados están dentro de un `Suspense` dinámico, así que sin JS solo se ve el fallback (ahora con un `<noscript>` que lo explica). Para arreglarlo, el formulario se tendría que pintar fuera del `Suspense`.
-- [ ] Fragmentos de una transcripción en `/buscar`: salen por relevancia (21:30 antes que 12:34). Podrían ordenarse por `start_seconds` dentro de la tarjeta.
 
 ## Ideas sin spec
 
-- Guía de uso: un recorrido o una guía que enseñe a usar la herramienta (buscar con firmware, leer la vigencia, alertas y radar). Se enlaza desde el bloque "Qué ofrece" de la portada (D6 de SPEC013).
-- Discord: solo con un bot invitado por los administradores de cada servidor (ver D9 de SPEC005).
-- Panel: MFA y recuperación de contraseña por email (requiere SMTP; ver D7 de SPEC006).
+- Panel: recuperación de contraseña por email (requiere SMTP; ver D7 de SPEC006). El MFA está en SPEC018.
 - Firmware: detectar automáticamente la última versión publicada por Sony y proponerla en el panel (ver D3 de SPEC011). Lo detectado desde los repos seguidos es SPEC017.
-- Gitea/Forgejo (Codeberg…): conector de releases cuando aparezca un proyecto relevante fuera de GitHub (ver D13 de SPEC005).
 
 ## Cambios fuera de specs
 

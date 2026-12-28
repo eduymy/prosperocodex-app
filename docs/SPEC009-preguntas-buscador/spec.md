@@ -10,6 +10,11 @@ Pruebas en producción ese mismo día:
 2. **Lo verificado no aparece.** Aun con el filtro, los primeros resultados son vídeos genéricos ("14.42 o inferior"). El radar de 9.00, en cambio, tiene la respuesta directa, con proyectos verificados, y `/buscar` ni lo menciona.
 3. **Poca variedad.** `/buscar` ya agrupa las versiones de un proyecto en una tarjeta, pero pide 10 fragmentos. Si casi todos son del mismo proyecto, quedan muy pocas tarjetas: "que necesito para instalar homebrew en 10.01" da 3 con 8 fragmentos.
 
+Se añaden dos arreglos que estaban apuntados fuera de specs (ampliación aprobada por el usuario el 28-12-2026):
+
+4. **Fragmentos desordenados.** Los de un mismo vídeo salen por relevancia (21:30 antes que 12:34).
+5. **Sin JavaScript no hay buscador.** El formulario y los resultados están dentro de un bloque que se carga después, así que solo se ve un texto que lo explica.
+
 ## Objetivo
 Que quien escriba una pregunta normal, con su firmware dentro, vea primero lo verificado para su consola y después fuentes variadas, sin tener que conocer los filtros.
 
@@ -34,6 +39,8 @@ Que quien escriba una pregunta normal, con su firmware dentro, vea primero lo ve
 - **RF3 — Bloque del radar.** Según D3. Hasta cuatro proyectos, y los que se nombran en la pregunta van primero. Sin datos para ese firmware se dice claramente. Si el radar falla, los resultados se muestran igual.
 - **RF4 — Variedad.** Según D4. Se conservan la agrupación, el orden y los filtros de SPEC015.
 - **RF5 — API.** `/api/search` no cambia sus resultados ni aplica firmware por su cuenta: solo añade un campo con el que ha detectado.
+- **RF6 — Orden dentro del vídeo.** En una tarjeta con varios fragmentos de una transcripción, se ordenan por minuto. El orden entre tarjetas no cambia.
+- **RF7 — Sin JavaScript.** El formulario se ve y se puede enviar. Si los resultados no se pueden mostrar sin JavaScript, la página lo dice.
 
 ## Requisitos no funcionales
 - **RNF1** — Ni una llamada más a Gemini por búsqueda.
@@ -50,6 +57,8 @@ Sin cambios en la BD: `search_chunks_filtered` ya admite pedir más fragmentos. 
 - **CA4** — Con un firmware elegido en el formulario y otro en la pregunta manda el del formulario (navegador).
 - **CA5** — Diez preguntas de referencia, en inglés y en español, comparadas antes y después: ninguna pierde un resultado útil y ninguna muestra menos fuentes distintas (navegador, revisión con el usuario).
 - **CA6** — `/api/search` devuelve los mismos resultados que antes para las mismas peticiones (vitest y `next start`).
+- **CA9** — Los fragmentos de un vídeo salen por minuto, y las tarjetas mantienen su orden (vitest y navegador).
+- **CA10** — Con JavaScript desactivado, el formulario de `/buscar` se ve y se envía, y con él activado no hay saltos al cargar (navegador).
 - **CA7** — RNF1 y RNF2 comprobados, revisión de `ux-design` y verificación completa en verde.
 - **CA8** — Producción y prueba del usuario.
 
