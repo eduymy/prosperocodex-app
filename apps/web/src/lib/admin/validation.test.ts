@@ -5,6 +5,8 @@ import {
   parseAlertType,
   parseCatalog,
   parseCategory,
+  parseCategoryForm,
+  parseCategorySlug,
   parseChannelRequest,
   parseDiscoverySettings,
   parseDismissal,
@@ -12,6 +14,7 @@ import {
   parseFirmwareInfo,
   parseIds,
   parseReason,
+  parseRepoIds,
   parseScoreSettings,
   parseSearchSettings,
   parseTextQuery,
@@ -24,6 +27,8 @@ function form(values: Record<string, string | string[]>): FormData {
   return f;
 }
 
+const SLUGS = ["hen", "exploit", "store"];
+
 const err = (r: { ok: boolean; error?: string }) => (r.ok ? null : r.error);
 
 describe("lines", () => {
@@ -34,12 +39,54 @@ describe("lines", () => {
 
 describe("candidates", () => {
   it("validates category, reason and ids", () => {
-    expect(parseCategory(form({ category: "hen" }))).toEqual({ ok: true, value: "hen" });
-    expect(err(parseCategory(form({ category: "warez" })))).toMatch(/^Categoría/);
+    expect(parseCategory(form({ category: "hen" }), SLUGS)).toEqual({ ok: true, value: "hen" });
+    expect(err(parseCategory(form({ category: "warez" }), SLUGS))).toMatch(/^Categoría/);
+    // The list comes from the database: a new category is valid, a removed one is not.
+    expect(parseCategory(form({ category: "store" }), SLUGS)).toEqual({ ok: true, value: "store" });
+    expect(err(parseCategory(form({ category: "tools" }), SLUGS))).toMatch(/^Categoría/);
+    expect(err(parseCategory(form({ category: "hen" }), []))).toMatch(/^Categoría/);
     expect(err(parseReason(form({ reason: "  " })))).toMatch(/^Motivo/);
     expect(err(parseIds(form({ id: "nope" })))).toMatch(/^Selección/);
     const id = "10000000-0000-0000-0000-000000000001";
     expect(parseIds(form({ id: [id, id] }))).toEqual({ ok: true, value: [id] });
+  });
+});
+
+describe("repo suggestion ids", () => {
+  it("needs at least one valid uuid and dedupes", () => {
+    expect(err(parseRepoIds(form({})))).toMatch(/^Selección/);
+    expect(err(parseRepoIds(form({ repo_id: ["nope", "1; drop"] })))).toMatch(/^Selección/);
+    const id = "10000000-0000-0000-0000-000000000002";
+    expect(parseRepoIds(form({ repo_id: [id, id, "x"] }))).toEqual({ ok: true, value: [id] });
+  });
+});
+
+describe("categories admin form", () => {
+  const ICONS = ["store", "wrench"];
+  const base = { label: "Store", icon: "store", hue: "200", sort_order: "9", keywords: "Store, STORE\nshop,, ", enabled: "on" };
+
+  it("normalizes a valid form", () => {
+    expect(parseCategoryForm(form(base), ICONS)).toEqual({
+      ok: true,
+      value: { label: "Store", icon: "store", hue: 200, keywords: ["store", "shop"], sort_order: 9, enabled: true },
+    });
+    const off = parseCategoryForm(form({ ...base, enabled: "", keywords: "" }), ICONS);
+    expect(off).toMatchObject({ ok: true, value: { keywords: [] } });
+  });
+
+  it("names the invalid field", () => {
+    expect(err(parseCategoryForm(form({ ...base, label: " " }), ICONS))).toMatch(/^Etiqueta/);
+    expect(err(parseCategoryForm(form({ ...base, icon: "skull" }), ICONS))).toMatch(/^Icono/);
+    expect(err(parseCategoryForm(form({ ...base, hue: "360" }), ICONS))).toMatch(/^Tono/);
+    expect(err(parseCategoryForm(form({ ...base, hue: "1.5" }), ICONS))).toMatch(/^Tono/);
+    expect(err(parseCategoryForm(form({ ...base, sort_order: "x" }), ICONS))).toMatch(/^Orden/);
+    expect(err(parseCategoryForm(form({ ...base, keywords: "a".repeat(41) }), ICONS))).toMatch(/^Palabras clave/);
+  });
+
+  it("validates the slug", () => {
+    expect(parseCategorySlug(form({ slug: "mi-cat" }))).toEqual({ ok: true, value: "mi-cat" });
+    expect(err(parseCategorySlug(form({ slug: "Mi Cat" })))).toMatch(/^Identificador/);
+    expect(err(parseCategorySlug(form({ slug: "a".repeat(41) })))).toMatch(/^Identificador/);
   });
 });
 
@@ -75,12 +122,15 @@ describe("alerts", () => {
   };
 
   it("validates settings", () => {
-    const r = parseAlertSettings(form(settings));
+    const r = parseAlertSettings(form(settings), SLUGS);
     expect(r.ok && r.value.ps5_terms).toEqual(["ps5", "playstation 5"]);
-    expect(err(parseAlertSettings(form({ ...settings, youtube_max_results: "51" })))).toMatch(/^Vídeos por canal/);
-    expect(err(parseAlertSettings(form({ ...settings, half_life_hours: "0" })))).toMatch(/^Vida media/);
-    expect(err(parseAlertSettings(form({ ...settings, ps5_terms: "" })))).toMatch(/^Términos de PS5/);
-    expect(err(parseAlertSettings(form({ ...settings, release_alert_categories: "warez" })))).toMatch(/^Categorías/);
+    expect(err(parseAlertSettings(form({ ...settings, youtube_max_results: "51" }), SLUGS))).toMatch(/^Vídeos por canal/);
+    expect(err(parseAlertSettings(form({ ...settings, half_life_hours: "0" }), SLUGS))).toMatch(/^Vida media/);
+    expect(err(parseAlertSettings(form({ ...settings, ps5_terms: "" }), SLUGS))).toMatch(/^Términos de PS5/);
+    expect(err(parseAlertSettings(form({ ...settings, release_alert_categories: "warez" }), SLUGS))).toMatch(/^Categorías/);
+    const withStore = parseAlertSettings(form({ ...settings, release_alert_categories: ["store", "store"] }), SLUGS);
+    expect(withStore.ok && withStore.value.release_alert_categories).toEqual(["store"]);
+    expect(err(parseAlertSettings(form({ ...settings, release_alert_categories: "tools" }), SLUGS))).toMatch(/^Categorías/);
   });
 
   it("validates alert types", () => {

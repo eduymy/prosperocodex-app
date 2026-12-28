@@ -13,8 +13,9 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatDateTime, pageOf } from "@/lib/admin/format";
 import { getAdminSupabase } from "@/lib/admin/supabase";
-import { CATEGORIES } from "@/lib/admin/validation";
-import { CATEGORY_LABELS } from "@/lib/ranking";
+import { selectorOptions } from "@/lib/categories";
+import { parseCategoryMatch, preselectedSlug, suggestionText, type CategoryMatch } from "@/lib/category-suggestion";
+import { getCategories } from "@/lib/get-categories";
 
 const STATES = { pending: "Pendientes", approved: "Aprobados", ignored: "Ignorados" } as const;
 type State = keyof typeof STATES;
@@ -44,6 +45,10 @@ async function Candidates({ searchParams }: Props) {
   const q = (first(params.q) ?? "").trim().slice(0, 100);
   const { page, from, to } = pageOf(params.pagina);
 
+  const cats = await getCategories();
+  if (!cats.ok) return <p role="alert">No se han podido cargar las categorías.</p>;
+  const categoryOptions = selectorOptions(cats.categories);
+
   const supabase = await getAdminSupabase();
   let query = supabase
     .from("github_candidates")
@@ -59,6 +64,17 @@ async function Candidates({ searchParams }: Props) {
   const rows = (data ?? []) as Candidate[];
   const total = count ?? 0;
   const bulk = state === "pending";
+  // One `category_match` call per row of the page (max 50, in parallel): only where approving is possible.
+  const offered = categoryOptions.map((o) => o.slug);
+  const matches = new Map<string, CategoryMatch | null>();
+  if (state !== "approved") {
+    await Promise.all(
+      rows.map(async (c) => {
+        const { data: m } = await supabase.rpc("category_match", { full_name: c.full_name, description: c.description ?? "", topics: c.topics });
+        matches.set(c.id, parseCategoryMatch(m));
+      }),
+    );
+  }
   const here = `/admin/candidatos?estado=${state}${q ? `&q=${encodeURIComponent(q)}` : ""}&pagina=${page}`;
   const pageLink = (p: number) => `/admin/candidatos?estado=${state}${q ? `&q=${encodeURIComponent(q)}` : ""}&pagina=${p}`;
 
@@ -112,7 +128,10 @@ async function Candidates({ searchParams }: Props) {
               </TableRow>
             </TableHeader>
             <TableBody className="max-xl:block">
-              {rows.map((c) => (
+              {rows.map((c) => {
+                const match = matches.get(c.id) ?? null;
+                const suggestion = suggestionText(match);
+                return (
                 <TableRow key={c.id} className="max-xl:grid max-xl:grid-cols-[auto_minmax(0,1fr)] max-xl:gap-x-2 max-xl:py-2">
                   {bulk && (
                     <TableCell className="align-top">
@@ -188,16 +207,29 @@ async function Candidates({ searchParams }: Props) {
                             <Label htmlFor={`cat-${c.id}`} className="text-xs">
                               Categoría
                             </Label>
-                            <NativeSelect id={`cat-${c.id}`} aria-label={`Categoría de ${c.full_name}`} name="category" defaultValue="" required size="sm">
+                            <NativeSelect
+                              id={`cat-${c.id}`}
+                              aria-label={`Categoría de ${c.full_name}`}
+                              aria-describedby={suggestion ? `cat-hint-${c.id}` : undefined}
+                              name="category"
+                              defaultValue={preselectedSlug(match, offered)}
+                              required
+                              size="sm"
+                            >
                               <NativeSelectOption value="" disabled>
                                 Elige…
                               </NativeSelectOption>
-                              {CATEGORIES.map((cat) => (
-                                <NativeSelectOption key={cat} value={cat}>
-                                  {CATEGORY_LABELS[cat]}
+                              {categoryOptions.map((cat) => (
+                                <NativeSelectOption key={cat.slug} value={cat.slug}>
+                                  {cat.label}
                                 </NativeSelectOption>
                               ))}
                             </NativeSelect>
+                            {suggestion && (
+                              <p id={`cat-hint-${c.id}`} className="text-xs text-muted-foreground">
+                                {suggestion}
+                              </p>
+                            )}
                           </div>
                           <SubmitButton size="sm" pendingText="Aprobando…" aria-label={`Aprobar ${c.full_name}`}>
                             Aprobar
@@ -222,7 +254,8 @@ async function Candidates({ searchParams }: Props) {
                     </TableCell>
                   )}
                 </TableRow>
-              ))}
+                );
+              })}
             </TableBody>
           </Table>
           {bulk && (

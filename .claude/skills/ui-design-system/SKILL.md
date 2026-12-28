@@ -55,7 +55,7 @@ Fuera de `ui/`:
 - Con medida: `HoverLift` no se anida (salta), y `Stagger` limita el retraso a 12 elementos.
 
 ## Imágenes (SPEC013, D3 y D7)
-- **`AppImage`** (`src/components/app-image.tsx`, servidor) con `resolveAppImage` (`src/lib/app-image.ts`): miniatura de YouTube → icono de catálogo (`catalog_apps.image_url`, expuesto en `active_alerts.image_url`) → imagen social de GitHub (`opengraph.githubassets.com/1/<owner>/<repo>`) → portada generada (`AppCover`, solo CSS, por `Category` o `AlertType`).
+- **`AppImage`** (`src/components/app-image.tsx`, servidor) con `resolveAppImage` (`src/lib/app-image.ts`): miniatura de YouTube → icono de catálogo (`catalog_apps.image_url`, expuesto en `active_alerts.image_url`) → imagen social de GitHub (`opengraph.githubassets.com/1/<owner>/<repo>`) → portada generada (`AppCover`, de servidor y solo CSS; con una categoría usa su `icon` y su `hue` de la BD, y con `alert` usa el tipo de alerta). Los iconos de categoría salen de una lista cerrada, `CATEGORY_ICONS` en `src/lib/category-icons.ts` (D5 de SPEC016). Una clave desconocida cae en el genérico (`Tag`). Un icono nuevo para categorías se añade a esa lista, y el selector de `/admin/categorias` lo ofrece.
 - `RemoteImage` es la única parte cliente: si la imagen falla (`onError`), pone la portada ya renderizada en el servidor. La imagen social responde 200 incluso con repos inexistentes.
 - **`images.remotePatterns`** cerrado a `https` en `i.ytimg.com` (`/vi/**`), `opengraph.githubassets.com` y `raw.githubusercontent.com`. Un host nuevo es una decisión de spec.
 - En tamaños pequeños (`compact`, 1/1) la imagen social se recorta al avatar del propietario (`crop="avatar"`) y la portada pasa a `iconOnly`.

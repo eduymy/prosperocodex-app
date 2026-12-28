@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildRanking,
-  CATEGORY_LABELS,
+  categoryTabs,
   formatRelative,
   formatScore,
   formatTrend,
@@ -9,6 +9,7 @@ import {
   rankingHref,
   type RankingRow,
 } from "./ranking";
+import type { RepoCategory } from "./categories";
 
 function row(overrides: Partial<RankingRow>): RankingRow {
   return {
@@ -36,37 +37,56 @@ function row(overrides: Partial<RankingRow>): RankingRow {
   };
 }
 
-describe("CATEGORY_LABELS", () => {
-  it("has a Spanish label for every category in the DB check", () => {
-    expect(CATEGORY_LABELS).toEqual({
-      hen: "HEN",
-      exploit: "Exploits",
-      payload: "Payloads",
-      "game-manager": "Gestores de juegos",
-      emulator: "Emuladores",
-      themes: "Temas",
-      network: "Red",
-      tools: "Herramientas",
-    });
+const cat = (slug: string, sort_order: number, enabled = true): RepoCategory => ({
+  slug,
+  label: slug.toUpperCase(),
+  icon: "tag",
+  hue: 10,
+  keywords: [],
+  sort_order,
+  enabled,
+});
+
+describe("categoryTabs", () => {
+  const rows = [row({ category: "zeta" }), row({ category: "alpha" }), row({ category: "alpha" })];
+
+  it("uses the enabled categories in the order given, also the ones with no repos", () => {
+    const tabs = categoryTabs([cat("store", 1), cat("old", 2, false), cat("hen", 3)], rows);
+    expect(tabs).toEqual([
+      { slug: "store", label: "STORE" },
+      { slug: "hen", label: "HEN" },
+    ]);
+  });
+
+  it("falls back to the slugs present in the rows when the categories failed", () => {
+    expect(categoryTabs(null, rows)).toEqual([
+      { slug: "alpha", label: "alpha" },
+      { slug: "zeta", label: "zeta" },
+    ]);
   });
 });
 
 describe("parseCategory", () => {
+  const valid = ["emulator", "game-manager", "hen", "store"];
+
   it("returns null when missing or empty", () => {
-    expect(parseCategory(undefined)).toBeNull();
-    expect(parseCategory(null)).toBeNull();
-    expect(parseCategory("")).toBeNull();
+    expect(parseCategory(undefined, valid)).toBeNull();
+    expect(parseCategory(null, valid)).toBeNull();
+    expect(parseCategory("", valid)).toBeNull();
   });
 
   it("accepts known slugs, also from repeated params", () => {
-    expect(parseCategory("emulator")).toBe("emulator");
-    expect(parseCategory(["game-manager", "hen"])).toBe("game-manager");
+    expect(parseCategory("emulator", valid)).toBe("emulator");
+    expect(parseCategory("store", valid)).toBe("store");
+    expect(parseCategory(["game-manager", "hen"], valid)).toBe("game-manager");
   });
 
-  it("flags unknown values, including prototype keys", () => {
-    expect(parseCategory("xxx")).toBe("invalid");
-    expect(parseCategory("Emulator")).toBe("invalid");
-    expect(parseCategory("toString")).toBe("invalid");
+  it("flags unknown values, including prototype keys and disabled categories", () => {
+    expect(parseCategory("xxx", valid)).toBe("invalid");
+    expect(parseCategory("Emulator", valid)).toBe("invalid");
+    expect(parseCategory("toString", valid)).toBe("invalid");
+    expect(parseCategory("tools", valid)).toBe("invalid");
+    expect(parseCategory("hen", [])).toBe("invalid");
   });
 });
 
@@ -135,14 +155,17 @@ describe("buildRanking", () => {
     expect(r.archived.map((i) => i.full_name)).toEqual(["d/old"]);
   });
 
-  it("reports the latest sync and the categories present, in canonical order", () => {
-    const r = buildRanking(rows, "hen");
-    expect(r.updatedAt).toBe("2026-12-15T10:00:00Z");
-    expect(r.categories).toEqual(["hen", "exploit", "emulator"]);
+  it("reports the latest sync", () => {
+    expect(buildRanking(rows, "hen").updatedAt).toBe("2026-12-15T10:00:00Z");
+  });
+
+  it("keeps the rows of a category that no longer exists in the unfiltered list", () => {
+    const r = buildRanking([row({ full_name: "x/gone", category: "removed-cat" })], null);
+    expect(r.items.map((i) => i.category)).toEqual(["removed-cat"]);
   });
 
   it("handles an empty view", () => {
-    expect(buildRanking([], null)).toEqual({ updatedAt: null, categories: [], items: [], archived: [] });
+    expect(buildRanking([], null)).toEqual({ updatedAt: null, items: [], archived: [] });
   });
 });
 
@@ -151,5 +174,6 @@ describe("rankingHref", () => {
     expect(rankingHref(null)).toBe("/ranking");
     expect(rankingHref("hen")).toBe("/ranking?categoria=hen");
     expect(rankingHref("hen", "/")).toBe("/?categoria=hen");
+    expect(rankingHref("a b")).toBe("/ranking?categoria=a%20b");
   });
 });

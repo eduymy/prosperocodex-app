@@ -23,8 +23,8 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { Textarea } from "@/components/ui/textarea";
 import { formatDateTime } from "@/lib/admin/format";
 import { getAdminSupabase } from "@/lib/admin/supabase";
-import { CATEGORIES } from "@/lib/admin/validation";
-import { CATEGORY_LABELS } from "@/lib/ranking";
+import { selectorOptions } from "@/lib/categories";
+import { getCategories } from "@/lib/get-categories";
 
 type Settings = {
   alert_ttl_days: number;
@@ -99,6 +99,7 @@ function CatalogForm({ catalog, children }: { catalog?: Catalog; children?: Reac
 
 async function Alerts() {
   const supabase = await getAdminSupabase();
+  const cats = await getCategories();
   const [settings, types, channels, requests, catalogs, alerts] = await Promise.all([
     supabase.from("alert_settings").select("alert_ttl_days, half_life_hours, first_run_days, youtube_max_results, release_alert_categories, ps5_terms, other_platform_terms").eq("id", 1).maybeSingle(),
     supabase.from("alert_types").select("type, label, weight, keywords, enabled").order("weight", { ascending: false }),
@@ -113,10 +114,15 @@ async function Alerts() {
       .order("published_at", { ascending: false })
       .limit(100),
   ]);
-  if ([settings, types, channels, requests, catalogs, alerts].some((r) => r.error) || !settings.data) {
+  if ([settings, types, channels, requests, catalogs, alerts].some((r) => r.error) || !settings.data || !cats.ok) {
     return <p role="alert">No se ha podido cargar la configuración de alertas.</p>;
   }
   const s = settings.data as Settings;
+  // Active categories, plus the disabled ones that are already checked (D6).
+  const alertCategories = [
+    ...selectorOptions(cats.categories),
+    ...s.release_alert_categories.flatMap((slug) => selectorOptions(cats.categories, slug).filter((o) => o.disabled)),
+  ];
 
   return (
     <>
@@ -145,10 +151,10 @@ async function Alerts() {
               </div>
               <fieldset className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
                 <legend className="mb-1 font-medium">Categorías cuyas releases generan alerta</legend>
-                {CATEGORIES.map((c) => (
-                  <Label key={c} className={CHECK}>
-                    <input type="checkbox" name="release_alert_categories" value={c} defaultChecked={s.release_alert_categories.includes(c)} className={checkbox} />
-                    {CATEGORY_LABELS[c]}
+                {alertCategories.map((c) => (
+                  <Label key={c.slug} className={CHECK}>
+                    <input type="checkbox" name="release_alert_categories" value={c.slug} defaultChecked={s.release_alert_categories.includes(c.slug)} className={checkbox} />
+                    {c.label}
                   </Label>
                 ))}
               </fieldset>

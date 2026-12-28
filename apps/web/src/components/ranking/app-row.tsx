@@ -5,7 +5,6 @@ import { Badge } from "@/components/ui/badge";
 import { TONE_CLASSES } from "@/components/status-badge";
 import { NO_TREND_TEXT, type ActivityTrend } from "@/lib/activity-trend";
 import {
-  CATEGORY_LABELS,
   formatNumber,
   formatRelative,
   formatTrend,
@@ -20,6 +19,8 @@ type Props = {
   position?: number;
   trendWindowDays: number;
   now: Date;
+  /** Label of the app's category (also for a disabled one). */
+  categoryLabel: string;
   /** Snapshot series of the window; `null`/`undefined` → "Sin datos suficientes de tendencia". */
   activity?: ActivityTrend | null;
 };
@@ -29,7 +30,7 @@ type Props = {
  * Lifts on hover (`HoverLift`) and shows a 40 px image (SPEC013 / D3). Archived apps are rendered
  * without position nor score bar (SPEC003 / RF4).
  */
-export function AppRow({ app, position, trendWindowDays, now, activity }: Props) {
+export function AppRow({ app, position, trendWindowDays, now, activity, categoryLabel }: Props) {
   const trend = formatTrend(app.stars_delta, trendWindowDays);
   const name = app.full_name.split("/")[1] ?? app.full_name;
   const owner = app.full_name.split("/")[0];
@@ -63,7 +64,7 @@ export function AppRow({ app, position, trendWindowDays, now, activity }: Props)
               <span className="text-xs text-muted-foreground">{owner}</span>
             </div>
             <div className="mt-1 flex flex-wrap gap-2">
-              <Badge variant="secondary">{CATEGORY_LABELS[app.category] ?? app.category}</Badge>
+              <Badge variant="secondary">{categoryLabel}</Badge>
               {app.archived && (
                 <Badge className={cn(TONE_CLASSES.warning)}>
                   <Archive aria-hidden />

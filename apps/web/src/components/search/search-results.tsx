@@ -136,6 +136,7 @@ function ResultItem({
               <AppImage
                 name={result.title}
                 category="video"
+                alert
                 url={result.source_url}
                 alt={`Miniatura del vídeo «${result.title}»`}
                 aspect="16 / 9"

@@ -8,6 +8,7 @@ export const SECTIONS = [
   ["/admin", "Resumen"],
   ["/admin/candidatos", "Candidatos"],
   ["/admin/repos", "Repos seguidos"],
+  ["/admin/categorias", "Categorías"],
   ["/admin/firmware", "Firmware"],
   ["/admin/descubrimiento", "Descubrimiento"],
   ["/admin/alertas", "Alertas"],

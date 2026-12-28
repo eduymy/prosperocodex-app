@@ -53,7 +53,7 @@ const MODE = {
  */
 export function AlertItem({ alert, now, layout, compact = false, priority = false }: Props) {
   const fw = alertFirmware(alert);
-  const input = { name: alert.source, category: alert.type, url: alert.url, imageUrl: alert.imageUrl } as const;
+  const input = { name: alert.source, category: alert.type, alert: true, url: alert.url, imageUrl: alert.imageUrl } as const;
   const kind = resolveAppImage(input).kind;
   const shape = cardImageLayout(kind, compact);
   const mode = MODE[shape.rowFrom];

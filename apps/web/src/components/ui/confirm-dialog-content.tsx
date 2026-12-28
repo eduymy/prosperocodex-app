@@ -18,9 +18,13 @@ export function ConfirmDialogContent({
   itemLabel,
   verb,
   confirmText,
+  description = "Esta acción no se puede deshacer.",
+  destructive = true,
   onConfirm,
   onCloseFocus,
 }: {
+  description?: string;
+  destructive?: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   itemLabel: string;
@@ -39,11 +43,11 @@ export function ConfirmDialogContent({
       >
         <AlertDialogHeader>
           <AlertDialogTitle className="font-semibold">¿{verb} {itemLabel}?</AlertDialogTitle>
-          <AlertDialogDescription>Esta acción no se puede deshacer.</AlertDialogDescription>
+          <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancelar</AlertDialogCancel>
-          <AlertDialogAction onClick={onConfirm}>{confirmText}</AlertDialogAction>
+          <AlertDialogAction variant={destructive ? "destructive-solid" : "default"} onClick={onConfirm}>{confirmText}</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

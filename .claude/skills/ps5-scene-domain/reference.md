@@ -15,7 +15,15 @@
 Las alertas caducan a los `alert_ttl_days` y se ordenan con la vida media `half_life_hours`. El admin puede ocultarlas (`alerts.hidden`).
 
 ## Categorías de repos (`github_repos.category`)
-`hen`, `exploit`, `payload`, `game-manager`, `emulator`, `themes`, `network`, `tools`. Las etiquetas de la UI están en `apps/web/src/lib/ranking.ts` (`CATEGORY_LABELS`).
+Desde SPEC016 viven en la tabla `repo_categories` (`slug`, `label`, `icon`, `hue`, `keywords`, `sort_order`, `enabled`) y se editan en `/admin/categorias`. No hay listas fijas en el código:
+- la web las lee con `getCategories()` (`apps/web/src/lib/get-categories.ts`, tag `categories`);
+- `github_repos.category` las valida con una FK, y los workers confían en ella.
+
+Semilla: `hen`, `exploit`, `payload`, `game-manager`, `emulator`, `themes`, `network`, `tools` y `store`.
+- **Sugerencia**: `suggest_category` / `category_match` buscan palabras completas de `keywords`, y gana la coincidencia en el nombre o los topics frente a la de la descripción. Solo preselecciona en los candidatos; nunca aprueba ni reclasifica sola.
+- **Reclasificación**: siempre con vista previa y selección del admin (`admin_category_suggestions`, `admin_apply_category_suggestions(ids)`).
+- **Borrado**: una categoría con repos o en `release_alert_categories` no se borra (`23503`); se desactiva.
+- **Nombres compartidos**: `exploit` es a la vez categoría y tipo de alerta. Las portadas de alertas van con `alert`, para no mezclarlos.
 
 ## Matriz de firmware (`firmware_compat`)
 - `kind`: `exploit`, `hen` o `payload`. `state`: `works`, `partial` o `patched`.

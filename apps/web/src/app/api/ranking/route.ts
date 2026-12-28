@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { getCategories } from "@/lib/get-categories";
 import { getRankingRows } from "@/lib/get-ranking";
 import { rankingResponse } from "@/lib/ranking-response";
 
@@ -7,6 +8,7 @@ export async function GET(request: NextRequest) {
   const { status, body } = await rankingResponse(
     request.nextUrl.searchParams.getAll("categoria"),
     getRankingRows,
+    getCategories,
   );
   return Response.json(body, { status });
 }

@@ -7,9 +7,6 @@ export type Result<T> = { ok: true; value: T } | { ok: false; error: string };
 const ok = <T,>(value: T): Result<T> => ({ ok: true, value });
 const fail = (error: string): Result<never> => ({ ok: false, error });
 
-export const CATEGORIES = ["hen", "exploit", "payload", "game-manager", "emulator", "themes", "network", "tools"] as const;
-export type Category = (typeof CATEGORIES)[number];
-
 const KEBAB = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const TOPIC = /^[a-z0-9_-]+(\+[a-z0-9_-]+)*$/;
 const REPO = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\/[A-Za-z0-9._-]{1,100}$/;
@@ -62,9 +59,37 @@ function collect<T extends Record<string, unknown>>(parts: { [K in keyof T]: Res
 
 // ---- candidates and repos (RF13, RF14) -------------------------------------------------------
 
-export function parseCategory(form: Form): Result<Category> {
+/** SPEC016: `validSlugs` comes from the database (see `getCategories`), so this stays pure. */
+export function parseCategory(form: Form, validSlugs: readonly string[]): Result<string> {
   const c = text(form, "category");
-  return (CATEGORIES as readonly string[]).includes(c) ? ok(c as Category) : fail("Categoría: elige una de la lista");
+  return validSlugs.includes(c) ? ok(c) : fail("Categoría: elige una de la lista");
+}
+
+// ---- categories (SPEC016 / RF4) --------------------------------------------------------------
+
+export type CategoryForm = { label: string; icon: string; hue: number; keywords: string[]; sort_order: number; enabled: boolean };
+
+/** Same limit as the CHECKs of `repo_categories` (slug: kebab-case, at most 40 characters). */
+export function parseCategorySlug(form: Form): Result<string> {
+  const slug = text(form, "slug");
+  if (!KEBAB.test(slug) || slug.length > 40) return fail("Identificador: en minúsculas y con guiones (kebab-case), máximo 40 caracteres");
+  return ok(slug);
+}
+
+/** `validIcons` is the closed list of icon keys of the web (D5), so this stays pure. The slug is not part of the value. */
+export function parseCategoryForm(form: Form, validIcons: readonly string[]): Result<CategoryForm> {
+  const label = text(form, "label");
+  if (!label || label.length > 40) return fail("Etiqueta: obligatoria, máximo 40 caracteres");
+  const icon = text(form, "icon");
+  if (!validIcons.includes(icon)) return fail("Icono: elige uno de la lista");
+  const hue = int(form, "hue", "Tono", 0, 359);
+  if (!hue.ok) return hue;
+  const sort_order = int(form, "sort_order", "Orden", -100000, 100000);
+  if (!sort_order.ok) return sort_order;
+  const keywords = lines(text(form, "keywords").toLowerCase(), /[\r\n,]+/);
+  const tooLong = keywords.filter((k) => k.length > 40);
+  if (tooLong.length) return fail(`Palabras clave: máximo 40 caracteres cada una (${tooLong[0]}…)`);
+  return ok({ label, icon, hue: hue.value, keywords, sort_order: sort_order.value, enabled: checked(form, "enabled") });
 }
 
 export function parseReason(form: Form): Result<string> {
@@ -79,6 +104,12 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function parseIds(form: Form): Result<string[]> {
   const ids = form.getAll("id").filter((v): v is string => typeof v === "string" && UUID.test(v));
   return ids.length ? ok([...new Set(ids)]) : fail("Selección: marca al menos un candidato");
+}
+
+/** SPEC016 / RF5: repos ticked in the category-suggestion preview (field `repo_id`). */
+export function parseRepoIds(form: Form): Result<string[]> {
+  const ids = form.getAll("repo_id").filter((v): v is string => typeof v === "string" && UUID.test(v));
+  return ids.length ? ok([...new Set(ids)]) : fail("Selección: marca al menos un repo");
 }
 
 // ---- discovery (RF15) ------------------------------------------------------------------------
@@ -123,7 +154,7 @@ export type AlertSettings = {
   other_platform_terms: string[];
 };
 
-export function parseAlertSettings(form: Form): Result<AlertSettings> {
+export function parseAlertSettings(form: Form, validSlugs: readonly string[]): Result<AlertSettings> {
   const base = collect({
     alert_ttl_days: int(form, "alert_ttl_days", "Días que dura una alerta", 1, 365),
     half_life_hours: decimal(form, "half_life_hours", "Vida media (horas)", 0, 9999, true),
@@ -132,7 +163,7 @@ export function parseAlertSettings(form: Form): Result<AlertSettings> {
   });
   if (!base.ok) return base;
   const categories = form.getAll("release_alert_categories").filter((v): v is string => typeof v === "string");
-  const badCat = categories.filter((c) => !(CATEGORIES as readonly string[]).includes(c));
+  const badCat = categories.filter((c) => !validSlugs.includes(c));
   if (badCat.length) return fail(`Categorías con alerta: no válidas: ${badCat.join(", ")}`);
   const ps5 = lines(text(form, "ps5_terms").toLowerCase());
   if (!ps5.length) return fail("Términos de PS5: añade al menos uno");

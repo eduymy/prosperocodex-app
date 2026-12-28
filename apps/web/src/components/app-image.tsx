@@ -23,7 +23,7 @@ type Props = AppImageInput & {
  */
 export function AppImage({ alt, aspect, priority, compact, className, ...input }: Props) {
   const info = resolveAppImage(input);
-  const cover = <AppCover category={input.category} name={input.name} iconOnly={compact && aspect === "1 / 1"} />;
+  const cover = <AppCover category={input.category} alert={input.alert} name={input.name} iconOnly={compact && aspect === "1 / 1"} />;
   const box = cn("relative block w-full overflow-hidden bg-muted", className);
   if (info.kind === "generated") {
     return (

@@ -25,39 +25,39 @@ Después del despliegue de la web, el admin aplica las sugerencias desde el pane
   *(RF7)*
 
 ## Web (`frontend`)
-- [ ] **T3 — Cargador de categorías y validación.**
+- [x] **T3 — Cargador de categorías y validación.**
   - Un cargador con `"use cache"` y su `cacheTag`, invalidado al editar.
   - `src/lib/admin/validation.ts` valida contra la BD en lugar de `CATEGORIES`.
   - Los selectores de candidatos, repos y alertas salen de la BD; las desactivadas no aparecen en el selector, pero se siguen mostrando donde ya se usan (D6).
 
   *(RF6, CA2)*
-- [ ] **T4 — Ranking y portada desde la BD.**
+- [x] **T4 — Ranking y portada desde la BD.**
   - Las etiquetas y pestañas del ranking (`src/lib/ranking.ts`) y el icono y el tono de la portada generada (`app-image.ts`, `app-cover.tsx`) se leen de la BD.
   - La lista cerrada de iconos de D5 vive en la web, con un icono genérico de respaldo.
   - Las públicas no suben de JS.
 
   *(RF6, D5, CA5)*
-- [ ] **T5 — `/admin/categorias`.**
+- [x] **T5 — `/admin/categorias`.**
   - CRUD con `SubmitButton` y `ConfirmDialog`.
   - Selector de icono de la lista cerrada, tono, palabras clave, orden y activa.
   - Borrado bloqueado con mensaje claro si la categoría tiene repos.
   - Entrada en el menú lateral.
 
   *(RF4, D6, CA2)*
-- [ ] **T6 — Preselección en candidatos.** La cola de candidatos preselecciona la categoría de `suggest_category`; el admin puede cambiarla antes de aprobar. *(RF3, CA3)*
-- [ ] **T7 — Vista previa y "Aplicar sugerencias" en `/admin/repos`.**
+- [x] **T6 — Preselección en candidatos.** La cola de candidatos preselecciona la categoría de `suggest_category`; el admin puede cambiarla antes de aprobar. *(RF3, CA3)*
+- [x] **T7 — Vista previa y "Aplicar sugerencias" en `/admin/repos`.**
   - Muestra el aviso y la lista de D9, con las casillas marcadas solo en los que pasan a `store`.
   - "Aplicar sugerencias" va con confirmación y llama a `admin_apply_category_suggestions` con los marcados.
 
   *(RF5, D4, D9, CA4)*
 
 ## Cierre
-- [ ] **T8 — Skills y docs** *(orquestador)*:
+- [x] **T8 — Skills y docs** *(orquestador)*:
   - `ps5-scene-domain` (categorías en la BD);
   - `ui-design-system` (selector de iconos);
   - `ingestion-connectors`, si cambia `config.py`;
   - nota en SPEC002 (D1).
 
   *(RF9)*
-- [ ] **T9 — Revisión de diseño** *(ux-design)*: `/admin/categorias`, la vista previa de `/admin/repos`, los candidatos y el ranking, en móvil y escritorio, con tema claro y oscuro. *(CA6)*
+- [x] **T9 — Revisión de diseño** *(ux-design)*: `/admin/categorias`, la vista previa de `/admin/repos`, los candidatos y el ranking, en móvil y escritorio, con tema claro y oscuro. *(CA6)*
 - [ ] **T10 — Producción**: `migrate` aplicado, web desplegada, sugerencias aplicadas desde el panel y "Store" en el ranking si hay repos. *(CA7)*

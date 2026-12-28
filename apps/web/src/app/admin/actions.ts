@@ -5,6 +5,9 @@ import { redirect } from "next/navigation";
 import { safeNext } from "@/lib/admin/access";
 import { getAdminAccess } from "@/lib/admin/auth";
 import { CACHE_TAGS } from "@/lib/cache-tags";
+import { CATEGORY_ICONS } from "@/lib/category-icons";
+import { activeSlugs } from "@/lib/categories";
+import { getCategories } from "@/lib/get-categories";
 import { todayMadrid } from "@/lib/admin/firmware";
 import { getAdminSupabase } from "@/lib/admin/supabase";
 import {
@@ -12,12 +15,15 @@ import {
   parseAlertType,
   parseCatalog,
   parseCategory,
+  parseCategoryForm,
+  parseCategorySlug,
   parseChannelRequest,
   parseDiscoverySettings,
   parseDismissal,
   parseFirmwareEntry,
   parseFirmwareInfo,
   parseIds,
+  parseRepoIds,
   parseReason,
   parseScoreSettings,
   parseSearchSettings,
@@ -76,6 +82,7 @@ function dbError(error: { message: string; code?: string } | null): string | nul
   if (error.code === FW_REPO_NOT_TRACKED_CODE || error.message.includes("firmware_repo_not_tracked")) {
     return "Repositorio: debe ser un repo seguido (añádelo en Candidatos o Repos).";
   }
+  if (error.code === "23503") return "Categoría: ya no existe o sigue en uso. Recarga la página.";
   if (error.code === "23505") return "Ya existe un elemento con ese identificador.";
   if (error.code === "23514") {
     const known = CHECK_MESSAGES.find(([constraint]) => error.message.includes(constraint));
@@ -90,6 +97,16 @@ async function finish(path: string, error: { message: string; code?: string } | 
   if (message) back(path, { error: message });
   for (const tag of tags) updateTag(tag);
   back(path, { ok });
+}
+
+/**
+ * SPEC016: slugs a form may submit, read from the database. `all` includes the disabled ones, for forms
+ * that keep an existing value (a repo or an alert setting that already uses a disabled category, D6).
+ */
+async function categorySlugs(path: string, scope: "active" | "all"): Promise<string[]> {
+  const r = await getCategories();
+  if (!r.ok) back(path, { error: "No se han podido cargar las categorías. Inténtalo de nuevo." });
+  return scope === "active" ? activeSlugs(r.categories) : r.categories.map((c) => c.slug);
 }
 
 function invalid<T>(path: string, r: Result<T>): asserts r is { ok: true; value: T } {
@@ -123,7 +140,7 @@ export async function approveCandidate(form: FormData) {
   const supabase = await adminClient();
   const path = returnTo(form, "/admin/candidatos");
   const id = text(form, "id");
-  const category = parseCategory(form);
+  const category = parseCategory(form, await categorySlugs(path, "active"));
   invalid(path, category);
   const { error } = await supabase.rpc("admin_approve_candidate", { candidate_id: id, category: category.value });
   await finish(path, error, "Candidato aprobado: se ingerirá en la próxima sincronización de GitHub.", [CACHE_TAGS.ranking]);
@@ -162,7 +179,7 @@ export async function unapproveCandidate(form: FormData) {
 export async function updateRepoCategory(form: FormData) {
   const supabase = await adminClient();
   const path = returnTo(form, "/admin/repos");
-  const category = parseCategory(form);
+  const category = parseCategory(form, await categorySlugs(path, "all"));
   invalid(path, category);
   const { error } = await supabase.from("github_repos").update({ category: category.value }).eq("id", text(form, "id"));
   await finish(path, error, "Categoría actualizada.", [CACHE_TAGS.ranking]);
@@ -174,6 +191,58 @@ export async function untrackRepo(form: FormData) {
   // Reversible (the repo can be followed again), so no confirmation is required (SPEC012 / D4).
   const { error } = await supabase.from("github_repos").update({ tracked: false }).eq("id", text(form, "id"));
   await finish(path, error, "Repo retirado: sus documentos se quitan en la próxima sincronización.", [CACHE_TAGS.ranking]);
+}
+
+/** SPEC016 / RF5, D9: re-classify in bulk the repos ticked in the suggestion preview. */
+export async function applyCategorySuggestions(form: FormData) {
+  const supabase = await adminClient();
+  const path = returnTo(form, "/admin/repos");
+  const ids = parseRepoIds(form);
+  invalid(path, ids);
+  const { data, error } = await supabase.rpc("admin_apply_category_suggestions", { repo_ids: ids.value });
+  const message = dbError(error);
+  if (message) back(path, { error: message });
+  const n = typeof data === "number" ? data : 0;
+  if (n === 0) back(path, { ok: "No había cambios pendientes: esos repos ya tienen la categoría sugerida o han dejado de seguirse." });
+  await finish(path, null, n === 1 ? "1 repo reclasificado." : `${n} repos reclasificados.`, [CACHE_TAGS.ranking, CACHE_TAGS.alerts]);
+}
+
+// ---- categories (SPEC016 / RF4) --------------------------------------------------------------
+
+const CATEGORIES = "/admin/categorias";
+const CATEGORY_TAGS: Tag[] = [CACHE_TAGS.categories, CACHE_TAGS.ranking, CACHE_TAGS.alerts];
+const ICON_KEYS = CATEGORY_ICONS.map((i) => i.key);
+
+export async function createCategory(form: FormData) {
+  const supabase = await adminClient();
+  const slug = parseCategorySlug(form);
+  invalid(CATEGORIES, slug);
+  const r = parseCategoryForm(form, ICON_KEYS);
+  invalid(CATEGORIES, r);
+  const { error } = await supabase.from("repo_categories").insert({ slug: slug.value, ...r.value });
+  if (error?.code === "23505") back(CATEGORIES, { error: `Identificador: ya existe una categoría con el slug «${slug.value}».` });
+  await finish(CATEGORIES, error, `Categoría «${r.value.label}» creada: ya está en los selectores.`, CATEGORY_TAGS);
+}
+
+export async function updateCategory(form: FormData) {
+  const supabase = await adminClient();
+  const slug = parseCategorySlug(form);
+  invalid(CATEGORIES, slug);
+  const r = parseCategoryForm(form, ICON_KEYS);
+  invalid(CATEGORIES, r);
+  const { error } = await supabase.from("repo_categories").update(r.value).eq("slug", slug.value);
+  await finish(CATEGORIES, error, `Categoría «${r.value.label}» guardada.`, CATEGORY_TAGS);
+}
+
+export async function deleteCategory(form: FormData) {
+  const supabase = await adminClient();
+  const slug = parseCategorySlug(form);
+  invalid(CATEGORIES, slug);
+  const { error } = await supabase.from("repo_categories").delete().eq("slug", slug.value);
+  if (error?.code === "23503") {
+    back(CATEGORIES, { error: `No se puede borrar «${slug.value}»: tiene repos o está en las categorías con alerta. Desactívala para quitarla de los selectores.` });
+  }
+  await finish(CATEGORIES, error, `Categoría «${slug.value}» borrada.`, CATEGORY_TAGS);
 }
 
 // ---- discovery (RF15) ------------------------------------------------------------------------
@@ -230,7 +299,7 @@ export async function deleteTextQuery(form: FormData) {
 export async function saveAlertSettings(form: FormData) {
   const supabase = await adminClient();
   const path = "/admin/alertas";
-  const r = parseAlertSettings(form);
+  const r = parseAlertSettings(form, await categorySlugs(path, "all"));
   invalid(path, r);
   const { error } = await supabase.from("alert_settings").update(r.value).eq("id", 1);
   await finish(path, error, "Ajustes de alertas guardados.", [CACHE_TAGS.alerts]);

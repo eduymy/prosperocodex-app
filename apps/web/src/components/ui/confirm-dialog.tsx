@@ -17,6 +17,8 @@ type Props = Omit<ComponentProps<typeof SubmitButton>, "type"> & {
   verb?: string;
   /** Label of the confirm button inside the dialog. */
   confirmText?: string;
+  /** Text under the title. Default: "Esta acción no se puede deshacer." (change it when the action is reversible). */
+  description?: string;
 };
 
 /**
@@ -30,6 +32,7 @@ export function ConfirmDialog({
   itemLabel,
   verb = "Borrar",
   confirmText = "Borrar",
+  description,
   pendingText = "Borrando…",
   children,
   onClick,
@@ -65,6 +68,8 @@ export function ConfirmDialog({
           itemLabel={itemLabel}
           verb={verb}
           confirmText={confirmText}
+          description={description}
+          destructive={variant === "destructive"}
           onConfirm={() => {
             const button = buttonRef.current;
             setOpen(false);

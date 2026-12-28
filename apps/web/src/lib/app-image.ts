@@ -1,20 +1,17 @@
 import type { AlertType } from "./alerts";
 import { youtubeThumbnail, youtubeVideoId } from "./alerts-layout";
-import type { Category } from "./ranking";
+import type { RepoCategory } from "./categories";
 
-/** What a generated cover is themed after: a ranking category or an alert type (SPEC013 / D3). */
-export type CoverKind = Category | AlertType;
+/**
+ * What a generated cover is themed after: a category slug (hue and icon come from `repo_categories`,
+ * SPEC016) or, with `alert: true`, an alert type (fixed, SPEC013 / D3). The two namespaces overlap
+ * (`exploit` is both), so the caller says which one it is.
+ */
+export type CoverKind = string;
 
-/** Hue (oklch, degrees) of the generated cover of each kind. The lightness and chroma are theme tokens in globals.css. */
-export const COVER_HUE: Record<CoverKind, number> = {
-  hen: 255,
+/** Hue (oklch, degrees) of the generated cover of each alert type. The lightness and chroma are theme tokens in globals.css. */
+export const ALERT_COVER_HUE: Record<AlertType, number> = {
   exploit: 25,
-  payload: 300,
-  "game-manager": 150,
-  emulator: 75,
-  themes: 340,
-  network: 205,
-  tools: 110,
   warning: 25,
   firmware: 255,
   patch: 75,
@@ -24,18 +21,33 @@ export const COVER_HUE: Record<CoverKind, number> = {
   video: 340,
 };
 
+/** Hue of a cover with no category data (unknown slug or categories unavailable). */
+export const GENERIC_COVER_HUE = 250;
+
+export function isAlertCoverKind(kind: string): kind is AlertType {
+  return Object.hasOwn(ALERT_COVER_HUE, kind);
+}
+
+/** Hue of a cover: alert type (`alert`) → fixed; category → its `hue`; anything else → generic. */
+export function coverHue(kind: CoverKind, categories: Map<string, RepoCategory> | null, alert = false): number {
+  if (alert) return isAlertCoverKind(kind) ? ALERT_COVER_HUE[kind] : GENERIC_COVER_HUE;
+  return categories?.get(kind)?.hue ?? GENERIC_COVER_HUE;
+}
+
 export type ImageLevel = "video" | "icon" | "social";
 type Dimensions = { width: number; height: number };
 
 /** Result of the cascade: a remote image (with its fixed size, to avoid layout shift) or a generated cover. */
 export type AppImageInfo =
   | ({ kind: ImageLevel; src: string } & Dimensions)
-  | { kind: "generated"; category: CoverKind; name: string };
+  | { kind: "generated"; category: CoverKind; alert: boolean; name: string };
 
 export type AppImageInput = {
   /** Name shown on the generated cover. */
   name: string;
   category: CoverKind;
+  /** `category` is an alert type, not a category slug. */
+  alert?: boolean;
   /** Link of the item (video watch URL, repo URL…). */
   url?: string | null;
   /** Public icon of a catalog app (`catalog_apps.image_url`). */
@@ -100,7 +112,7 @@ export function resolveAppImage(input: AppImageInput): AppImageInfo {
   if (isAllowedIconUrl(input.imageUrl)) return { kind: "icon", src: input.imageUrl, ...ICON_SIZE };
   const repo = normalizeRepo(input.repo) ?? githubRepoFromUrl(input.url);
   if (repo) return { kind: "social", src: githubSocialImage(repo), ...SOCIAL_SIZE };
-  return { kind: "generated", category: input.category, name: input.name };
+  return { kind: "generated", category: input.category, alert: input.alert ?? false, name: input.name };
 }
 
 /** CSS `aspect-ratio` of an image level, as `width / height`. */

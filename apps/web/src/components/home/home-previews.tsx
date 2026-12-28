@@ -6,7 +6,9 @@ import { RankingList } from "@/components/ranking/ranking-list";
 import { buildAlerts } from "@/lib/alerts";
 import { getActivityTrends } from "@/lib/get-activity-trend";
 import { getAlertsData } from "@/lib/get-alerts";
+import { getCategories } from "@/lib/get-categories";
 import { getRankingRows } from "@/lib/get-ranking";
+import { categoryMap } from "@/lib/categories";
 import { buildRanking } from "@/lib/ranking";
 
 /** Previews shown on the home page: 3 alerts and the top 3. Each is its own async block, inside its own `Suspense`. */
@@ -56,7 +58,7 @@ export async function AlertsPreview() {
 }
 
 export async function RankingPreview() {
-  const result = await getRankingRows();
+  const [result, categories] = await Promise.all([getRankingRows(), getCategories()]);
   await io();
   const now = new Date();
   if (!result.ok) {
@@ -78,6 +80,7 @@ export async function RankingPreview() {
       trendWindowDays={result.trendWindowDays}
       now={now}
       trends={activity.ok ? activity.trends : {}}
+      categories={categories.ok ? categoryMap(categories.categories) : null}
     />
   );
 }

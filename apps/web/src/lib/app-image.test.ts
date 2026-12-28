@@ -5,9 +5,13 @@ import {
   isAllowedIconUrl,
   normalizeRepo,
   resolveAppImage,
-  COVER_HUE,
+  ALERT_COVER_HUE,
+  coverHue,
+  GENERIC_COVER_HUE,
 } from "./app-image";
-import { CATEGORIES } from "./ranking";
+import { categoryMap, type RepoCategory } from "./categories";
+import { coverIcon } from "./cover-icon";
+import { categoryIcon, CATEGORY_ICONS, GENERIC_CATEGORY_ICON } from "./category-icons";
 import { ALERT_TYPES } from "./alerts";
 
 const ICON = "https://raw.githubusercontent.com/owner/repo/main/icon.png";
@@ -25,7 +29,7 @@ describe("resolveAppImage", () => {
   });
 
   it("then the catalog icon", () => {
-    const r = resolveAppImage({ name: "app", category: "new_app", url: "https://github.com/a/b", imageUrl: ICON });
+    const r = resolveAppImage({ name: "app", category: "new_app", alert: true, url: "https://github.com/a/b", imageUrl: ICON });
     expect(r).toMatchObject({ kind: "icon", src: ICON, width: 128, height: 128 });
   });
 
@@ -59,6 +63,7 @@ describe("resolveAppImage", () => {
     expect(resolveAppImage({ name: "Tool", category: "tools", url: "https://example.com/x" })).toEqual({
       kind: "generated",
       category: "tools",
+      alert: false,
       name: "Tool",
     });
     expect(resolveAppImage({ name: "Tool", category: "tools" }).kind).toBe("generated");
@@ -93,7 +98,41 @@ describe("helpers", () => {
     expect(normalizeRepo(null)).toBeNull();
   });
 
-  it("every category and alert type has a cover hue", () => {
-    for (const k of [...CATEGORIES, ...ALERT_TYPES]) expect(COVER_HUE[k]).toBeTypeOf("number");
+  it("every alert type has a cover hue", () => {
+    for (const k of ALERT_TYPES) expect(ALERT_COVER_HUE[k]).toBeTypeOf("number");
+  });
+});
+
+describe("cover hue and icon", () => {
+  const map = categoryMap([
+    { slug: "store", label: "Store", icon: "store", hue: 42, keywords: [], sort_order: 1, enabled: true },
+    { slug: "odd", label: "Odd", icon: "not-in-the-list", hue: 7, keywords: [], sort_order: 2, enabled: false },
+  ] satisfies RepoCategory[]);
+
+  it("takes hue and icon from the category, also a disabled one", () => {
+    expect(coverHue("store", map)).toBe(42);
+    expect(coverIcon("store", map)).toBe(categoryIcon("store"));
+    expect(coverHue("odd", map)).toBe(7);
+  });
+
+  it("falls back to the generic hue and icon: unknown slug, unknown icon key or no category data", () => {
+    expect(coverHue("nope", map)).toBe(GENERIC_COVER_HUE);
+    expect(coverIcon("nope", map)).toBe(GENERIC_CATEGORY_ICON);
+    expect(coverIcon("odd", map)).toBe(GENERIC_CATEGORY_ICON);
+    expect(coverHue("store", null)).toBe(GENERIC_COVER_HUE);
+    expect(coverIcon("store", null)).toBe(GENERIC_CATEGORY_ICON);
+  });
+
+  it("alert types keep their fixed hue and icon, without category data", () => {
+    expect(coverHue("warning", null, true)).toBe(ALERT_COVER_HUE.warning);
+    expect(coverIcon("video", null, true)).not.toBe(GENERIC_CATEGORY_ICON);
+  });
+
+  it("the icon list has the seed icons, unique keys, and resolves each key", () => {
+    const keys = CATEGORY_ICONS.map((o) => o.key);
+    expect(new Set(keys).size).toBe(keys.length);
+    for (const k of ["cpu", "bug", "package", "gamepad-2", "rocket", "palette", "network", "terminal", "store"]) expect(keys).toContain(k);
+    for (const o of CATEGORY_ICONS) expect(categoryIcon(o.key)).toBe(o.Icon);
+    expect(categoryIcon("")).toBe(GENERIC_CATEGORY_ICON);
   });
 });

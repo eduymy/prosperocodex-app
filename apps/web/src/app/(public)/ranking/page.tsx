@@ -7,9 +7,11 @@ import { RankingList } from "@/components/ranking/ranking-list";
 import { ScoreExplainer } from "@/components/ranking/score-explainer";
 import { SiteHeader } from "@/components/site-header";
 import { getActivityTrends } from "@/lib/get-activity-trend";
+import { getCategories } from "@/lib/get-categories";
 import { getRankingRows } from "@/lib/get-ranking";
 import { getScoreSettings } from "@/lib/get-score-settings";
-import { buildRanking, CATEGORY_LABELS, parseCategory } from "@/lib/ranking";
+import { categoryLabel, categoryMap } from "@/lib/categories";
+import { buildRanking, categoryTabs, parseCategory } from "@/lib/ranking";
 
 export const metadata: Metadata = {
   title: "Ranking · Prospero Codex",
@@ -19,9 +21,8 @@ export const metadata: Metadata = {
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 async function RankingContent({ searchParams }: Props) {
-  const parsed = parseCategory((await searchParams).categoria);
-  const category = parsed === "invalid" ? null : parsed; // unknown category → "Todas", with a notice
-  const [result, scoreSettings] = await Promise.all([getRankingRows(), getScoreSettings()]);
+  const param = (await searchParams).categoria;
+  const [result, scoreSettings, categories] = await Promise.all([getRankingRows(), getScoreSettings(), getCategories()]);
   await io(); // "hace X" must be computed per request, not baked into the shell
   const now = new Date();
 
@@ -36,6 +37,11 @@ async function RankingContent({ searchParams }: Props) {
     return <p className="text-sm text-muted-foreground">Todavía no hay datos de GitHub.</p>;
   }
 
+  // Tabs: the enabled categories in `sort_order`. A disabled one keeps its label in the rows but has no tab (D6).
+  const tabs = categoryTabs(categories.ok ? categories.categories : null, result.rows);
+  const labels = categories.ok ? categoryMap(categories.categories) : null;
+  const parsed = parseCategory(param, tabs.map((t) => t.slug));
+  const category = parsed === "invalid" ? null : parsed; // unknown category → "Todas", with a notice
   const ranking = buildRanking(result.rows, category);
   // All repos, whatever the category filter, so the cached query is the same for every tab.
   const activity = await getActivityTrends(result.rows.map((r) => r.full_name).sort(), result.trendWindowDays);
@@ -47,7 +53,7 @@ async function RankingContent({ searchParams }: Props) {
 
       <section aria-labelledby="top-apps" className="flex flex-col gap-4">
         <h2 id="top-apps" className="text-xl font-semibold">
-          {category ? `Top apps activas · ${CATEGORY_LABELS[category]}` : "Top apps activas"}
+          {category ? `Top apps activas · ${labels ? categoryLabel(labels, category) : category}` : "Top apps activas"}
         </h2>
         {parsed === "invalid" && (
           <p role="status" className="flex w-fit items-center gap-2 rounded-lg bg-warning px-3 py-2 text-sm text-warning-foreground">
@@ -55,9 +61,9 @@ async function RankingContent({ searchParams }: Props) {
             Esa categoría no existe: se muestran todas.
           </p>
         )}
-        <CategoryTabs categories={ranking.categories} active={category} />
+        <CategoryTabs tabs={tabs} active={category} />
         {ranking.items.length > 0 ? (
-          <RankingList items={ranking.items} trendWindowDays={result.trendWindowDays} now={now} trends={trends} />
+          <RankingList items={ranking.items} trendWindowDays={result.trendWindowDays} now={now} trends={trends} categories={labels} />
         ) : (
           <p className="text-sm text-muted-foreground">No hay apps activas en esta categoría.</p>
         )}
@@ -71,7 +77,7 @@ async function RankingContent({ searchParams }: Props) {
           <p className="text-sm text-muted-foreground">
             Repos que su autor ha archivado: ya no reciben cambios y no entran en el ranking.
           </p>
-          <RankingList items={ranking.archived} trendWindowDays={result.trendWindowDays} now={now} trends={trends} ordered={false} />
+          <RankingList items={ranking.archived} trendWindowDays={result.trendWindowDays} now={now} trends={trends} categories={labels} ordered={false} />
         </section>
       )}
     </div>

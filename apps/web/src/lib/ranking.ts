@@ -1,25 +1,16 @@
 /** SPEC003 — Pure helpers for the activity ranking (no I/O, safe to unit test). */
+import { activeCategories, type RepoCategory } from "./categories";
 import { numberFormat } from "./number-format";
 
-export const CATEGORY_LABELS = {
-  hen: "HEN",
-  exploit: "Exploits",
-  payload: "Payloads",
-  "game-manager": "Gestores de juegos",
-  emulator: "Emuladores",
-  themes: "Temas",
-  network: "Red",
-  tools: "Herramientas",
-} as const;
-
-export type Category = keyof typeof CATEGORY_LABELS;
-export const CATEGORIES = Object.keys(CATEGORY_LABELS) as Category[];
+/** One tab of the category filter. */
+export type CategoryTab = { slug: string; label: string };
 
 /** One row of the `app_ranking` view (columns the UI and API use). */
 export type RankingRow = {
   full_name: string;
   html_url: string | null;
-  category: Category;
+  /** Slug of `repo_categories`; may be a disabled category (D6) or, in theory, an unknown one. */
+  category: string;
   description: string | null;
   archived: boolean;
   stars: number;
@@ -45,7 +36,6 @@ export type RankingItem = RankingRow & { position: number };
 
 export type Ranking = {
   updatedAt: string | null;
-  categories: Category[];
   items: RankingItem[];
   archived: RankingRow[];
 };
@@ -55,28 +45,35 @@ export const RANKING_COLUMNS =
   "latest_release_tag, latest_release_at, last_commit_at, last_synced_at, score, stars_n, " +
   "commits_n, recency_n, recency_source, rank, category_rank, stars_delta";
 
-export function isCategory(value: unknown): value is Category {
-  return typeof value === "string" && Object.hasOwn(CATEGORY_LABELS, value);
+/**
+ * Tabs of the filter: the enabled categories in `sort_order` (SPEC016 / D6; a disabled one has no tab even
+ * if repos still use it). With no category data (`null`, the load failed) the tabs are the slugs present in `rows`.
+ */
+export function categoryTabs(categories: RepoCategory[] | null, rows: RankingRow[]): CategoryTab[] {
+  if (categories) return activeCategories(categories).map((c) => ({ slug: c.slug, label: c.label }));
+  return [...new Set(rows.map((r) => r.category))].sort().map((slug) => ({ slug, label: slug }));
 }
 
 /**
- * Reads `?categoria=`. Missing or empty → `null` (all categories); a known slug → that
- * category; anything else → `"invalid"` (the page falls back to all, the API answers 400).
+ * Reads `?categoria=` against the slugs that have a tab. Missing or empty → `null` (all categories); a
+ * known slug → that category; anything else → `"invalid"` (the page falls back to all, the API answers 400).
  */
-export function parseCategory(param: string | string[] | null | undefined): Category | null | "invalid" {
+export function parseCategory(
+  param: string | string[] | null | undefined,
+  validSlugs: readonly string[],
+): string | null | "invalid" {
   const value = Array.isArray(param) ? param[0] : param;
   if (value == null || value === "") return null;
-  return isCategory(value) ? value : "invalid";
+  return validSlugs.includes(value) ? value : "invalid";
 }
 
 /** Href of the ranking filtered by category (`null` → all). Shareable: the filter lives in the URL. */
-export function rankingHref(category: Category | null, basePath = "/ranking"): string {
-  return category === null ? basePath : `${basePath}?categoria=${category}`;
+export function rankingHref(category: string | null, basePath = "/ranking"): string {
+  return category === null ? basePath : `${basePath}?categoria=${encodeURIComponent(category)}`;
 }
 
 /** Splits the view rows into the ranked list (optionally by category) and the archived ones. */
-export function buildRanking(rows: RankingRow[], category: Category | null): Ranking {
-  const present = new Set(rows.map((r) => r.category));
+export function buildRanking(rows: RankingRow[], category: string | null): Ranking {
   const inScope = rows.filter((r) => category === null || r.category === category);
   const rankOf = (r: RankingRow) => (category === null ? r.rank : r.category_rank) ?? Infinity;
 
@@ -94,7 +91,7 @@ export function buildRanking(rows: RankingRow[], category: Category | null): Ran
     ? synced.reduce((max, d) => (Date.parse(d) > Date.parse(max) ? d : max))
     : null;
 
-  return { updatedAt, categories: CATEGORIES.filter((c) => present.has(c)), items, archived };
+  return { updatedAt, items, archived };
 }
 
 const relative = new Intl.RelativeTimeFormat("es", { numeric: "always", style: "long" });

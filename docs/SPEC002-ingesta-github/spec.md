@@ -183,6 +183,7 @@ Se actualiza `github_repos` y se inserta un snapshot por repo.
 
 ## Decisiones
 - **D1 — Categorías**: las 8 de RF1 (`hen`, `exploit`, `payload`, `game-manager`, `emulator`, `themes`, `network`, `tools`), con la semilla asignada como en RF2. En la BD la categoría es `text` con un CHECK sobre esas 8: añadir una nueva es una migración de una línea más actualizar la validación del YAML.
+> Cambiado en SPEC016: las categorías viven en `repo_categories`, editables en `/admin/categorias`. Una FK sustituye al CHECK y se añadió `store`.
 - **D2 — Releases iniciales**: las 10 últimas por repo. Después solo se traen las nuevas o editadas.
 - **D3 — Frecuencia de `github-discover`**: una vez al día, en el run de las 00:00 UTC, y cuando se lanza a mano con `discover: true`.
 - **D5 — Filtro de estrellas y límite del resumen** (decidido al implementar): sin filtro, la primera ejecución real propuso 663 candidatos (487 con < 10 estrellas) y un resumen de 94 KB. Con `min_stars: 10` y `summary_limit: 50` quedan 314 candidatos y un resumen de unos 8 KB. Ambos son configurables en el YAML.
