@@ -55,7 +55,7 @@ No hay YAML de configuración ni listas hardcodeadas. Si necesitas repos, topics
 | Qué | Tabla | Panel |
 |---|---|---|
 | Repos seguidos | `github_repos` (`tracked`, `category`) | `/admin/repos` |
-| Cola de candidatos | `github_candidates` (`state`) | `/admin/candidatos` |
+| Cola de candidatos | `github_candidates` (`state`: `pending`, `approved` o `ignored`; un aprobado por error se ignora con `admin_unapprove_candidate`, que también deja de seguir el repo, SPEC019) | `/admin/candidatos` |
 | Descubrimiento | `github_discovery_settings`, `github_topic_groups`, `github_text_queries` | `/admin/descubrimiento` |
 | Alertas | `alert_settings`, `alert_types` | `/admin/alertas` |
 | Fuentes de alertas | `youtube_channels`, `youtube_channel_requests`, `catalog_sources` | `/admin/alertas` |

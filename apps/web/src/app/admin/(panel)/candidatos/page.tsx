@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { approveCandidate, ignoreCandidates } from "../../actions";
+import { approveCandidate, ignoreCandidates, unapproveCandidate } from "../../actions";
 import { Flash } from "@/components/admin/flash";
 import { AdminGate } from "@/components/admin/gate";
 import { BulkIgnoreBar } from "@/components/admin/bulk-ignore-bar";
@@ -88,7 +88,10 @@ async function Candidates({ searchParams }: Props) {
         </Button>
       </form>
       <p className="text-sm text-muted-foreground">
-        {total === 1 ? "1 candidato" : `${total} candidatos`}. Los sensibles van primero: antes de aprobarlos, comprueba que no enlazan juegos ni PKGs.
+        {total === 1 ? "1 candidato" : `${total} candidatos`}.{" "}
+        {state === "approved"
+          ? "Ignorar un aprobado lo pasa a Ignorados y deja de seguir su repo."
+          : "Los sensibles van primero: antes de aprobarlos, comprueba que no enlazan juegos ni PKGs."}
       </p>
 
       {rows.length === 0 ? (
@@ -105,7 +108,7 @@ async function Candidates({ searchParams }: Props) {
                 )}
                 <TableHead>Repositorio</TableHead>
                 <TableHead className="xl:w-36">Actividad</TableHead>
-                {state !== "approved" && <TableHead className="xl:w-72">Acciones</TableHead>}
+                <TableHead className="xl:w-72">Acciones</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody className="max-xl:block">
@@ -147,6 +150,34 @@ async function Candidates({ searchParams }: Props) {
                     <br />
                     Último push {formatDateTime(c.pushed_at)}
                   </TableCell>
+                  {state === "approved" && (
+                    <TableCell className="align-top whitespace-normal max-xl:col-span-full">
+                      <form action={unapproveCandidate} className="flex items-end gap-2">
+                        <input type="hidden" name="id" value={c.id} />
+                        <input type="hidden" name="return_to" value={here} />
+                        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                          <Label htmlFor={`reason-${c.id}`} className="text-xs">
+                            Motivo para ignorar
+                          </Label>
+                          <Input
+                            id={`reason-${c.id}`}
+                            aria-label={`Motivo para ignorar ${c.full_name}`}
+                            aria-describedby={`unapprove-hint-${c.id}`}
+                            name="reason"
+                            maxLength={300}
+                            required
+                            className="h-7 text-sm"
+                          />
+                        </div>
+                        <SubmitButton size="sm" variant="outline" pendingText="Ignorando…" aria-label={`Ignorar ${c.full_name} y retirar su repo`}>
+                          Ignorar
+                        </SubmitButton>
+                      </form>
+                      <p id={`unapprove-hint-${c.id}`} className="mt-1.5 text-xs text-muted-foreground">
+                        Aprobado por error: deja de seguirlo. Se puede volver a aprobar desde Ignorados.
+                      </p>
+                    </TableCell>
+                  )}
                   {state !== "approved" && (
                     <TableCell className="align-top whitespace-normal max-xl:col-span-full">
                       <div className="flex flex-col gap-3">

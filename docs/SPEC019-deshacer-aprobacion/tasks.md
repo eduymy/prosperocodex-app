@@ -12,7 +12,7 @@ Orden: de arriba abajo. Despliegue en dos pasos: T1 (migración) va en su propio
   *(RF1, D1, D2, CA1)*
 
 ## Web (`frontend`)
-- [ ] **T2 — Acción "Ignorar" en "Aprobados".**
+- [x] **T2 — Acción "Ignorar" en "Aprobados".**
   - Server action `unapproveCandidate` en `src/app/admin/actions.ts`, con el motivo validado como en `ignoreCandidates`.
   - Formulario por fila en `/admin/candidatos?estado=approved`, con el motivo y un `SubmitButton`.
   - Revalida candidatos, repos y ranking, y muestra el aviso de RF2.
@@ -21,6 +21,6 @@ Orden: de arriba abajo. Despliegue en dos pasos: T1 (migración) va en su propio
   *(RF2, D4, CA2)*
 
 ## Cierre
-- [ ] **T3 — Skills** *(orquestador)*: el flujo de candidatos en las skills que lo describan. *(RF3)*
-- [ ] **T4 — Revisión de diseño** *(ux-design)*: pasada con `scripts/browser.mjs` sobre la pestaña "Aprobados", en móvil y escritorio, sin JS nuevo. *(CA2, CA3)*
+- [x] **T3 — Skills** *(orquestador)*: el flujo de candidatos en las skills que lo describan. *(RF3)*
+- [x] **T4 — Revisión de diseño** *(ux-design)*: pasada con `scripts/browser.mjs` sobre la pestaña "Aprobados", en móvil y escritorio, sin JS nuevo. *(CA2, CA3)*
 - [ ] **T5 — Producción**: `migrate` aplicado y web desplegada, con la acción visible. *(CA4)*

@@ -140,6 +140,25 @@ export async function ignoreCandidates(form: FormData) {
   await finish(path, error, `${data ?? ids.value.length} candidato(s) ignorado(s).`);
 }
 
+// SPEC019: errcodes of admin_unapprove_candidate.
+const UNAPPROVE_ERRORS: Record<string, string> = {
+  "22023": "Motivo: es obligatorio.",
+  P0002: "El candidato ya no existe.",
+  "55000": "El candidato ya no está aprobado: recarga la página.",
+};
+
+export async function unapproveCandidate(form: FormData) {
+  const supabase = await adminClient();
+  const path = returnTo(form, "/admin/candidatos?estado=approved");
+  const reason = parseReason(form);
+  invalid(path, reason);
+  // Reversible (the candidate can be approved again from "Ignorados"), so no confirmation (SPEC019 / D4).
+  const { error } = await supabase.rpc("admin_unapprove_candidate", { candidate_id: text(form, "id"), reason: reason.value });
+  const known = error?.code ? UNAPPROVE_ERRORS[error.code] : undefined;
+  if (known) back(path, { error: known });
+  await finish(path, error, "Candidato ignorado y repo retirado: sus documentos se quitan en la próxima sincronización.", [CACHE_TAGS.ranking]);
+}
+
 export async function updateRepoCategory(form: FormData) {
   const supabase = await adminClient();
   const path = returnTo(form, "/admin/repos");
