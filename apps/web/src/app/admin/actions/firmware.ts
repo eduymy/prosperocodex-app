@@ -3,7 +3,7 @@
 import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { CACHE_TAGS } from "@/lib/cache-tags";
-import { dismissalNote, isStale, newEntryHref, todayMadrid, type Detected } from "@/lib/admin/firmware";
+import { dismissalNote, isStale, newEntryHref, rejectedEditHref, todayMadrid, type Detected } from "@/lib/admin/firmware";
 import {
   appliedMessage,
   appliedReason,
@@ -16,18 +16,22 @@ import {
   detectedEntryFields,
   detectedFingerprint,
   editFingerprint,
+  NEW_SIGNALS,
   NEWER_SIGNAL,
   newerSignal,
-  pendingSignalsText,
   returnItem,
   DUPLICATE_ID,
+  ENTRY_CHANGED,
+  ENTRY_GONE,
   entryFingerprint,
   fieldsForm,
   fromQueue,
   GONE,
   reverifiedMessage,
+  reverifyBlocked,
   signalEntryFields,
   signalFingerprint,
+  unseenHiddenSignals,
   type MatrixRow,
 } from "@/lib/admin/firmware-queue";
 import { draftValues } from "@/lib/admin/form-draft";
@@ -122,8 +126,9 @@ export async function saveFirmwareEntry(form: FormData) {
   const returnPath = text(form, "return_to");
   // The form inside the "Sin rango" queue (the other queues send the admin to the matrix form).
   const inline = queue !== null && text(form, "inline") !== "";
-  // A failed new entry comes back with everything typed.
-  let path = original ? `${FIRMWARE}?editar=${encodeURIComponent(original)}` : newEntryHref((name) => text(form, name));
+  // A rejected save comes back with everything typed, new entry or edit.
+  const typed = (name: string) => text(form, name);
+  let path = original ? rejectedEditHref(original, typed) : newEntryHref(typed);
   if (queue) path = fromQueue(path, queue, returnPath);
   const reject = async (error: string): Promise<never> => {
     if (!inline) back(path, { error });
@@ -147,17 +152,24 @@ export async function saveFirmwareEntry(form: FormData) {
   if (queue && original) {
     const { row, error } = await matrixRow(supabase, original);
     if (error) return reject(error);
-    if (!row || editFingerprint(row) !== text(form, "fingerprint")) {
-      return reject("La entrada ha cambiado desde que abriste el formulario. No se ha guardado nada: revisa los valores actuales.");
-    }
+    if (!row) return reject(ENTRY_GONE);
+    if (editFingerprint(row) !== text(form, "fingerprint")) return reject(ENTRY_CHANGED);
   }
   const { id, ...rest } = r.value;
-  const { error } = original
-    ? await supabase.from("firmware_compat").update(rest).eq("id", original)
+  // SPEC021 / RF2: the warning of the form only knows the signals there were when it was drawn.
+  if (original) {
+    const signals = await entrySignals(supabase, original);
+    if (signals.error) return reject(signals.error);
+    if (unseenHiddenSignals(signals.rows, form.getAll("shown_signal").map(String), rest.verified_at).length) return reject(NEW_SIGNALS);
+  }
+  const { data: saved, error } = original
+    ? await supabase.from("firmware_compat").update(rest).eq("id", original).select("id")
     : await supabase.from("firmware_compat").insert({ id, ...rest });
   // On a database error come back to the form so nothing typed is lost; on success go to the list or the queue.
   const message = matrixError(error);
   if (message) return reject(message);
+  // Deleted in another tab: an update without rows is not an error for the database.
+  if (original && !saved?.length) return reject(ENTRY_GONE);
   if (!queue) await finish(FIRMWARE, null, original ? "Entrada actualizada." : "Entrada creada.", [CACHE_TAGS.radar]);
   else {
     if (inline) await clearQueueDraft();
@@ -245,7 +257,7 @@ export async function confirmStaleEntry(form: FormData) {
   if (text(form, "fingerprint") !== entryFingerprint(entry)) fail(form, CHANGED);
   const signals = await entrySignals(supabase, entry.id);
   if (signals.error) fail(form, signals.error);
-  if (signals.rows.length) fail(form, `${pendingSignalsText(signals.rows.length)}: revísalas antes de reverificar. No se ha guardado nada.`);
+  if (signals.rows.length) fail(form, reverifyBlocked(signals.rows.length));
   const { error } = await supabase.from("firmware_compat").update({ verified_at: todayMadrid() }).eq("id", entry.id);
   if (error) fail(form, dbError(error)!);
   done("desfasadas", form, { ok: reverifiedMessage(entry.name), fixEntry: entry.id });
@@ -355,7 +367,16 @@ export async function deleteFirmwareEntry(form: FormData) {
 
 export async function reverifyFirmwareEntry(form: FormData) {
   const supabase = await adminClient();
-  const { error } = await supabase.from("firmware_compat").update({ verified_at: todayMadrid() }).eq("id", text(form, "id"));
+  const id = text(form, "id");
+  const entry = await matrixRow(supabase, id);
+  if (entry.error) back(FIRMWARE, { error: entry.error });
+  if (!entry.row) back(FIRMWARE, { error: ENTRY_GONE });
+  // SPEC021 / D1: checked when saving too, the page may be older than the signal.
+  const signals = await entrySignals(supabase, id);
+  if (signals.error) back(FIRMWARE, { error: signals.error });
+  if (signals.rows.length) back(FIRMWARE, { error: reverifyBlocked(signals.rows.length) });
+  const { data, error } = await supabase.from("firmware_compat").update({ verified_at: todayMadrid() }).eq("id", id).select("id");
+  if (!error && !data?.length) back(FIRMWARE, { error: ENTRY_GONE });
   await finish(FIRMWARE, error, "Entrada reverificada hoy.", [CACHE_TAGS.radar]);
 }
 

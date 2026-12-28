@@ -64,7 +64,7 @@ export function EntryFields({ defaults, repos, readOnlyId, openMore, invalid }: 
         {message("source_url")}
       </div>
       <details open={openMore} className="rounded-lg border p-3 sm:col-span-2">
-        <summary className="cursor-pointer rounded-sm text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <summary className="cursor-pointer rounded-sm py-0.5 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring">
           Más campos
         </summary>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">

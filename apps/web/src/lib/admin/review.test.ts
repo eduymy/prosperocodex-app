@@ -38,7 +38,7 @@ describe("isUnknownReviewPath", () => {
 
 describe("parseReviewParams", () => {
   it("is the start of the queue without params, and does not move focus", () => {
-    expect(parseReviewParams({})).toEqual({ pos: 0, item: null, done: 0, ok: null, error: null, undo: null, fixEntry: null, moveFocus: false });
+    expect(parseReviewParams({})).toEqual({ pos: 0, item: null, done: 0, from: 0, ok: null, error: null, undo: null, fixEntry: null, moveFocus: false });
   });
   it("ignores manipulated values", () => {
     const p = parseReviewParams({ pos: "-1", item: "a\u0000b", hechos: "1e9", corregir: "../x", deshacer: "candidate", u_id: "1;drop", ok: "x" });
@@ -83,7 +83,7 @@ describe("undo", () => {
 describe("reviewView", () => {
   const keys = ["a", "b", "c"];
   it("shows the item at the position", () => {
-    expect(reviewView(keys, { pos: 1, item: null })).toEqual({ index: 1, missing: false, remaining: 3, skipped: 1 });
+    expect(reviewView(keys, { pos: 1, item: null })).toEqual({ index: 1, missing: false, remaining: 3, skipped: 1, from: 0 });
   });
   it("follows the requested item even if it moved", () => {
     expect(reviewView(keys, { pos: 0, item: "c" })).toMatchObject({ index: 2, missing: false });
@@ -92,8 +92,28 @@ describe("reviewView", () => {
     expect(reviewView(keys, { pos: 1, item: "z" })).toMatchObject({ index: 1, missing: true });
   });
   it("is the summary past the end or with nothing pending", () => {
-    expect(reviewView(keys, { pos: 9, item: null })).toEqual({ index: null, missing: false, remaining: 3, skipped: 3 });
-    expect(reviewView([], { pos: 0, item: null })).toEqual({ index: null, missing: false, remaining: 0, skipped: 0 });
+    expect(reviewView(keys, { pos: 9, item: null })).toEqual({ index: null, missing: false, remaining: 3, skipped: 3, from: 0 });
+    expect(reviewView([], { pos: 0, item: null })).toEqual({ index: null, missing: false, remaining: 0, skipped: 0, from: 0 });
+  });
+});
+
+describe("an item opened directly", () => {
+  const keys = ["a", "b", "c", "d"];
+  it("has skipped nothing, before and after deciding it", () => {
+    expect(reviewView(keys, { pos: 0, item: "c" })).toMatchObject({ index: 2, skipped: 0, from: 2 });
+    const done = reviewDoneUrl("candidatos", "/admin/revisar/candidatos?pos=2&item=c&desde=2", { ok: "Aprobado." });
+    expect(params(done)).toMatchObject({ pos: "2", desde: "2" });
+    expect(reviewView(["a", "b", "d"], { pos: 2, item: null, from: 2 })).toMatchObject({ index: 2, skipped: 0 });
+  });
+  it("counts only what is skipped from there", () => {
+    const next = skipHref("candidatos", keys, 2, 0, 2);
+    expect(params(next)).toEqual({ pos: "3", item: "d", desde: "2" });
+    expect(reviewView(keys, { pos: 3, item: "d", from: 2 })).toMatchObject({ skipped: 1 });
+    expect(params(reviewErrorUrl("candidatos", next, "No."))).toMatchObject({ desde: "2" });
+    expect(params(reviewUndoneUrl("candidatos", next, { ok: "Deshecho.", item: "d" }))).toMatchObject({ desde: "2" });
+  });
+  it("skipped nothing either when it was the last one", () => {
+    expect(reviewView(["a", "b", "c"], { pos: 3, item: null, from: 3 })).toMatchObject({ index: null, skipped: 0, remaining: 3 });
   });
 });
 

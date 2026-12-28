@@ -131,6 +131,58 @@ export function newerSignal<T extends { entry_id: string; published_at: string |
 
 export const pendingSignalsText = (count: number) => (count === 1 ? "Tiene 1 señal pendiente" : `Tiene ${count} señales pendientes`);
 
+/** A pending signal as the matrix and its form need it. Lists of them come newest first. */
+export type SignalRef = { entry_id: string; source_url: string; published_at: string | null };
+
+export const reverifyBlocked = (count: number) =>
+  `${pendingSignalsText(count)}: ${count === 1 ? "revísala" : "revísalas"} antes de reverificar. No se ha guardado nada.`;
+
+export const ENTRY_GONE = "La entrada ya no existe. No se ha guardado nada.";
+
+export const ENTRY_CHANGED =
+  "La entrada ha cambiado desde que abriste el formulario. No se ha guardado nada: compara lo que escribiste con lo que hay ahora en la matriz.";
+
+/** Whether saving this verification date takes the signal out of the view (`firmware_signals` compares with midnight UTC). */
+const hiddenBy = (verifiedAt: string) => {
+  const limit = Date.parse(`${verifiedAt}T00:00:00Z`);
+  return (s: { published_at: string | null }) => s.published_at !== null && Date.parse(s.published_at) <= limit;
+};
+
+export const NEW_SIGNALS =
+  "Han llegado señales nuevas mientras editabas y dejarían de verse al guardar. No se ha guardado nada: míralas antes, están en el aviso del formulario.";
+
+/** SPEC021 / RF2 — Signals a save would hide although the form never showed them (`shown`: their URLs). */
+export const unseenHiddenSignals = <T extends { source_url: string; published_at: string | null }>(signals: readonly T[], shown: readonly string[], verifiedAt: string): T[] =>
+  signals.filter(hiddenBy(verifiedAt)).filter((s) => !shown.includes(s.source_url));
+
+/**
+ * SPEC021 / D2 — What the edit form says about the pending signals of the entry (newest first), or null.
+ * A save only hides the ones published before the verification date it stores (midnight UTC, as the view
+ * `firmware_signals` compares), so the count depends on the date the form comes with. `appliedUrl` is the
+ * signal the form is prefilled with: saving applies it, so it is not lost.
+ */
+export function editSignalsWarning<T extends SignalRef>(signals: readonly T[], verifiedAt: string, appliedUrl?: string): { text: string; link: string; newest: T } | null {
+  const pending = signals.filter((s) => s.source_url !== appliedUrl);
+  if (!pending.length) return null;
+  const hidden = pending.filter(hiddenBy(verifiedAt)).length;
+  const date = verifiedAt.split("-").reverse().join("-");
+  const text = hidden
+    ? `Si guardas con la fecha de verificación que viene puesta (${date}, en «Más campos»), ${
+        hidden === 1 ? "1 señal pendiente dejará de verse" : `${hidden} señales pendientes dejarán de verse`
+      } sin haberse revisado.`
+    : `${pendingSignalsText(pending.length)}. ${
+        pending.length === 1 ? "Dejará" : "Cada una dejará"
+      } de verse si guardas una fecha de verificación posterior a su publicación (en «Más campos»).`;
+  // With the newest one being applied, the one left to link is not "the most recent".
+  const link =
+    pending.length === signals.length
+      ? "Revisa antes la señal más reciente"
+      : pending.length === 1
+        ? "Ver la otra señal pendiente"
+        : "Ver las otras señales pendientes";
+  return { text, link, newest: pending[0] };
+}
+
 export const NEWER_SIGNAL = "Hay una señal más reciente de esta entrada pendiente: revísala antes. No se ha guardado nada.";
 
 /** Reason of the dismissal that closes a signal the view still returns after applying it. */

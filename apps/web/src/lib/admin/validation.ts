@@ -17,9 +17,10 @@ const HANDLE = /^@[A-Za-z0-9._-]{3,100}$/;
 
 type Form = { get(name: string): FormDataEntryValue | null; getAll(name: string): FormDataEntryValue[] };
 
+/** Trimmed value of a field. Forms send line breaks as CRLF, but `maxLength` counts each one as a single character. */
 export const text = (form: Form, name: string) => {
   const v = form.get(name);
-  return typeof v === "string" ? v.trim() : "";
+  return typeof v === "string" ? v.replace(/\r\n/g, "\n").trim() : "";
 };
 
 /** One item per line (or comma), trimmed, without empty ones or duplicates. */

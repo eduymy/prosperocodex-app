@@ -106,6 +106,30 @@ export function newEntryHref(field: (name: string) => string): string {
   return `/admin/firmware?${params.toString()}`;
 }
 
+/**
+ * SPEC021 / RF5 — URL that reopens the edit form of an entry with what was typed, after a rejected save.
+ * It names its entry, and `escrito` tells it apart from a link that prefills the form with a signal.
+ */
+export function rejectedEditHref(id: string, field: (name: string) => string): string {
+  const params = new URLSearchParams({ editar: id, escrito: "1" });
+  for (const [param, name] of Object.entries(NEW_ENTRY_PARAMS)) if (param !== "nuevo") params.set(param, field(name).slice(0, 1000));
+  return `/admin/firmware?${params.toString()}`;
+}
+
+type EditableField = Exclude<(typeof NEW_ENTRY_PARAMS)[keyof typeof NEW_ENTRY_PARAMS], "id">;
+
+/** The typed values of a rejected edit, by form field; `null` for any other URL. */
+export function rejectedEditValues(params: Record<string, string | string[] | undefined>): Record<EditableField, string> | null {
+  if (params.escrito === undefined || params.error === undefined) return null;
+  const values = {} as Record<EditableField, string>;
+  for (const [param, name] of Object.entries(NEW_ENTRY_PARAMS)) {
+    if (name === "id") continue;
+    const value = params[param];
+    values[name] = ((Array.isArray(value) ? value[0] : value) ?? "").slice(0, 1000);
+  }
+  return values;
+}
+
 /** What brings a dismissed proposal back: dismissals are stored per document (SPEC017 / D5, D7). */
 export const dismissalNote = (hasRange: boolean) =>
   hasRange

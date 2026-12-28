@@ -7,6 +7,8 @@ import {
   appliedMessage,
   detectedEntryFields,
   detectedFingerprint,
+  editSignalsWarning,
+  reverifyBlocked,
   appliedReason,
   applyResultMessage,
   editFingerprint,
@@ -19,6 +21,7 @@ import {
   isMoreFieldsError,
   signalEntryFields,
   signalFingerprint,
+  unseenHiddenSignals,
   type MatrixRow,
 } from "./firmware-queue";
 import { UNDO_WINDOW_MS } from "./review";
@@ -180,6 +183,44 @@ describe("pending signals", () => {
     expect(applyResultMessage("Ok.", { closedOlder: 1, stillPending: null })).toContain("No se ha podido comprobar");
     expect(appliedReason("2026-12-28")).toBe("Aplicada a la matriz (28-12-2026)");
     expect(pendingSignalsText(1)).toBe("Tiene 1 señal pendiente");
+  });
+});
+
+describe("warning of the edit form", () => {
+  const signal = (source_url: string, published_at: string) => ({ entry_id: "kstuff", source_url, published_at });
+  const signals = [signal("https://x.test/2", "2026-12-28T09:00:00+00:00"), signal("https://x.test/1", "2026-12-10T12:00:00+00:00")];
+  it("says nothing without pending signals", () => {
+    expect(editSignalsWarning([], TODAY)).toBeNull();
+    expect(editSignalsWarning([signals[1]], TODAY, signals[1].source_url)).toBeNull();
+  });
+  it("counts what the date of the form would hide and links the newest", () => {
+    const warning = editSignalsWarning(signals, TODAY)!;
+    expect(warning.text).toContain("(28-12-2026, en «Más campos»), 1 señal pendiente dejará de verse");
+    expect(warning.newest).toBe(signals[0]);
+    expect(warning.link).toBe("Revisa antes la señal más reciente");
+    expect(editSignalsWarning(signals, "2026-12-29")!.text).toContain("2 señales pendientes dejarán de verse");
+  });
+  it("is conditional when the old date hides nothing", () => {
+    expect(editSignalsWarning(signals, "2026-12-01")!.text).toMatch(/^Tiene 2 señales pendientes\. Cada una dejará de verse si guardas/);
+    expect(editSignalsWarning([signals[1]], "2026-12-10")!.text).toMatch(/^Tiene 1 señal pendiente\. Dejará de verse si/);
+  });
+  it("does not count the signal being applied", () => {
+    const warning = editSignalsWarning(signals, "2026-12-29", signals[0].source_url)!;
+    expect(warning.text).toContain("1 señal pendiente dejará de verse");
+    expect(warning.newest).toBe(signals[1]);
+    expect(warning.link).toBe("Ver la otra señal pendiente");
+  });
+  it("finds the ones a save would hide without having shown them", () => {
+    const all = signals.map((s) => s.source_url);
+    expect(unseenHiddenSignals(signals, all, "2026-12-29")).toEqual([]);
+    expect(unseenHiddenSignals(signals, [all[1]], "2026-12-29")).toEqual([signals[0]]);
+    // An old date hides nothing, so there is nothing to stop.
+    expect(unseenHiddenSignals(signals, [], "2026-12-01")).toEqual([]);
+    expect(unseenHiddenSignals([{ source_url: "https://x", published_at: null }], [], "2026-12-29")).toEqual([]);
+  });
+  it("words why it cannot be reverified", () => {
+    expect(reverifyBlocked(1)).toBe("Tiene 1 señal pendiente: revísala antes de reverificar. No se ha guardado nada.");
+    expect(reverifyBlocked(3)).toBe("Tiene 3 señales pendientes: revísalas antes de reverificar. No se ha guardado nada.");
   });
 });
 

@@ -4,10 +4,13 @@ import { EntryFields } from "@/components/admin/firmware/entry-fields";
 import type { Entry } from "@/components/admin/firmware/types";
 import { Button } from "@/components/ui/button";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { formatRange, rejectedEditValues } from "@/lib/admin/firmware";
+import { formatDate } from "@/lib/admin/format";
 import { FIRMWARE_KINDS, FIRMWARE_STATES } from "@/lib/admin/validation";
-import { backToQueue, editFingerprint, isMoreFieldsError } from "@/lib/admin/firmware-queue";
-import { isQueueSlug } from "@/lib/admin/review";
+import { backToQueue, editFingerprint, editSignalsWarning, isMoreFieldsError, type SignalRef } from "@/lib/admin/firmware-queue";
+import { isQueueSlug, queueErrorField, reviewHref, signalKey } from "@/lib/admin/review";
 import { format, parse } from "@/lib/firmware";
+import { KIND_LABELS, STATE_LABELS } from "@/lib/radar";
 
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
@@ -34,13 +37,15 @@ const REPO = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\/[A-Za-z0-9._-]{1,100}$/;
 type Props = {
   params: Record<string, string | string[] | undefined>;
   entries: Entry[];
+  /** Pending signals of the whole matrix, newest first. */
+  signals: SignalRef[];
   /** Full names of the tracked repos. */
   repos: string[];
   today: string;
 };
 
 /** SPEC011 / RF5 and SPEC017 / RF4 — New entry or edit, optionally prefilled from the URL. */
-export function EntryForm({ params, entries, repos, today }: Props) {
+export function EntryForm({ params, entries, signals, repos, today }: Props) {
   // Entry form: empty (new) or the entry being edited, overlaid with a signal ("Aplicar", RF5).
   const editId = first(params.editar);
   // "Editar antes" of a review queue: saving goes back to it.
@@ -48,7 +53,9 @@ export function EntryForm({ params, entries, repos, today }: Props) {
   const queue = isQueueSlug(cola) ? cola : null;
   const returnTo = first(params.volver)?.slice(0, 1500) ?? "";
   const editing = editId ? entries.find((e) => e.id === editId) : undefined;
-  const applied = editing && (params.min !== undefined || params.max !== undefined || params.fuente !== undefined);
+  // SPEC021 / RF5: a rejected edit comes back with what was typed, not with what the database holds.
+  const rejected = editing ? rejectedEditValues(params) : null;
+  const applied = editing && !rejected && (params.min !== undefined || params.max !== undefined || params.fuente !== undefined);
   const minParam = versionParam(first(params.min));
   const maxRaw = first(params.max);
   const maxParam = maxRaw === undefined ? undefined : maxRaw === "" ? "" : versionParam(maxRaw);
@@ -61,7 +68,7 @@ export function EntryForm({ params, entries, repos, today }: Props) {
   const typed = (key: string, max = 100) => (isPrefill ? first(params[key])?.slice(0, max) : undefined);
   const prefillKind = first(params.tipo);
   const prefillRepo = first(params.repo);
-  const defaults = {
+  const stored = {
     id: editing?.id ?? prefill ?? "",
     name: editing?.name ?? typed("nombre") ?? "",
     kind: editing?.kind ?? (FIRMWARE_KINDS.find((k) => isPrefill && k === prefillKind) ?? "exploit"),
@@ -73,10 +80,45 @@ export function EntryForm({ params, entries, repos, today }: Props) {
     verified: applied || (queue === "desfasadas" && editing) ? today : (editing?.verified_at ?? (typed("verificado", 10) || today)),
     notes: editing?.notes ?? typed("notas", 1000) ?? "",
   };
+  const defaults = rejected
+    ? {
+        id: stored.id,
+        name: rejected.name,
+        kind: FIRMWARE_KINDS.find((k) => k === rejected.kind) ?? stored.kind,
+        repo: rejected.repo_full_name,
+        min: rejected.firmware_min,
+        max: rejected.firmware_max,
+        state: FIRMWARE_STATES.find((s) => s === rejected.state) ?? stored.state,
+        source: rejected.source_url,
+        verified: rejected.verified_at,
+        notes: rejected.notes,
+      }
+    : stored;
+  // The signal that saving would apply: the one of the link, or the one still typed as source after a rejection.
+  const appliedUrl = applied ? first(params.fuente) : rejected && defaults.source !== editing?.source_url ? defaults.source : undefined;
 
-  return (
-    <section aria-labelledby="editar-titulo" id="editar" className="scroll-mt-4 flex flex-col gap-3">
-      <h2 id="editar-titulo" className="text-lg font-semibold">{editing ? `Editar ${editing.name}` : "Nueva entrada"}</h2>
+  // SPEC021 / D2: what saving this edit would hide.
+  const entrySignals = editing ? signals.filter((s) => s.entry_id === editing.id) : [];
+  const warning = editSignalsWarning(entrySignals, defaults.verified, appliedUrl);
+  // SPEC021 / RF5: folded unless something brought the admin to the form. A rejected save always carries `editar` or `nuevo`.
+  const open = editId !== undefined || isPrefill || queue !== null;
+
+  // A rejected save: the focus goes to the field the message names, which says it too (WCAG 3.3.1).
+  const error = first(params.error);
+  const badField = error && open ? (queueErrorField(error) ?? (error.startsWith("Ya existe") ? "id" : undefined)) : undefined;
+  const invalid = badField
+    ? {
+        field: badField,
+        control: { autoFocus: true, "aria-invalid": true, "aria-describedby": "editar-error" },
+        message: <p id="editar-error" className="text-sm text-destructive">{error}</p>,
+      }
+    : undefined;
+
+  const heading = (
+    <h2 id="editar-titulo" className="inline text-lg font-semibold wrap-anywhere">{editing ? `Editar ${editing.name}` : "Nueva entrada"}</h2>
+  );
+  const body = (
+    <div className="mt-3 flex flex-col gap-3">
       {editId && !editing && <p role="alert">No existe la entrada «{editId}».</p>}
       {isPrefill && !params.error && (
         <p role="status" className="text-sm text-muted-foreground">
@@ -95,6 +137,18 @@ export function EntryForm({ params, entries, repos, today }: Props) {
           Formulario rellenado con los datos de la señal y la fecha de hoy. Revisa la fuente y pulsa Guardar para confirmar; no se ha guardado nada todavía.
         </p>
       )}
+      {editing && rejected && (
+        <p className="text-sm text-muted-foreground wrap-anywhere">
+          El formulario conserva lo que escribiste. Ahora en la matriz: {editing.name} · {KIND_LABELS[editing.kind]} ·{" "}
+          {editing.repo_full_name ?? "sin repositorio"} · {formatRange(editing.firmware_min, editing.firmware_max)} ·{" "}
+          {STATE_LABELS[editing.state]} · verificada {formatDate(editing.verified_at)} ·{" "}
+          <a href={editing.source_url} rel="noopener noreferrer" className="underline underline-offset-4">
+            fuente<span className="sr-only"> guardada de {editing.name}</span>
+          </a>
+          .
+          {(editing.notes ?? "") !== rejected.notes && <> Notas guardadas: {editing.notes ? `«${editing.notes}»` : "ninguna"}.</>}
+        </p>
+      )}
       {/* The key remounts the form when a link prefills it (Confirmar / Aplicar): uncontrolled selects ignore a new defaultValue. */}
       <form
         key={JSON.stringify([editing?.id, defaults])}
@@ -102,6 +156,9 @@ export function EntryForm({ params, entries, repos, today }: Props) {
         className="grid gap-3 sm:grid-cols-2"
       >
         {editing && <input type="hidden" name="original_id" value={editing.id} />}
+        {entrySignals.map((s) => (
+          <input key={s.source_url} type="hidden" name="shown_signal" value={s.source_url} />
+        ))}
         {queue && (
           <>
             <input type="hidden" name="queue" value={queue} />
@@ -113,8 +170,18 @@ export function EntryForm({ params, entries, repos, today }: Props) {
           defaults={{ ...defaults, repo_full_name: defaults.repo, firmware_min: defaults.min, firmware_max: defaults.max, source_url: defaults.source, verified_at: defaults.verified }}
           repos={repos}
           readOnlyId={!!editing}
-          openMore={isMoreFieldsError(first(params.error)) || (!!editId && !editing)}
+          openMore={isMoreFieldsError(error) || (!!editId && !editing)}
+          invalid={invalid}
         />
+        {editing && warning && (
+          <p className="rounded-lg border border-warning-foreground p-3 text-sm wrap-anywhere sm:col-span-2">
+            {warning.text}{" "}
+            <Link href={reviewHref("senales", { pos: 0, item: signalKey(editing.id, warning.newest.source_url) })} className="underline underline-offset-4">
+              {warning.link}<span className="sr-only"> de {editing.name}</span>
+            </Link>
+            .
+          </p>
+        )}
         <div className="flex gap-2 sm:col-span-2">
           <SubmitButton pendingText={editing ? "Guardando…" : "Creando…"}>{editing ? "Guardar cambios" : "Crear entrada"}</SubmitButton>
           {(editing || queue) && (
@@ -124,6 +191,24 @@ export function EntryForm({ params, entries, repos, today }: Props) {
           )}
         </div>
       </form>
+    </div>
+  );
+
+  return (
+    // Focusable so that "Editar" in a row leaves the keyboard here (see `HashAnchor`).
+    <section aria-labelledby="editar-titulo" id="editar" tabIndex={-1} className="scroll-mt-4 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      {/* Only the idle "Nueva entrada" folds: with a form in use, "Editar" in its row always lands on it open. */}
+      {open ? (
+        <>
+          {heading}
+          {body}
+        </>
+      ) : (
+        <details>
+          <summary className="cursor-pointer rounded-sm py-1 outline-none focus-visible:ring-2 focus-visible:ring-ring">{heading}</summary>
+          {body}
+        </details>
+      )}
     </section>
   );
 }

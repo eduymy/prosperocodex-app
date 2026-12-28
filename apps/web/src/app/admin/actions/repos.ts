@@ -2,7 +2,7 @@
 
 import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
-import { decisionBlocker, parseIgnoreChoice } from "@/lib/admin/candidate-review";
+import { bulkIgnoreResult, decisionBlocker, parseIgnoreChoice } from "@/lib/admin/candidate-review";
 import { clearQueueDraft, keepQueueDraft } from "@/lib/admin/queue-draft";
 import { isOwnRecentDecision, parseUndoForm, queueErrorField, reviewDoneUrl, reviewErrorUrl, reviewUndoneUrl } from "@/lib/admin/review";
 import { CACHE_TAGS } from "@/lib/cache-tags";
@@ -38,7 +38,10 @@ export async function ignoreCandidates(form: FormData) {
   const reason = parseReason(form);
   invalid(path, reason);
   const { data, error } = await supabase.rpc("admin_ignore_candidates", { ids: ids.value, reason: reason.value });
-  await finish(path, error, `${data ?? ids.value.length} candidato(s) ignorado(s).`);
+  const message = dbError(error);
+  if (message) back(path, { error: message });
+  // SPEC021 / RF1: the function returns how many it changed.
+  back(path, bulkIgnoreResult(typeof data === "number" ? data : ids.value.length, ids.value.length));
 }
 
 // SPEC019: errcodes of admin_unapprove_candidate.
@@ -95,7 +98,7 @@ export async function applyCategorySuggestions(form: FormData) {
 
 /**
  * Reads the candidate of a decision of the queue and stops if it is no longer pending. It is a check
- * before writing, not a lock: the RPCs accept any state.
+ * before writing, not a lock: approving accepts any state.
  */
 async function pendingCandidate(supabase: Awaited<ReturnType<typeof adminClient>>, form: FormData, back_to: string) {
   const ids = parseIds(form);
@@ -133,10 +136,12 @@ export async function ignoreReviewCandidate(form: FormData) {
     await keepQueueDraft(id, typed, reason.error, queueErrorField(reason.error));
     redirect(reviewErrorUrl("candidatos", from, reason.error));
   }
-  const { error } = await supabase.rpc("admin_ignore_candidates", { ids: [id], reason: reason.value });
+  const { data, error } = await supabase.rpc("admin_ignore_candidates", { ids: [id], reason: reason.value });
   const message = dbError(error);
   if (message) redirect(reviewErrorUrl("candidatos", from, message));
   await clearQueueDraft();
+  // Resolved by someone else between the check and the write (SPEC021 / RF1).
+  if (data === 0) redirect(reviewErrorUrl("candidatos", from, "No se ha cambiado nada: el candidato ya estaba resuelto."));
   redirect(reviewDoneUrl("candidatos", from, { ok: `${name} ignorado. Motivo: ${reason.value}.`.replace(/\.\.$/, "."), undo: { kind: "candidate", id } }));
 }
 

@@ -8,7 +8,8 @@ import { Flash } from "@/components/admin/flash";
 import { AdminGate } from "@/components/admin/gate";
 import { countQueues } from "@/components/admin/review/registry";
 import { todayMadrid } from "@/lib/admin/firmware";
-import { queuePath } from "@/lib/admin/review";
+import type { SignalRef } from "@/lib/admin/firmware-queue";
+import { fetchAll, queuePath } from "@/lib/admin/review";
 import { getAdminSupabase } from "@/lib/admin/supabase";
 
 const PENDING = [
@@ -27,7 +28,7 @@ async function PendingLine() {
       {PENDING.map(([slug, label], i) => (
         <span key={slug}>
           {i > 0 && " · "}
-          <Link href={queuePath(slug)} className="rounded-sm underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <Link href={queuePath(slug)} className="rounded-sm py-1 underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring">
             {counts[slug] ?? "?"} {label}
           </Link>
         </span>
@@ -39,7 +40,7 @@ async function PendingLine() {
 async function Firmware({ searchParams }: { searchParams: PageProps<"/admin/firmware">["searchParams"] }) {
   const params = await searchParams;
   const supabase = await getAdminSupabase();
-  const [infoRes, entriesRes, reposRes] = await Promise.all([
+  const [infoRes, entriesRes, reposRes, signals] = await Promise.all([
     supabase.from("firmware_info").select("stale_after_days").maybeSingle(),
     supabase
       .from("firmware_compat")
@@ -47,8 +48,18 @@ async function Firmware({ searchParams }: { searchParams: PageProps<"/admin/firm
       .order("kind")
       .order("name"),
     supabase.from("github_repos").select("full_name").eq("tracked", true).order("full_name"),
+    // Newest first: the links of the matrix and of the form go to the first signal of each entry.
+    fetchAll<SignalRef>((from, to) =>
+      supabase
+        .from("firmware_signals")
+        .select("entry_id, source_url, published_at")
+        .order("published_at", { ascending: false })
+        .order("entry_id")
+        .order("source_url")
+        .range(from, to),
+    ).catch(() => null),
   ]);
-  if (infoRes.error || entriesRes.error || reposRes.error) {
+  if (infoRes.error || entriesRes.error || reposRes.error || !signals) {
     return <p role="alert">No se han podido cargar los datos de firmware.</p>;
   }
   const info = infoRes.data as { stale_after_days: number } | null;
@@ -60,8 +71,8 @@ async function Firmware({ searchParams }: { searchParams: PageProps<"/admin/firm
   return (
     <div className="flex flex-col gap-8">
       <PendingLine />
-      <MatrixSection entries={entries} today={today} staleDays={staleDays} />
-      <EntryForm params={params} entries={entries} repos={repos} today={today} />
+      <MatrixSection entries={entries} signals={signals} today={today} staleDays={staleDays} />
+      <EntryForm params={params} entries={entries} signals={signals} repos={repos} today={today} />
       <DismissalsSection entries={entries} />
     </div>
   );

@@ -69,8 +69,11 @@ export function BulkIgnoreBar({ formId, action, returnTo, rowCount, children }: 
         Marca al menos un repositorio y escribe un motivo.
       </p>
       <SubmitButton aria-describedby={`${formId}-hint`} disabled={count === 0} pendingText="Ignorando…">
-        Ignorar<span className="sr-only sm:not-sr-only"> seleccionados</span>
-        {selected > 0 ? ` (${selected})` : ""}
+        {/* One flex item: the button's gap would double the space. */}
+        <span>
+          Ignorar<span className="sr-only sm:not-sr-only"> seleccionados</span>
+          {selected > 0 ? ` (${selected})` : ""}
+        </span>
       </SubmitButton>
     </form>
   );

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   lines,
+  text,
   parseAlertSettings,
   parseAlertType,
   parseCatalog,
@@ -340,5 +341,13 @@ describe("detected dismissal (SPEC017)", () => {
     expect(err(parseDetectedDismissal(form({ ...d, reason: "x".repeat(301) })))).toMatch(/^Motivo/);
     expect(err(parseDetectedDismissal(form({ ...d, repo_full_name: "nope" })))).toMatch(/^Repositorio/);
     expect(err(parseDetectedDismissal(form({ ...d, document_id: "x" })))).toMatch(/^Documento/);
+  });
+});
+
+describe("text", () => {
+  it("counts a line break as one character, like maxLength", () => {
+    const typed = `${"a".repeat(994)}\n\n\n\n\nb`;
+    expect(typed).toHaveLength(1000);
+    expect(text(form({ notes: typed.replace(/\n/g, "\r\n") }), "notes")).toBe(typed);
   });
 });

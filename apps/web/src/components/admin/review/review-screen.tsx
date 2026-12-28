@@ -26,7 +26,7 @@ export async function ReviewScreen({ slug, searchParams }: { slug: QueueSlug; se
   const keys = entries.map((e) => e.key);
   const view = reviewView(keys, params);
   const entry = view.index === null ? null : entries[view.index];
-  const returnTo = reviewHref(slug, { pos: view.index ?? params.pos, item: entry?.key, done: params.done });
+  const returnTo = reviewHref(slug, { pos: view.index ?? params.pos, item: entry?.key, done: params.done, from: view.from });
 
   // A rejected field takes the focus and shows its error: then the notice on top would say it twice.
   const kept = entry && params.error ? await readQueueDraft(entry.key) : null;
@@ -69,20 +69,22 @@ export async function ReviewScreen({ slug, searchParams }: { slug: QueueSlug; se
           </article>
           <div>
             <Button asChild variant="ghost">
-              <Link href={skipHref(slug, keys, view.index, params.done)}>
+              <Link href={skipHref(slug, keys, view.index, params.done, view.from)}>
                 Saltar<span className="sr-only"> {entry.title}</span> →
               </Link>
             </Button>
           </div>
         </>
       ) : (
-        <Summary slug={slug} first={keys[0]} skippedCount={view.skipped} done={params.done} />
+        <Summary slug={slug} first={keys[view.from] ?? keys[0]} remaining={view.remaining} skippedCount={view.skipped} done={params.done} />
       )}
     </div>
   );
 }
 
-async function Summary({ slug, first, skippedCount, done }: { slug: QueueSlug; first: string | undefined; skippedCount: number; done: number }) {
+type SummaryProps = { slug: QueueSlug; first: string | undefined; remaining: number; skippedCount: number; done: number };
+
+async function Summary({ slug, first, remaining, skippedCount, done }: SummaryProps) {
   const supabase = await getAdminSupabase();
   const counts = await countQueues(
     supabase,
@@ -92,7 +94,7 @@ async function Summary({ slug, first, skippedCount, done }: { slug: QueueSlug; f
   return (
     <section aria-labelledby={HEADING_ID} className="flex flex-col items-start gap-3">
       <h2 id={HEADING_ID} tabIndex={-1} className={HEADING}>
-        {skippedCount > 0 ? "Has llegado al final de la cola" : "No queda nada pendiente aquí"}
+        {remaining > 0 ? "Has llegado al final de la cola" : "No queda nada pendiente aquí"}
       </h2>
       {done > 0 && <p className="text-sm">{done === 1 ? "Has resuelto 1 elemento." : `Has resuelto ${done} elementos.`}</p>}
       {skippedCount > 0 && (
@@ -100,6 +102,15 @@ async function Summary({ slug, first, skippedCount, done }: { slug: QueueSlug; f
           <p className="text-sm">{skippedCount === 1 ? "Has saltado 1, que sigue pendiente." : `Has saltado ${skippedCount}, que siguen pendientes.`}</p>
           <Button asChild variant="outline">
             <Link href={reviewHref(slug, { pos: 0, item: first, done })}>Volver a lo saltado</Link>
+          </Button>
+        </>
+      )}
+      {/* Opened directly at an item near the end: the ones before it are pending, but nobody skipped them. */}
+      {remaining > 0 && skippedCount === 0 && (
+        <>
+          <p className="text-sm">{remaining === 1 ? "Queda 1 pendiente en esta cola." : `Quedan ${remaining} pendientes en esta cola.`}</p>
+          <Button asChild variant="outline">
+            <Link href={reviewHref(slug, { pos: 0, done })}>Ver desde el principio</Link>
           </Button>
         </>
       )}

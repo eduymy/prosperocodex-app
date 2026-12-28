@@ -40,21 +40,6 @@ async function SearchBlock({
   const q = first(params.q) ?? "";
   const fw = first(params.fw) ?? "";
   const parsed = parseSearchParams(q, fw);
-  // `searchParams` already makes this block dynamic, so reading the clock here is fine.
-  const filters = parseSearchFilters(
-    {
-      orden: params.orden,
-      fuente: params.fuente,
-      desde: params.desde,
-      estado: params.estado,
-      repo: params.repo,
-      canal: params.canal,
-    },
-    new Date(),
-  );
-  // Remount the form when the URL changes, so its unchecked/checked state follows the chips and links.
-  const formKey = JSON.stringify([q, fw, filters.filters]);
-
   // No query yet: explain, do not complain.
   if (q.trim() === "") {
     return (
@@ -69,6 +54,24 @@ async function SearchBlock({
       </div>
     );
   }
+
+  // Awaiting `searchParams` is not enough to read the clock: with Partial Prefetching it also resolves in
+  // runtime prerenders. `io()` keeps what follows out of every prerender.
+  await io();
+  const now = new Date();
+  const filters = parseSearchFilters(
+    {
+      orden: params.orden,
+      fuente: params.fuente,
+      desde: params.desde,
+      estado: params.estado,
+      repo: params.repo,
+      canal: params.canal,
+    },
+    now,
+  );
+  // Remount the form when the URL changes, so its unchecked/checked state follows the chips and links.
+  const formKey = JSON.stringify([q, fw, filters.filters]);
 
   if (!parsed.ok) {
     return (
@@ -87,8 +90,6 @@ async function SearchBlock({
   }
 
   const data = await getSearchData(parsed.value, filters);
-  await io();
-  const now = new Date();
 
   return (
     <div className="flex flex-col gap-4">

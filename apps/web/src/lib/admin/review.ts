@@ -5,6 +5,7 @@
  *   ?pos=N      index of the item shown = items skipped so far
  *   &item=KEY   item requested (skip links and failed actions); if it is gone, the page says so
  *   &hechos=N   decisions taken in this pass (only for the final summary)
+ *   &desde=N    position where the pass started, when an item was opened directly: nothing before it was skipped
  *   &ok= &error=             result of the last action
  *   &deshacer=KIND &u_…=     identifiers to undo it (validated, never shown)
  *   &corregir=ENTRY_ID       matrix entry to correct when the action cannot be undone
@@ -143,6 +144,7 @@ export type ReviewParams = {
   pos: number;
   item: string | null;
   done: number;
+  from: number;
   ok: string | null;
   error: string | null;
   undo: Undo | null;
@@ -163,6 +165,7 @@ export function parseReviewParams(raw: Record<string, string | string[] | undefi
     pos: count(get("pos")),
     item: itemKey(get("item")),
     done: count(get("hechos")),
+    from: count(get("desde")),
     ok,
     error,
     undo: ok ? parseUndo(get) : null,
@@ -180,20 +183,26 @@ export type ReviewView = {
   remaining: number;
   /** Pending items left behind. */
   skipped: number;
+  /** Where the pass started: it goes on in the links and forms of the screen. */
+  from: number;
 };
 
-export function reviewView(keys: readonly string[], params: { pos: number; item: string | null }): ReviewView {
+export function reviewView(keys: readonly string[], params: { pos: number; item: string | null; from?: number }): ReviewView {
   const found = params.item === null ? -1 : keys.indexOf(params.item);
   const index = found >= 0 ? found : params.pos < keys.length ? params.pos : null;
-  return { index, missing: params.item !== null && found < 0, remaining: keys.length, skipped: index ?? keys.length };
+  // An item asked for with nothing behind in the pass ("Revisar") was not reached by skipping the ones before it.
+  const from = params.pos === 0 && !params.from && found > 0 ? found : (params.from ?? 0);
+  const skipped = Math.max(0, (index ?? keys.length) - from);
+  return { index, missing: params.item !== null && found < 0, remaining: keys.length, skipped, from };
 }
 
-type Position = { pos: number; item?: string | null; done?: number };
+type Position = { pos: number; item?: string | null; done?: number; from?: number };
 
 function query(position: Position, extra: [string, string][] = []): string {
   const params = new URLSearchParams({ pos: String(position.pos) });
   if (position.item) params.set("item", position.item);
   if (position.done) params.set("hechos", String(position.done));
+  if (position.from) params.set("desde", String(position.from));
   for (const [name, value] of extra) params.set(name, value);
   return params.toString();
 }
@@ -202,28 +211,28 @@ function query(position: Position, extra: [string, string][] = []): string {
 export const reviewHref = (slug: QueueSlug, position: Position) => `${queuePath(slug)}?${query(position)}`;
 
 /** "Saltar": the following item, which stays in the URL so a later visit can tell if it was resolved. */
-export const skipHref = (slug: QueueSlug, keys: readonly string[], index: number, done: number) =>
-  reviewHref(slug, { pos: index + 1, item: keys[index + 1] ?? null, done });
+export const skipHref = (slug: QueueSlug, keys: readonly string[], index: number, done: number, from = 0) =>
+  reviewHref(slug, { pos: index + 1, item: keys[index + 1] ?? null, done, from });
 
 // ---- contract of the actions -----------------------------------------------------------------
 
-/** Only `pos`, `item` and `hechos` are taken from the posted `return_to`; the path is always the queue's. */
-function position(returnTo: string): { pos: number; item: string | null; done: number } {
+/** Only `pos`, `item`, `hechos` and `desde` are taken from the posted `return_to`; the path is always the queue's. */
+function position(returnTo: string): Required<Position> {
   let search = new URLSearchParams();
   try {
     search = new URL(returnTo, "http://local").searchParams;
   } catch {
     // keep the start of the queue
   }
-  return { pos: count(search.get("pos")), item: itemKey(search.get("item")), done: count(search.get("hechos")) };
+  return { pos: count(search.get("pos")), item: itemKey(search.get("item")), done: count(search.get("hechos")), from: count(search.get("desde")) };
 }
 
 /** Where a successful decision goes: same position (now the next item), with the notice and its undo. */
 export function reviewDoneUrl(slug: QueueSlug, returnTo: string, result: { ok: string; undo?: Undo; fixEntry?: string }): string {
-  const { pos, done } = position(returnTo);
+  const { pos, done, from } = position(returnTo);
   const extra: [string, string][] = [["ok", result.ok], ...(result.undo ? undoFields(result.undo) : [])];
   if (result.fixEntry) extra.push(["corregir", result.fixEntry]);
-  return `${queuePath(slug)}?${query({ pos, done: done + 1 }, extra)}`;
+  return `${queuePath(slug)}?${query({ pos, done: done + 1, from }, extra)}`;
 }
 
 /** Where a failed action goes: the same item, with the error (if it is gone, the page also says so). */
@@ -233,8 +242,8 @@ export function reviewErrorUrl(slug: QueueSlug, returnTo: string, error: string)
 
 /** Where "Deshacer" goes: back to the restored item. */
 export function reviewUndoneUrl(slug: QueueSlug, returnTo: string, result: { ok: string; item: string }): string {
-  const { pos, done } = position(returnTo);
-  return `${queuePath(slug)}?${query({ pos, item: result.item, done: Math.max(0, done - 1) }, [["ok", result.ok]])}`;
+  const { pos, done, from } = position(returnTo);
+  return `${queuePath(slug)}?${query({ pos, item: result.item, done: Math.max(0, done - 1), from }, [["ok", result.ok]])}`;
 }
 
 // ---- queues ----------------------------------------------------------------------------------

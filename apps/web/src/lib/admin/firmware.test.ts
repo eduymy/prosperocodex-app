@@ -1,5 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { applyHref, confirmHref, dismissalNote, entryIdFromRepo, newEntryHref, type Detected, formatRange, isStale, minusDays, todayMadrid } from "./firmware";
+import {
+  applyHref,
+  confirmHref,
+  dismissalNote,
+  entryIdFromRepo,
+  newEntryHref,
+  type Detected,
+  formatRange,
+  isStale,
+  minusDays,
+  todayMadrid,
+  rejectedEditHref,
+  rejectedEditValues,
+} from "./firmware";
 
 describe("dates", () => {
   it("uses the Madrid day", () => {
@@ -92,5 +105,20 @@ describe("detected radar helpers (SPEC017)", () => {
 
   it("sends an empty max for an open range", () => {
     expect(new URL(confirmHref({ ...base, firmware_max: null }), "http://x").searchParams.get("max")).toBe("");
+  });
+});
+
+describe("a rejected edit", () => {
+  const typed: Record<string, string> = { id: "kstuff", name: "kstuff", firmware_min: "8.50", firmware_max: "abc", repo_full_name: "" };
+  const url = new URL(rejectedEditHref("kstuff", (name) => typed[name] ?? ""), "http://local");
+  const query = Object.fromEntries(url.searchParams);
+  it("comes back to its entry with what was typed, valid or not", () => {
+    expect(query).toMatchObject({ editar: "kstuff", min: "8.50", max: "abc", repo: "" });
+    expect(query).not.toHaveProperty("nuevo");
+    expect(rejectedEditValues({ ...query, error: "Firmware máximo: no válido" })).toMatchObject({ firmware_min: "8.50", firmware_max: "abc", repo_full_name: "" });
+  });
+  it("is not read without the error nor from a link of a signal", () => {
+    expect(rejectedEditValues(query)).toBeNull();
+    expect(rejectedEditValues({ editar: "kstuff", min: "4.00", fuente: "https://x.test", error: "x" })).toBeNull();
   });
 });
