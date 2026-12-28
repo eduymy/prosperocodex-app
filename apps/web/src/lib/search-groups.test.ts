@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { groupResults, isVideoKind, sourceBrand } from "./search-groups";
+import { groupResults, isVideoKind, releaseRepo, sourceBrand } from "./search-groups";
 import type { SearchResult } from "./search";
 
 const r = (source_url: string, score: number, extra: Partial<SearchResult> = {}): SearchResult => ({
@@ -17,6 +17,7 @@ const r = (source_url: string, score: number, extra: Partial<SearchResult> = {})
   score,
   start_seconds: null,
   url_at: null,
+  channel_id: null,
   ...extra,
 });
 
@@ -64,6 +65,90 @@ describe("groupResults", () => {
   it("does not lose any fragment", () => {
     const input = [r("a", 1), r("b", 2), r("a", 3), r("b", 4), r("c", 5)];
     expect(groupResults(input).flatMap((g) => g.fragments)).toHaveLength(input.length);
+  });
+});
+
+describe("groupResults: releases per repo (kstuff)", () => {
+  const base = "https://github.com/EchoStretch/kstuff";
+  const rel = (tag: string, score: number, published_at: string, extra: Partial<SearchResult> = {}) =>
+    r(`${base}/releases/tag/${tag}`, score, { title: `kstuff ${tag}`, published_at, ...extra });
+  const input = () => [
+    rel("v1.6.0", 0.5, "2026-03-01T00:00:00Z", { firmware_min: "7.00", firmware_max: "9.60", firmware_match: false }),
+    r(base, 0.9, { title: "kstuff README" }),
+    rel("v1.7.0", 0.4, "2026-06-01T00:00:00Z", { firmware_min: "7.00", firmware_max: "10.01", firmware_match: false }),
+    rel("v1.5.0", 0.6, "2026-01-01T00:00:00Z", { firmware_min: "3.00", firmware_max: "7.61", firmware_match: true }),
+    rel("v1.7.0", 0.3, "2026-06-01T00:00:00Z", { firmware_match: false }),
+    r("https://github.com/other/tool/releases/tag/v1", 0.7, { title: "tool v1", published_at: "2026-05-01T00:00:00Z" }),
+    r("https://www.youtube.com/watch?v=abcdefghijk", 0.2, {
+      source_kind: "youtube_transcript",
+      start_seconds: 30,
+      url_at: "https://www.youtube.com/watch?v=abcdefghijk&t=30s",
+      published_at: "2026-04-01T00:00:00Z",
+    }),
+  ];
+
+  it("deduces the repo only from GitHub release URLs", () => {
+    expect(releaseRepo({ source_kind: "github", source_url: `${base}/releases/tag/v1` })).toBe("echostretch/kstuff");
+    expect(releaseRepo({ source_kind: "github", source_url: base })).toBeNull();
+    expect(releaseRepo({ source_kind: "youtube", source_url: `${base}/releases/tag/v1` })).toBeNull();
+  });
+
+  it("without matching firmware: one card with the newest release, the rest as older_releases, README apart", () => {
+    const groups = groupResults(input().map((x) => ({ ...x, firmware_match: true })));
+    const card = groups.find((g) => g.key === "echostretch/kstuff#releases")!;
+    expect(card.best.title).toBe("kstuff v1.7.0");
+    expect(card.fragments).toHaveLength(2);
+    expect(card.older_releases!.map((o) => o.title)).toEqual(["kstuff v1.6.0", "kstuff v1.5.0"]);
+    expect(card.older_releases![0]).toEqual({
+      title: "kstuff v1.6.0",
+      url: `${base}/releases/tag/v1.6.0`,
+      published_at: "2026-03-01T00:00:00Z",
+      firmware_min: "7.00",
+      firmware_max: "9.60",
+    });
+    expect(groups.find((g) => g.key === base)!.older_releases).toBeUndefined();
+    expect(groups).toHaveLength(4); // releases card, README, other repo, transcript
+  });
+
+  it("with firmware: the newest release valid for it is the main one", () => {
+    const card = groupResults(input()).find((g) => g.key === "echostretch/kstuff#releases")!;
+    expect(card.best.title).toBe("kstuff v1.5.0");
+    expect(card.firmwareMatch).toBe(true);
+    expect(card.older_releases!.map((o) => o.title)).toEqual(["kstuff v1.7.0", "kstuff v1.6.0"]);
+  });
+
+  it("with firmware and no valid release: the newest one", () => {
+    const none = input().map((x) => ({ ...x, firmware_match: false }));
+    const card = groupResults(none).find((g) => g.key === "echostretch/kstuff#releases")!;
+    expect(card.best.title).toBe("kstuff v1.7.0");
+    expect(card.firmwareMatch).toBe(false);
+  });
+
+  it("a single release stays a plain card without older_releases", () => {
+    const g = groupResults(input()).find((x) => x.best.source_url.startsWith("https://github.com/other/"))!;
+    expect(g.key).toBe("https://github.com/other/tool/releases/tag/v1");
+    expect(g.older_releases).toBeUndefined();
+  });
+
+  it("orders by relevance by default (a release card uses its best release score)", () => {
+    const titles = groupResults(input()).map((g) => g.best.title);
+    expect(titles).toEqual(["kstuff README", "tool v1", "kstuff v1.5.0", expect.stringContaining("youtube")]);
+    expect(groupResults(input(), { order: "relevancia" }).map((g) => g.best.title)).toEqual(titles);
+  });
+
+  it("orders by date, using the main release's date for a release card", () => {
+    const groups = groupResults(input(), { order: "fecha" });
+    // tool 2026-05-01, transcript 2026-04-01, then a tie on 2026-01-01 (README, kstuff v1.5.0): keeps relevance order
+    expect(groups.map((g) => g.best.title)).toEqual(["tool v1", expect.stringContaining("youtube"), "kstuff README", "kstuff v1.5.0"]);
+    const published = groups.map((g) => Date.parse(g.best.published_at));
+    expect([...published].sort((a, b) => b - a)).toEqual(published);
+  });
+
+  it("keeps the transcript apart and does not lose fragments", () => {
+    const groups = groupResults(input());
+    expect(groups.some((g) => g.best.source_kind === "youtube_transcript")).toBe(true);
+    // Fragments of the other releases are summarised in older_releases; the card keeps the main release's fragments.
+    expect(groups.flatMap((g) => g.fragments)).toHaveLength(4);
   });
 });
 

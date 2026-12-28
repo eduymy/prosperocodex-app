@@ -28,26 +28,26 @@ Orden recomendado: de arriba abajo. Cada tarea termina con sus tests en verde. E
 
 ## Web (`frontend`)
 - [x] **T1b — `channel_id` en la salida** *(backend; decisión del usuario, 28-12-2026)*. Los resultados no traían el canal, y sin él no hay enlace "Solo este canal" (D6). Migración nueva: `search_chunks_filtered` devuelve además `channel_id` (última columna; `NULL` salvo en `youtube` y `youtube_transcript`), sin exponer `documents.raw`. `search_chunks` mantiene su salida. Se despliega con su propio `migrate` antes de la web. *(CA2)*
-- [ ] **T2 — Parámetros validados.** En `apps/web/src/lib/search.ts`, el parseo de `orden` (`relevancia|fecha`), `fuente` (varios), `desde` (`semana|mes|año`), `estado` (`activo`, `ocultar-alerta`, o el que ya existe por defecto), `repo` (`owner/repo`) y `canal`.
+- [x] **T2 — Parámetros validados.** En `apps/web/src/lib/search.ts`, el parseo de `orden` (`relevancia|fecha`), `fuente` (varios), `desde` (`semana|mes|año`), `estado` (`activo`, `ocultar-alerta`, o el que ya existe por defecto), `repo` (`owner/repo`) y `canal`.
   - Un valor desconocido se ignora y se devuelve un aviso. Nunca da error.
   - Lista de filtros aplicados para los chips y la API.
   - Tests vitest.
 
   *(RF2, D2, D5, CA4, CA5)*
-- [ ] **T3 — Cargador con filtros y orden.**
+- [x] **T3 — Cargador con filtros y orden.**
   - El cargador de la búsqueda llama a la sobrecarga nueva con los filtros de T2.
   - `orden=fecha` ordena los mismos candidatos por `published_at` descendente.
   - Tests vitest de la ordenación.
 
   *(RF1, D1, CA1)*
-- [ ] **T4 — Releases agrupadas por repo.** Función pura `groupResults`:
+- [x] **T4 — Releases agrupadas por repo.** Función pura `groupResults`:
   - una tarjeta por repo con la release más reciente que coincide (con `fw`, la más reciente válida para ese firmware);
   - `older_releases: [{ title, url, published_at, firmware_min, firmware_max }]`;
   - el README sigue siendo su propia tarjeta;
   - se combina con la agrupación por documento y la separación de las transcripciones (SPEC008 T11).
 
   Tests vitest con el caso "kstuff". *(RF3, D3, CA3)*
-- [ ] **T5 — `/buscar`.**
+- [x] **T5 — `/buscar`.**
   - Selector "Ordenar por" y filtros en el formulario GET nativo (funciona sin JS).
   - Chips de los filtros activos, con un enlace para quitar cada uno y otro para "Quitar todos".
   - Enlace "Solo este repo" o "Solo este canal" en cada tarjeta (sin desplegable, D6).
@@ -55,7 +55,7 @@ Orden recomendado: de arriba abajo. Cada tarea termina con sus tests en verde. E
   - El aviso de valor inválido no rompe la página.
 
   *(RF2, RF5, D2, D6, CA3, CA4)*
-- [ ] **T6 — `/api/search`.**
+- [x] **T6 — `/api/search`.**
   - Acepta los parámetros nuevos.
   - Devuelve los resultados agrupados con `older_releases` y la lista de filtros aplicados.
   - Sin parámetros, el contrato anterior sigue igual.
@@ -64,11 +64,12 @@ Orden recomendado: de arriba abajo. Cada tarea termina con sus tests en verde. E
   *(RF1–RF3, CA5)*
 
 ## Cierre
-- [ ] **T7 — Skills** *(orquestador)*. `hybrid-rag`: filtros, orden y agrupación. `ps5-scene-domain`, si cambia cómo se representan las releases. *(RF6)*
-- [ ] **T8 — Revisión de diseño** *(ux-design)*.
+- [x] **T7 — Skills** *(orquestador)*. `hybrid-rag`: filtros, orden y agrupación. `ps5-scene-domain`, si cambia cómo se representan las releases. *(RF6)*
+- [x] **T8 — Revisión de diseño** *(ux-design)*.
   - Pasada final con `scripts/browser.mjs` sobre `/buscar?q=kstuff`, con filtros, `orden=fecha`, valores inválidos y sin JS.
   - Accesibilidad.
   - JS de `/buscar` por debajo de 177,6 KB.
+  - Hecho: filtros plegados en un `<details>` "Filtros y orden" (abierto si hay alguno activo), JS sin cambios (150,8 KB) y contraste AA en los dos temas. Sin JS, `/buscar` solo enseña el fallback del `Suspense`. Ya pasaba antes de esta spec, porque es como Cache Components entrega el contenido dinámico. Se ha añadido un `<noscript>` que lo explica, y el arreglo queda en "Pendientes" de `docs/README.md`.
 
   *(RF5, CA6)*
 - [ ] **T9 — Producción.** Migración aplicada (`migrate`) y web desplegada. "kstuff" sale agrupado y los filtros funcionan en producción. *(CA7)*

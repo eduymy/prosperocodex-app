@@ -1,4 +1,5 @@
-import { AlertTriangle, ExternalLink, PlayCircle } from "lucide-react";
+import { AlertTriangle, ExternalLink, Filter, PlayCircle, X } from "lucide-react";
+import Link from "next/link";
 import { AppImage } from "@/components/app-image";
 import { Stagger, StaggerItem } from "@/components/motion/reveal";
 import { SourceIcon, sourceBarClass } from "@/components/search/source-icon";
@@ -12,10 +13,13 @@ import {
   formatTimestamp,
   highlightParts,
   sourceKindLabel,
+  type AppliedFilter,
+  type SearchOrder,
   type SearchResponse,
   type SearchResult,
 } from "@/lib/search";
 import { groupResults, type ResultGroup } from "@/lib/search-groups";
+import { clearFiltersHref, githubRepoOf, onlyHref, removeFilterHref, type SearchHrefInput } from "@/lib/search-url";
 import { cn } from "@/lib/utils";
 
 function Snippet({ text, q, className }: { text: string; q: string; className?: string }) {
@@ -60,12 +64,64 @@ function TimestampMark({ fragment }: { fragment: SearchResult }) {
   );
 }
 
-function ResultItem({ group, q }: { group: ResultGroup; q: string }) {
+/** Same-size text links of a card ("Solo este repo"); `min-h-6` is the WCAG 2.5.8 target size. */
+const CARD_LINK =
+  "inline-flex min-h-6 w-fit items-center gap-1 rounded-sm text-xs font-medium underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
+/** SPEC015 / D3 — The other matching releases of the repo, folded in a native `<details>`. */
+function OlderReleases({ releases }: { releases: NonNullable<ResultGroup["older_releases"]> }) {
+  return (
+    <details className="clear-right mt-2 rounded-lg border border-border px-3 py-2 text-sm">
+      <summary className="min-h-6 cursor-pointer rounded-sm text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        {releases.length === 1 ? "1 release anterior" : `${releases.length} releases anteriores`}
+      </summary>
+      <ul aria-label="Releases anteriores del repositorio" className="mt-2 flex flex-col gap-2">
+        {releases.map((r) => (
+          <li key={r.url} className="flex flex-col gap-0.5">
+            <a
+              href={r.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-fit rounded-sm font-medium underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <span className="break-words">{r.title}</span>
+              <ExternalLink aria-hidden className="ml-1.5 inline size-3.5 align-[-0.15em]" />
+              <span className="sr-only">(fuente externa, se abre en otra pestaña)</span>
+            </a>
+            <p className="text-xs text-muted-foreground">
+              Publicada <time dateTime={r.published_at}>{formatDate(r.published_at)}</time> · Firmware:{" "}
+              {firmwareRangeLabel(r.firmware_min, r.firmware_max)}
+            </p>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+function ResultItem({
+  group,
+  q,
+  href,
+  activeRepo,
+  activeChannel,
+}: {
+  group: ResultGroup;
+  q: string;
+  href: SearchHrefInput;
+  activeRepo: string | null;
+  activeChannel: string | null;
+}) {
   const result = group.best;
   const rest = group.fragments.slice(1);
   const videoId = result.source_kind === "youtube" ? youtubeVideoId(result.source_url) : null;
   const kindLabel = sourceKindLabel(result.source_kind);
   const isTranscript = result.source_kind === "youtube_transcript";
+  const repo = result.source_kind === "github" ? githubRepoOf(result.source_url) : null;
+  const showOnlyRepo = repo !== null && repo.toLowerCase() !== activeRepo?.toLowerCase();
+  const isYoutube = result.source_kind === "youtube" || isTranscript;
+  const channel = isYoutube ? (result.channel_id ?? null) : null;
+  const showOnlyChannel = channel !== null && channel !== activeChannel;
   // The transcript card has no thumbnail: it would repeat the one of the video card and leave a gap above the fragments.
   return (
     <StaggerItem as="li">
@@ -184,6 +240,25 @@ function ResultItem({ group, q }: { group: ResultGroup; q: string }) {
                 )}
               </dd>
             </dl>
+            {group.older_releases && group.older_releases.length > 0 && <OlderReleases releases={group.older_releases} />}
+            {showOnlyRepo && (
+              <p className="clear-right mt-2">
+                <Link href={onlyHref(href, { type: "repo", value: repo })} className={CARD_LINK}>
+                  <Filter aria-hidden className="size-3.5" />
+                  Solo este repo
+                  <span className="sr-only"> ({repo})</span>
+                </Link>
+              </p>
+            )}
+            {showOnlyChannel && (
+              <p className="clear-right mt-2">
+                <Link href={onlyHref(href, { type: "canal", value: channel })} className={CARD_LINK}>
+                  <Filter aria-hidden className="size-3.5" />
+                  Solo este canal
+                  <span className="sr-only"> ({channel})</span>
+                </Link>
+              </p>
+            )}
           </div>
         </article>
       </Card>
@@ -191,12 +266,67 @@ function ResultItem({ group, q }: { group: ResultGroup; q: string }) {
   );
 }
 
-/** SPEC007 / RF7 — Warnings above the results (rule 2) and one cited card per result. */
-export function SearchResults({ response }: { response: SearchResponse }) {
+/** SPEC015 / RF2 — Active filters as text chips, each one a link that removes only that pair. */
+function FilterChips({ href, applied }: { href: SearchHrefInput; applied: AppliedFilter[] }) {
+  if (applied.length === 0) return null;
+  return (
+    <nav aria-label="Filtros activos" className="flex flex-wrap items-center gap-2">
+      <span className="text-sm font-medium">Filtros activos:</span>
+      <ul className="flex flex-wrap items-center gap-2">
+        {applied.map((f) => (
+          <li key={`${f.type}=${f.value}`}>
+            <Link
+              href={removeFilterHref(href, f)}
+              className="inline-flex min-h-6 items-center gap-1 rounded-4xl border border-border bg-secondary px-2.5 py-0.5 text-xs font-medium text-secondary-foreground outline-none hover:bg-secondary/80 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            >
+              <span className="break-all">{f.label}</span>
+              <X aria-hidden className="size-3" />
+              <span className="sr-only">: quitar este filtro</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <Link href={clearFiltersHref(href)} className={cn(CARD_LINK, "text-sm")}>
+        Quitar todos
+      </Link>
+    </nav>
+  );
+}
+
+/** SPEC007 / RF7, SPEC015 — Warnings above the results (rule 2), filter chips and one cited card per result. */
+export function SearchResults({
+  response,
+  order = "relevancia",
+  applied = [],
+  filterWarnings = [],
+  fw,
+}: {
+  response: SearchResponse;
+  order?: SearchOrder;
+  applied?: AppliedFilter[];
+  /** Messages about ignored filter values (they never break the page). */
+  filterWarnings?: string[];
+  /** Firmware as typed in the URL, to keep it in the chip links. */
+  fw?: string;
+}) {
   const { results, warnings, query, firmware } = response;
-  const groups = groupResults(results);
+  const groups = groupResults(results, { order });
+  const href: SearchHrefInput = { q: query, fw, order, applied };
+  const activeRepo = applied.find((f) => f.type === "repo")?.value ?? null;
+  const activeChannel = applied.find((f) => f.type === "canal")?.value ?? null;
   return (
     <div className="flex flex-col gap-4">
+      <FilterChips href={href} applied={applied} />
+      {filterWarnings.length > 0 && (
+        <ul aria-label="Filtros ignorados" role="list" className="flex flex-col gap-1 text-sm text-muted-foreground">
+          {filterWarnings.map((w) => (
+            <li key={w} className="flex items-start gap-2">
+              <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0" />
+              {w}
+            </li>
+          ))}
+        </ul>
+      )}
       {warnings.length > 0 && (
         <ul aria-label="Avisos sobre los resultados" role="list" className="flex flex-col gap-2">
           {warnings.map((w) => (
@@ -218,7 +348,7 @@ export function SearchResults({ response }: { response: SearchResponse }) {
           </h2>
           <Stagger as="ul" interval={0.05} aria-label="Resultados de la búsqueda" className="flex flex-col gap-3">
             {groups.map((g) => (
-              <ResultItem key={g.key} group={g} q={query} />
+              <ResultItem key={g.key} group={g} q={query} href={href} activeRepo={activeRepo} activeChannel={activeChannel} />
             ))}
           </Stagger>
         </>
@@ -227,6 +357,7 @@ export function SearchResults({ response }: { response: SearchResponse }) {
           <h2 className="text-lg font-semibold">Sin resultados para «{query}»</h2>
           <p className="text-sm text-muted-foreground">No hay ninguna fuente indexada que encaje. Prueba a:</p>
           <ul className="list-inside list-disc text-sm text-muted-foreground">
+            {applied.length > 0 && <li>quitar los filtros activos (hay {applied.length});</li>}
             {firmware && <li>quitar el firmware ({firmware}) para ver fuentes de cualquier versión;</li>}
             <li>usar otras palabras o menos palabras;</li>
             <li>buscar el nombre de la herramienta o del repo en vez de una frase.</li>

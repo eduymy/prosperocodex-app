@@ -25,6 +25,7 @@ Estados: `planned` (prevista, sin redactar) · `draft` · `approved` · `in-prog
 | [SPEC017](SPEC017-radar-automatico/spec.md) | Radar alimentado por los repos seguidos | draft | SPEC002, SPEC004, SPEC007, SPEC011, SPEC016 | Los repos seguidos de exploit, HEN o payload aparecen en el radar en cuanto una release declara un rango de firmware, como "Detectado automáticamente, sin verificar". El admin lo confirma en `/admin/firmware` con un clic. |
 | SPEC009 | Chat a dos columnas | planned | SPEC007, SPEC008 | Respuesta con fuentes citadas a la izquierda y vídeos relacionados a la derecha. |
 | SPEC010 | Fuente X | planned | SPEC005, SPEC006 | Conector de la API de X (de pago por uso) para cuentas curadas. Condicionada a decidir el gasto en créditos. |
+| SPEC018 | Lanzamiento público | planned | SPEC014, SPEC017 | Preparar la web para anunciarla (decisión del usuario, 28-12-2026; aún no se lleva a cabo porque quedan cambios). Incluye un límite de peticiones por IP en `/api/search` para proteger la cuota de Gemini, un dominio propio (~10–15 €/año), SEO básico (metadatos, `sitemap.xml`, imagen para compartir), una página "Acerca de / aviso legal" y analítica sin cookies. Va después del rediseño de la cabecera y el logo (en "Ideas sin spec"). El coste se mantiene en 0 € más el dominio salvo que se superen los planes gratuitos. |
 
 ## Pendientes y mantenimiento
 
@@ -38,8 +39,12 @@ Estados: `planned` (prevista, sin redactar) · `draft` · `approved` · `in-prog
 
 - [x] Comprobado el 28-12-2026: las ejecuciones programadas de `index` siguen en verde (las 15 últimas), no queda ningún vídeo por transcribir (`tr_pending = 0`) y el gasto del 27-12 fue de unos 64 min de vídeo en 6 llamadas, frente al tope de 120 min/día, sin topes alcanzados ni 429 sin recuperar.
 
+- [ ] `/buscar` sin JavaScript (28-12-2026, visto en SPEC015/T8): el formulario y los resultados están dentro de un `Suspense` dinámico, así que sin JS solo se ve el fallback (ahora con un `<noscript>` que lo explica). Para arreglarlo, el formulario se tendría que pintar fuera del `Suspense`.
+- [ ] Fragmentos de una transcripción en `/buscar`: salen por relevancia (21:30 antes que 12:34). Podrían ordenarse por `start_seconds` dentro de la tarjeta.
+
 ## Ideas sin spec
 
+- Identidad y cabecera (usuario, 28-12-2026): rediseñar la cabecera pública, porque las secciones se ven sosas y todo resulta demasiado informativo; se busca un aire más moderno. Incluye crear un logo que acompañe al nombre "Prospero Codex". Conviene hacerlo después de SPEC014, que ya cambia los enlaces de la cabecera.
 - Guía de uso: un recorrido o una guía que enseñe a usar la herramienta (buscar con firmware, leer la vigencia, alertas y radar). Se enlaza desde el bloque "Qué ofrece" de la portada (D6 de SPEC013).
 - Discord: solo con un bot invitado por los administradores de cada servidor (ver D9 de SPEC005).
 - Panel: MFA y recuperación de contraseña por email (requiere SMTP; ver D7 de SPEC006).

@@ -1,5 +1,6 @@
 import { youtubeVideoId } from "./alerts-layout";
 import { format,InvalidFirmwareError, parse } from "./firmware";
+import { groupResults, type OlderRelease } from "./search-groups";
 import type { ValidityStatus } from "./status";
 
 /** SPEC007 / RF6, RF7 — Pure logic of the search: validation, warnings, snippets and response shape. */
@@ -72,9 +73,11 @@ export type SearchRow = {
   score: number;
   /** SPEC008: start of the fragment inside a video (transcript chunks), else null. */
   start_seconds: number | null;
+  /** SPEC015 / T1b: YouTube channel id (`UC…`) on video and transcript rows, else null. */
+  channel_id?: string | null;
 };
 
-export type SearchWarning = { kind: "stale" | "other_firmware" | "degraded"; message: string };
+export type SearchWarning = { kind: "stale" | "other_firmware" | "degraded" | "filter"; message: string };
 
 export type SearchResult = {
   title: string;
@@ -92,6 +95,22 @@ export type SearchResult = {
   start_seconds: number | null;
   /** SPEC008 / RF4: the video link at the fragment's second (`&t=…s`), built on the server; else null. */
   url_at: string | null;
+  /** SPEC015 (additive): YouTube channel id (`UC…`) of video and transcript results, else null. */
+  channel_id: string | null;
+  /** SPEC015 / T6 — only on the main result of a repo's release card that groups several releases. */
+  older_releases?: OlderRelease[];
+};
+
+/** SPEC015 / T6 — one card of `/buscar` (additive; `results` is still the flat list of fragments). */
+export type SearchGroup = {
+  key: string;
+  title: string;
+  source_url: string;
+  source_kind: string;
+  published_at: string;
+  /** How many fragments the card holds. */
+  fragments: number;
+  older_releases?: OlderRelease[];
 };
 
 export type SearchResponse = {
@@ -100,6 +119,10 @@ export type SearchResponse = {
   degraded: boolean;
   warnings: SearchWarning[];
   results: SearchResult[];
+  /** SPEC015 */
+  order: SearchOrder;
+  filters: AppliedFilter[];
+  groups: SearchGroup[];
 };
 
 const DAY_MS = 86_400_000;
@@ -222,35 +245,305 @@ export function formatTimestamp(totalSeconds: number): string {
 
 const fwText =(v: number | null) => (v === null ? null : format(Number(v)));
 
-/** Contract of `GET /api/search` (200). */
+/**
+ * Contract of `GET /api/search` (200). SPEC015 / CA5: `results` stays the flat list of fragments (same
+ * fields and meaning, only ordered by `order`); the new fields are `order`, `filters` (applied chips),
+ * `groups` (the cards `/buscar` shows) and, on the main result of a repo's release card, `older_releases`.
+ */
 export function buildSearchResponse(input: {
   params: SearchParams;
   rows: SearchRow[];
   degraded: boolean;
   staleDays: number;
   now: Date;
+  order?: SearchOrder;
+  applied?: AppliedFilter[];
+  /** Messages for ignored filter values (from `parseSearchFilters`). */
+  filterWarnings?: string[];
 }): SearchResponse {
   const { params, rows, degraded, staleDays, now } = input;
+  const order = input.order ?? "relevancia";
+  const results: SearchResult[] = rows.map((r) => ({
+    title: r.title,
+    snippet: makeSnippet(r.content, params.q),
+    source_url: r.source_url,
+    source_kind: r.source_kind,
+    published_at: r.published_at,
+    last_verified_at: r.last_verified_at,
+    firmware_min: fwText(r.firmware_min),
+    firmware_max: fwText(r.firmware_max),
+    firmware_source: r.firmware_source,
+    status: r.status,
+    firmware_match: r.firmware_match,
+    score: r.score,
+    start_seconds: r.start_seconds ?? null,
+    url_at: videoUrlAt(r.source_url, r.start_seconds ?? null),
+    channel_id: r.channel_id ?? null,
+  }));
+  const grouped = groupResults(results, { order });
+  const olderByBest = new Map<SearchResult, OlderRelease[]>();
+  for (const g of grouped) if (g.older_releases) olderByBest.set(g.best, g.older_releases);
   return {
     query: params.q,
     firmware: fwText(params.fw),
     degraded,
-    warnings: buildWarnings(rows, { staleDays, degraded, now }),
-    results: rows.map((r) => ({
-      title: r.title,
-      snippet: makeSnippet(r.content, params.q),
-      source_url: r.source_url,
-      source_kind: r.source_kind,
-      published_at: r.published_at,
-      last_verified_at: r.last_verified_at,
-      firmware_min: fwText(r.firmware_min),
-      firmware_max: fwText(r.firmware_max),
-      firmware_source: r.firmware_source,
-      status: r.status,
-      firmware_match: r.firmware_match,
-      score: r.score,
-      start_seconds: r.start_seconds ?? null,
-      url_at: videoUrlAt(r.source_url, r.start_seconds ?? null),
+    warnings: [
+      ...buildWarnings(rows, { staleDays, degraded, now }),
+      ...(input.filterWarnings ?? []).map((message) => ({ kind: "filter" as const, message })),
+    ],
+    order,
+    filters: input.applied ?? [],
+    results: results.map((r) => (olderByBest.has(r) ? { ...r, older_releases: olderByBest.get(r) } : r)),
+    groups: grouped.map((g) => ({
+      key: g.key,
+      title: g.best.title,
+      source_url: g.best.source_url,
+      source_kind: g.best.source_kind,
+      published_at: g.best.published_at,
+      fragments: g.fragments.length,
+      ...(g.older_releases ? { older_releases: g.older_releases } : {}),
     })),
   };
+}
+
+/* ------------------------------------------------------------------------------------------------
+ * SPEC015 / T2 — order and filters of the search (`orden`, `fuente`, `desde`, `estado`, `repo`, `canal`).
+ * Pure: an unknown or malformed value is ignored and reported in `warnings`; nothing here throws.
+ * ---------------------------------------------------------------------------------------------- */
+
+export const SEARCH_ORDERS = ["relevancia", "fecha"] as const;
+export type SearchOrder = (typeof SEARCH_ORDERS)[number];
+
+/** Exactly the values `search_chunks_filtered(source_kinds)` understands. */
+export const SEARCH_SOURCES = ["readme", "release", "video", "transcripcion", "manual"] as const;
+export type SearchSource = (typeof SEARCH_SOURCES)[number];
+
+export const SEARCH_SINCE = ["semana", "mes", "año"] as const;
+export type SearchSince = (typeof SEARCH_SINCE)[number];
+
+export type SearchStatus = "active" | "warning";
+export const DEFAULT_SEARCH_STATUSES: readonly SearchStatus[] = ["active", "warning"];
+
+const SOURCE_LABELS: Record<SearchSource, string> = {
+  readme: "README",
+  release: "Release",
+  video: "Vídeo",
+  transcripcion: "Transcripción",
+  manual: "Manual",
+};
+const SINCE_LABELS: Record<SearchSince, string> = {
+  semana: "Última semana",
+  mes: "Último mes",
+  año: "Último año",
+};
+
+/** Raw value of a query parameter: one string, repeated values, or absent. */
+export type RawParam = string | string[] | null | undefined;
+export type RawSearchFilters = {
+  orden?: RawParam;
+  fuente?: RawParam;
+  desde?: RawParam;
+  estado?: RawParam;
+  repo?: RawParam;
+  canal?: RawParam;
+};
+
+export type SearchFilters = {
+  order: SearchOrder;
+  sources: SearchSource[];
+  since: SearchSince | null;
+  /** ISO timestamp (`now` minus a week, a month or a year), or null. */
+  publishedAfter: string | null;
+  /** Never contains `deprecated`. */
+  statuses: SearchStatus[];
+  repo: string | null;
+  channel: string | null;
+};
+
+export type AppliedFilterType = "fuente" | "desde" | "estado" | "repo" | "canal";
+/** One chip. `fuente` yields one entry per selected source, so each one can be removed on its own. */
+export type AppliedFilter = { type: AppliedFilterType; value: string; label: string };
+
+export type ParsedSearchFilters = {
+  filters: SearchFilters;
+  applied: AppliedFilter[];
+  /** Readable Spanish messages for ignored values. */
+  warnings: string[];
+};
+
+const REPO_RE = /^[A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100}$/;
+const CHANNEL_RE = /^UC[A-Za-z0-9_-]{22}$/;
+
+/** Every non-empty trimmed value; repeated parameters are kept in order. */
+function values(raw: RawParam): string[] {
+  const list = raw === null || raw === undefined ? [] : Array.isArray(raw) ? raw : [raw];
+  return list.map((v) => v.trim()).filter((v) => v !== "");
+}
+
+const first = (raw: RawParam) => values(raw)[0] ?? null;
+
+/** Reads the six parameters from a `URLSearchParams` (keeps repeated `fuente`). */
+export function rawFiltersFromSearchParams(sp: URLSearchParams): RawSearchFilters {
+  return {
+    orden: sp.getAll("orden"),
+    fuente: sp.getAll("fuente"),
+    desde: sp.getAll("desde"),
+    estado: sp.getAll("estado"),
+    repo: sp.getAll("repo"),
+    canal: sp.getAll("canal"),
+  };
+}
+
+function sinceDate(since: SearchSince, now: Date): Date {
+  const d = new Date(now.getTime());
+  if (since === "semana") d.setUTCDate(d.getUTCDate() - 7);
+  else if (since === "mes") d.setUTCMonth(d.getUTCMonth() - 1);
+  else d.setUTCFullYear(d.getUTCFullYear() - 1);
+  return d;
+}
+
+/**
+ * Parses and validates the order and filters.
+ * - `orden`: `relevancia` (default) | `fecha`.
+ * - `fuente`: repeated (`?fuente=a&fuente=b`) and/or comma-separated (`?fuente=a,b`); case-insensitive.
+ * - `desde`: `semana` | `mes` | `año` (also `ano`).
+ * - `estado`: absent = `active` + `warning`; `activo` = only `active`.
+ * - `repo`: `owner/repo`; `canal`: YouTube channel id `UC` + 22 characters.
+ */
+export function parseSearchFilters(raw: RawSearchFilters, now: Date): ParsedSearchFilters {
+  const warnings: string[] = [];
+  const applied: AppliedFilter[] = [];
+
+  let order: SearchOrder = "relevancia";
+  const ordenRaw = first(raw.orden);
+  if (ordenRaw !== null) {
+    const v = ordenRaw.toLowerCase();
+    if ((SEARCH_ORDERS as readonly string[]).includes(v)) order = v as SearchOrder;
+    else warnings.push(`Orden «${ordenRaw}» no reconocido: se ordena por relevancia.`);
+  }
+
+  const picked = new Set<SearchSource>();
+  for (const item of values(raw.fuente).flatMap((v) => v.split(","))) {
+    const v = item.trim().toLowerCase();
+    if (v === "") continue;
+    if ((SEARCH_SOURCES as readonly string[]).includes(v)) picked.add(v as SearchSource);
+    else warnings.push(`Tipo de fuente «${item.trim()}» no reconocido: se ha ignorado.`);
+  }
+  const sources = SEARCH_SOURCES.filter((s) => picked.has(s));
+  for (const s of sources) applied.push({ type: "fuente", value: s, label: `Fuente: ${SOURCE_LABELS[s]}` });
+
+  let since: SearchSince | null = null;
+  const desdeRaw = first(raw.desde);
+  if (desdeRaw !== null) {
+    const v = desdeRaw.toLowerCase() === "ano" ? "año" : desdeRaw.toLowerCase();
+    if ((SEARCH_SINCE as readonly string[]).includes(v)) {
+      since = v as SearchSince;
+      applied.push({ type: "desde", value: since, label: SINCE_LABELS[since] });
+    } else warnings.push(`Fecha «${desdeRaw}» no reconocida: se ha ignorado (usa semana, mes o año).`);
+  }
+
+  let statuses: SearchStatus[] = [...DEFAULT_SEARCH_STATUSES];
+  const estadoRaw = first(raw.estado);
+  if (estadoRaw !== null) {
+    if (estadoRaw.toLowerCase() === "activo") {
+      statuses = ["active"];
+      applied.push({ type: "estado", value: "activo", label: "Solo vigentes (sin alertas)" });
+    } else warnings.push(`Estado «${estadoRaw}» no reconocido: se ha ignorado.`);
+  }
+
+  let repo: string | null = null;
+  const repoRaw = first(raw.repo);
+  if (repoRaw !== null) {
+    const [owner, name] = repoRaw.split("/");
+    if (REPO_RE.test(repoRaw) && owner !== "." && owner !== ".." && name !== "." && name !== "..") {
+      repo = repoRaw;
+      applied.push({ type: "repo", value: repo, label: `Repositorio: ${repo}` });
+    } else warnings.push(`Repositorio «${repoRaw}» no válido: usa el formato propietario/repositorio.`);
+  }
+
+  let channel: string | null = null;
+  const canalRaw = first(raw.canal);
+  if (canalRaw !== null) {
+    if (CHANNEL_RE.test(canalRaw)) {
+      channel = canalRaw;
+      applied.push({ type: "canal", value: channel, label: `Canal: ${channel}` });
+    } else warnings.push(`Canal «${canalRaw}» no válido: debe ser un identificador de canal de YouTube (UC…).`);
+  }
+
+  return {
+    filters: {
+      order,
+      sources,
+      since,
+      publishedAfter: since === null ? null : sinceDate(since, now).toISOString(),
+      statuses,
+      repo,
+      channel,
+    },
+    applied,
+    warnings,
+  };
+}
+
+/** Arguments of `public.search_chunks_filtered` (same names as the SQL parameters; null = no filter). */
+export type FilteredSearchArgs = {
+  query_text: string;
+  query_embedding: number[] | string | null;
+  firmware: number | null;
+  result_limit: number;
+  source_kinds: SearchSource[] | null;
+  published_after: string | null;
+  statuses: SearchStatus[];
+  repo: string | null;
+  channel: string | null;
+};
+
+export function buildFilteredSearchArgs(
+  params: SearchParams,
+  filters: SearchFilters,
+  embedding: number[] | string | null,
+): FilteredSearchArgs {
+  return {
+    query_text: params.q,
+    query_embedding: embedding,
+    firmware: params.fw,
+    result_limit: params.limit,
+    source_kinds: filters.sources.length > 0 ? filters.sources : null,
+    published_after: filters.publishedAfter,
+    statuses: filters.statuses,
+    repo: filters.repo,
+    channel: filters.channel,
+  };
+}
+
+/**
+ * SPEC015 / D1 — Orders the already retrieved candidates. `relevancia` keeps the order of the RPC;
+ * `fecha` sorts the same candidates by `published_at` descending, with a stable tie-break (higher
+ * score first, then the original position). Never mutates its input.
+ */
+export function sortResults<T extends { published_at: string; score: number }>(results: readonly T[], order: SearchOrder): T[] {
+  if (order !== "fecha") return [...results];
+  const time = (iso: string) => {
+    const t = new Date(iso).getTime();
+    return Number.isNaN(t) ? Number.NEGATIVE_INFINITY : t;
+  };
+  return results
+    .map((item, index) => ({ item, index }))
+    .sort((a, b) => time(b.item.published_at) - time(a.item.published_at) || b.item.score - a.item.score || a.index - b.index)
+    .map(({ item }) => item);
+}
+
+/** Parsed filters when nothing was asked for (current behaviour of `/buscar` and `/api/search`). */
+export const noSearchFilters = (now: Date): ParsedSearchFilters => parseSearchFilters({}, now);
+
+/**
+ * `publishedAfter` carries milliseconds and would make every call a different cache key: round it
+ * down to the hour (a window up to 1 h longer is harmless for week/month/year ranges).
+ */
+export function coarsenFilters(parsed: ParsedSearchFilters): ParsedSearchFilters {
+  const { publishedAfter } = parsed.filters;
+  if (publishedAfter === null) return parsed;
+  const d = new Date(publishedAfter);
+  d.setUTCMinutes(0, 0, 0);
+  return { ...parsed, filters: { ...parsed.filters, publishedAfter: d.toISOString() } };
 }
