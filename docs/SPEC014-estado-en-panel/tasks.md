@@ -32,4 +32,4 @@ Orden recomendado: de arriba abajo. Cada tarea termina con sus tests en verde. E
   - Las públicas no suben de JS y `/admin` sigue dentro de su presupuesto.
 
   *(RNF, CA1, CA3, CA5)*
-- [ ] **T6 — Producción.** Desplegado en Vercel, con `curl --ssl-no-revoke` a `/estado` (308) y a `/api/health` (solo `status`). *(CA6)*
+- [x] **T6 — Producción.** Desplegado en Vercel, con `curl --ssl-no-revoke` a `/estado` (308) y a `/api/health` (solo `status`). *(CA6)*

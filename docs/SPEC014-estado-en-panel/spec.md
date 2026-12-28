@@ -1,5 +1,5 @@
 # SPEC014 — Estado del sistema en el panel
-Estado: approved   ·   Depende de: SPEC001, SPEC003, SPEC006, SPEC013
+Estado: done   ·   Depende de: SPEC001, SPEC003, SPEC006, SPEC013
 
 ## Contexto
 SPEC001 (RF10) creó `/api/health` y una página de estado mínima. SPEC003 (RF5) la sacó de la portada a la página pública `/estado`, y SPEC013 la dejó enlazada en la cabecera ("Estado") y en el pie de la portada.
