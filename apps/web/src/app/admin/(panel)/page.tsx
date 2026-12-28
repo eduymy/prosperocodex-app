@@ -2,11 +2,16 @@ import { Suspense } from "react";
 import { AdminGate } from "@/components/admin/gate";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { HealthBadge } from "@/components/admin/health-badge";
 import { getAdminSupabase } from "@/lib/admin/supabase";
+import { getHealth } from "@/lib/get-health";
+import { healthStatus, statusReason } from "@/lib/health";
 import { isStale, todayMadrid } from "@/lib/admin/firmware";
 import { ACTIONS_URL, formatDateTime, formatDuration } from "@/lib/admin/format";
 
-const JOBS = ["github-sync", "github-discover", "firmware-sync", "catalog-sync", "youtube-sync", "alerts-build"];
+const STATUS_LABEL = { ok: "Operativo", degraded: "Degradado", error: "Con error" } as const;
+
+const JOBS =["github-sync", "github-discover", "firmware-sync", "catalog-sync", "youtube-sync", "alerts-build"];
 
 type Run = {
   job: string;
@@ -20,7 +25,8 @@ type Run = {
 
 async function Summary() {
   const supabase = await getAdminSupabase();
-  const [runs, pending, sensitive, requests, catalogs, channels, repos, signals, fwInfo, fwEntries] = await Promise.all([
+  const [health, runs, pending, sensitive, requests, catalogs, channels, repos, signals, fwInfo, fwEntries] = await Promise.all([
+    getHealth(),
     Promise.all(
       JOBS.map((job) =>
         supabase
@@ -42,6 +48,9 @@ async function Summary() {
     supabase.from("firmware_info").select("stale_after_days").maybeSingle(),
     supabase.from("firmware_compat").select("verified_at"),
   ]);
+  const now = new Date();
+  const status = healthStatus(health, now);
+  const reason = statusReason(health, now);
   const today = todayMadrid();
   const staleDays = (fwInfo.data as { stale_after_days: number } | null)?.stale_after_days ?? 30;
   const stale = fwEntries.error ? null : ((fwEntries.data ?? []) as { verified_at: string }[]).filter((e) => isStale(e.verified_at, today, staleDays)).length;
@@ -57,6 +66,58 @@ async function Summary() {
 
   return (
     <>
+      <section aria-labelledby="estado" className="flex flex-col gap-3">
+        <h2 id="estado" className="text-lg font-semibold">Estado del sistema</h2>
+        <Card>
+          <CardContent className="flex flex-col gap-3">
+            <dl className="grid gap-3 sm:grid-cols-3">
+              <div className="flex flex-col gap-1">
+                <dt className="text-sm text-muted-foreground">Global</dt>
+                <dd>
+                  <HealthBadge level={status} label={STATUS_LABEL[status]} />
+                </dd>
+              </div>
+              <div className="flex flex-col gap-1">
+                <dt className="text-sm text-muted-foreground">Base de datos</dt>
+                <dd>
+                  <HealthBadge level={health.db === "ok" ? "ok" : "error"} label={health.db === "ok" ? "Responde" : "No responde"} />
+                </dd>
+              </div>
+              <div className="flex flex-col gap-1">
+                <dt className="text-sm text-muted-foreground">Última ingesta terminada</dt>
+                <dd className="flex flex-col gap-1 text-sm">
+                  {health.lastFinished ? (
+                    <>
+                      <span className="font-mono">{health.lastFinished.job}</span>
+                      <HealthBadge
+                        level={health.lastFinished.status === "success" ? "ok" : "error"}
+                        label={health.lastFinished.status === "success" ? "Correcta" : "Con error"}
+                        className="w-fit"
+                      />
+                      <span className="text-muted-foreground">
+                        Terminó el {formatDateTime(health.lastFinished.finished_at ?? health.lastFinished.started_at)} (hora de Madrid)
+                      </span>
+                    </>
+                  ) : (
+                    <span className="text-muted-foreground">Ninguna todavía</span>
+                  )}
+                  {health.lastRun?.status === "running" && (
+                    <span className="text-muted-foreground">
+                      En curso ahora: <span className="font-mono">{health.lastRun.job}</span>
+                    </span>
+                  )}
+                </dd>
+              </div>
+            </dl>
+            {reason && (
+              <p role="status" className="border-t pt-3 text-sm">
+                <strong>{status === "error" ? "Error" : "Degradado"}:</strong> {reason}
+              </p>
+            )}
+          </CardContent>
+        </Card>
+      </section>
+
       <section aria-labelledby="pendiente" className="flex flex-col gap-3">
         <h2 id="pendiente" className="text-lg font-semibold">Pendiente</h2>
         <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

@@ -22,7 +22,7 @@ Manda `docs/SPEC012-sistema-diseno/spec.md`: si esta skill la contradice, se cor
 Fuera de `ui/`:
 - `StatusBadge` (`src/components/status-badge.tsx`, con los datos en `src/lib/status.ts`): **el único** badge para la vigencia (`active` → Activo, `deprecated` → Obsoleto, `warning` → Alerta) y para la matriz (`works` → Funciona, `partial` → Parcial, `patched` → Parcheado). Lleva icono lucide `aria-hidden` y texto, nunca solo color. Exporta `TONE_CLASSES` (`success | warning | neutral | danger`).
 - `AlertTypeBadge` (`src/components/alerts/`) reutiliza esos tonos.
-- `SiteHeader` (`src/components/site-header.tsx`) es la cabecera pública, de servidor: cada página pasa `current` para el `aria-current`. Un layout con `usePathname` costaba +9 KB.
+- `SiteHeader` (`src/components/site-header.tsx`) es la cabecera pública, de servidor: cada página pasa `current` para el `aria-current`. Un layout con `usePathname` costaba +9 KB. Desde SPEC014 tiene 5 enlaces: Inicio, Buscar, Alertas, Ranking y Radar. En móvil van en una rejilla de 5 columnas, con poco margen a 375 px, así que no caben más sin rediseñarla. El estado del sistema ya no es público: está en el inicio de `/admin`, y `/estado` redirige con un 308 a `/admin` desde `next.config.ts`.
 - El panel: `panel-nav.tsx` (isla de cliente con `aria-current`) y `mobile-nav.tsx`, que carga `mobile-nav-sheet.tsx` en diferido.
 
 ## Formularios del panel

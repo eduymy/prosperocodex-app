@@ -66,6 +66,7 @@ Los máximos de la normalización se calculan **solo sobre repos seguidos no arc
 - Nombres de categoría en español: HEN, Exploits, Payloads, Gestores de juegos, Emuladores, Temas, Red, Herramientas.
 
 **RF5 — Página de estado en `/estado`.** El contenido actual de `/` (estado de la BD y último run) se mueve a `/estado`, con un enlace discreto en el pie del dashboard. `/api/health` no cambia.
+> Cambiado en SPEC014: `/estado` ya no existe. Redirige con un 308 a `/admin`, donde se muestra el estado, y el pie no lo enlaza.
 
 **RF6 — `GET /api/ranking`.** Devuelve `{ updatedAt, items: [...], archived: [...] }` con los campos de RF3 que usa la UI. Acepta `?categoria=`; una categoría inválida devuelve 400. Comparte la función de datos con la página.
 

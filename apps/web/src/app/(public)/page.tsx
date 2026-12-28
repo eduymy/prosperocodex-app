@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { Suspense } from "react";
 import { Features } from "@/components/home/features";
 import { HeroMotionToggle } from "@/components/home/hero-motion-toggle";
@@ -76,10 +75,7 @@ export default function Home() {
         <Features />
 
         <footer className="border-t pt-4 text-sm text-muted-foreground">
-          Solo homebrew y proyectos públicos ·{" "}
-          <Link href="/estado" className="rounded-sm underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            Estado del sistema
-          </Link>
+          Solo homebrew y proyectos públicos
         </footer>
       </main>
     </>

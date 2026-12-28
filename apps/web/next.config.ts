@@ -12,6 +12,10 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "raw.githubusercontent.com", pathname: "/**" },
     ],
   },
+  // SPEC014 / D2: the public status page is gone; its old URL moves permanently (308) to the panel.
+  async redirects() {
+    return [{ source: "/estado", destination: "/admin", permanent: true }];
+  },
   turbopack: {
     rules: {
       "*.css": {

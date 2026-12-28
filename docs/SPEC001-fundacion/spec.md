@@ -82,6 +82,7 @@ Un trigger propaga a los chunks los cambios de `status`, `last_verified_at` y de
 **RF9 — Workflow de ingesta.** `.github/workflows/ingest-healthcheck.yml` se lanza con `workflow_dispatch` (y con un `schedule` comentado como plantilla para las specs siguientes) y usa los secretos del repositorio.
 
 **RF10 — Health en la web.** `GET /api/health` devuelve `{ db: "ok" | "error", lastRun: { job, status, finished_at } | null }`. La página `/` muestra ese estado en texto plano.
+> Cambiado en SPEC014: `/api/health` solo devuelve `{ status: "ok" | "degraded" | "error" }` (200/200/503), y el detalle se ve en el inicio de `/admin`.
 
 **RF11 — Seguridad de acceso.** RLS activado en todas las tablas. El rol `anon` solo tiene `SELECT`, concedido por columnas: en `documents`, todas menos `raw`; en `ingestion_runs`, todas menos `error`; y `chunks` completa. Solo la `service_role` / `postgres` (workers) puede escribir. La `service_role` key nunca llega al navegador.
 
