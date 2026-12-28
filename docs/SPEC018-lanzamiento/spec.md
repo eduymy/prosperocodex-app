@@ -4,7 +4,7 @@ Estado: draft   ·   Depende de: SPEC007, SPEC014, SPEC015, SPEC017, SPEC022
 ## Contexto
 La web funciona en `prosperocodex-app.vercel.app`, pero no está preparada para anunciarla. Comprobado el 28-12-2026:
 
-1. **Cuota de Gemini sin proteger.** Cada búsqueda nueva gasta un embedding, tanto desde `/api/search` como desde la página `/buscar`. El job `index` usa la misma API, así que un pico de visitas o un bot podría dejar sin cuota a los dos. Las búsquedas repetidas salen de la caché, y sin cuota ya existe el modo degradado, solo por texto.
+1. **Buscador sin límite de uso.** Un bot o un pico de visitas podría saturar la base de datos gratuita. SPEC009 quita Gemini del buscador, así que no habrá cuota de la web que proteger.
 2. **Invisible para buscadores y redes.** `/robots.txt` y `/sitemap.xml` dan 404. Tampoco hay imagen para compartir, y todas las páginas llevan la misma descripción.
 3. **Sin información sobre el proyecto.** No se explica quién lo mantiene, de dónde salen los datos, qué contenido se excluye ni cómo pedir una corrección o una retirada.
 4. **Sin medición.** No se sabe si alguien usa la web ni qué páginas visita.
@@ -16,15 +16,18 @@ La web funciona en `prosperocodex-app.vercel.app`, pero no está preparada para 
 ## Objetivo
 Poder anunciar la web sabiendo que aguanta un pico de visitas sin coste, que se encuentra y se comparte bien, y que deja claro qué es y qué no es.
 
-## Decisiones propuestas (pendientes de aprobación)
-- **D1 — Protección en dos capas.**
-  - *Por visitante*: una regla de límite de peticiones en el firewall de Vercel sobre `/buscar` y `/api/search`. El plan gratuito incluye una regla por proyecto, por IP y con ventanas de 10 segundos a 10 minutos. Propuesta inicial: 30 peticiones por minuto.
-  - *En total*: un tope diario de embeddings para la web, guardado en la BD y editable en Ajustes. Al alcanzarlo, la búsqueda sigue en modo solo texto y lo avisa. Así `index` siempre conserva su parte.
-- **D2 — Dominio propio.** Se compra antes de anunciar, para no cambiar los enlaces después. La dirección actual redirige a la nueva.
+## Decisiones
+D1–D8 decididas por el usuario el 28-12-2026. La spec sigue en borrador, pendiente de su aprobación.
+
+- **D1 — Límite por visitante** (simplificada el 28-12-2026: el tope diario de Gemini sobra con SPEC009).
+  Una regla de límite de peticiones en el firewall de Vercel sobre `/buscar` y `/api/search`. El plan gratuito incluye una regla por proyecto, por IP y con ventanas de 10 segundos a 10 minutos. Valor inicial: 30 peticiones por minuto.
+- **D2 — Dominio propio: `prosperocodex.com`**, si está libre. Lo compra el usuario. Se compra antes de anunciar, para no cambiar los enlaces después. La dirección actual redirige a la nueva.
 - **D3 — Analítica de Vercel**, sin cookies propias. Incluye 50.000 eventos al mes y se pausa al superarlos, sin cobrar. No se registra lo que se busca.
 - **D4 — Página "Acerca de"** en `/acerca`, enlazada desde el pie de todas las páginas y no desde el menú. Reúne qué es, de dónde salen los datos, contenido excluido, relación con Sony (ninguna), privacidad y contacto.
 - **D5 — Guía de uso** (incluida a petición del usuario, 28-12-2026). Una página corta en `/guia`: buscar con tu firmware, leer la fecha y la vigencia, y usar el radar, las alertas y el ranking. Se enlaza desde el pie y desde "Qué ofrece" en la portada.
 - **D6 — Segundo factor en el panel** (incluido a petición del usuario, 28-12-2026). Código temporal de una aplicación de autenticación, obligatorio para el admin y comprobado también en la BD, no solo en la web. Si se pierde el móvil, se restablece desde el panel de Supabase. La recuperación de contraseña por correo queda fuera.
+- **D7 — Contacto y autoría.** Aparece el alias `eduymy`, también en la licencia, y las correcciones y retiradas se piden por los issues de GitHub. No se publica ningún correo.
+- **D8 — Licencia MIT** para el código.
 
 ## Alcance
 **Dentro**: los ocho puntos del contexto y el dominio.
@@ -33,10 +36,10 @@ Poder anunciar la web sabiendo que aguanta un pico de visitas sin coste, que se 
 
 ## Requisitos funcionales
 - **RF1 — Límite por visitante.** Según D1. Al superarlo se responde 429. Navegar con normalidad no lo alcanza.
-- **RF2 — Tope diario.** Según D1. Solo cuentan las búsquedas que llaman a Gemini. El contador se reinicia con la cuota de Google, a medianoche del Pacífico, y el gasto del día se ve en el panel.
 - **RF3 — Buscadores.** `robots.txt` (excluye `/admin` y `/api`), `sitemap.xml` con las páginas públicas y las de cada firmware, dirección canónica y descripción propia por página. Los resultados de `/buscar` con consulta no se indexan.
 - **RF4 — Compartir.** Imagen con la identidad de SPEC022. La de `/firmware/[version]` muestra su versión.
 - **RF5 — Acerca de.** Según D4, con pie común en todas las páginas públicas.
+- **RF13 — Licencia.** Fichero `LICENSE` en la raíz, según D8.
 - **RF6 — Analítica.** Según D3, solo en las páginas públicas.
 - **RF7 — Cabeceras de seguridad.** Política de contenido, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` y prohibición de incrustar la web en otra.
 - **RF8 — Errores.** Páginas 404 y de error propias, con enlace al buscador.
@@ -48,16 +51,14 @@ Poder anunciar la web sabiendo que aguanta un pico de visitas sin coste, que se 
 ## Requisitos no funcionales
 - **RNF1** — Coste: 0 € más el dominio. El plan gratuito de Vercel es para uso personal y no comercial.
 - **RNF2** — El JS de primera carga se mantiene dentro de 177,6 KB, con la analítica incluida.
-- **RNF3** — Si falla el contador del tope diario, la búsqueda sigue funcionando en modo solo texto.
-- **RNF4** — Migración aditiva y despliegue en dos pasos. El público solo puede sumar al contador a través de una función acotada.
+- **RNF4** — Migración aditiva y despliegue en dos pasos (segundo factor).
 - **RNF5** — WCAG 2.2 AA en las páginas nuevas.
 
 ## Modelo de datos / contratos
-Un contador diario de embeddings de la web y su tope, en los ajustes de búsqueda. `/api/search` mantiene su contrato: el modo solo texto ya se indica con `degraded`.
+Los permisos de administrador en la BD pasan a exigir el segundo factor (D6). `/api/search` no cambia.
 
 ## Criterios de aceptación
 - **CA1** — En producción, superar el límite desde una IP da 429, y una sesión normal de búsqueda no (prueba acotada y acordada con el usuario).
-- **CA2** — Con el tope diario alcanzado no se llama a Gemini, la búsqueda responde por texto con su aviso y el panel muestra el gasto (pgTAP, vitest y navegador).
 - **CA3** — `robots.txt`, `sitemap.xml`, direcciones canónicas y descripciones son correctos en todas las páginas públicas (`next start`).
 - **CA4** — Un enlace a la portada y otro a un firmware muestran su imagen al compartirlos (producción).
 - **CA5** — `/acerca` se alcanza desde el pie de todas las páginas públicas y contesta a los puntos de D4 (navegador).
@@ -70,8 +71,8 @@ Un contador diario de embeddings de la web y su tope, en los ajustes de búsqued
 - **CA9** — RNF2 medido, revisión de `ux-design`, `/security-review` y verificación completa en verde.
 
 ## Preguntas abiertas
-- **P1 — Dominio.** Qué nombre y quién lo compra.
-- **P2 — Contacto y autoría.** Qué nombre o alias aparece en "Acerca de" y por qué vía se piden correcciones: un correo dedicado o los issues de GitHub.
-- **P3 — Licencia del código.** Cuál, o ninguna.
-- **P4 — Tope diario.** El valor inicial sale de la cuota real del proyecto, que se consulta en Google AI Studio, menos lo que gasta `index` (unos 10–20 embeddings en un día normal).
-- **P5 — Aviso legal.** Confirmar qué obligaciones tiene una web personal sin ingresos antes de redactar el texto definitivo.
+- **P1 — Gemini.** Los [términos de la API](https://ai.google.dev/gemini-api/terms) (23-03-2026) dicen: "You may use only Paid Services when making API Clients available to users in the European Economic Area". El usuario descarta el pago, y SPEC009 deja el buscador sin IA. Falta aclarar si los trabajos de `index`, que no atienden a visitantes, pueden seguir en la cuota gratuita, y el alcance de "for professional or business purposes, not for consumer use".
+- **P3 — Identificación en la nota de privacidad.**
+  - LSSI: el anexo a) solo incluye los servicios gratuitos que sean "una actividad económica para el prestador", así que el aviso legal no parece obligatorio.
+  - RGPD: el art. 13.1.a pide "la identidad y los datos de contacto del responsable" cuando se recogen datos personales, y el considerando 30 cita las direcciones IP como identificadores. El texto no aclara si basta un alias. No es asesoramiento legal.
+- **P4 — Condiciones de la API de YouTube.** [Exigen](https://developers.google.com/youtube/terms/developer-policies) una política de privacidad siempre accesible, que diga que se usan los servicios de YouTube, y enlaces a sus términos y a la política de privacidad de Google. Entra en "Acerca de". Falta revisar la parte sobre aceptación previa del usuario.

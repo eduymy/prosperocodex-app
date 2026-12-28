@@ -1,0 +1,650 @@
+{
+ "fecha": "2026-12-28",
+ "origen": "produccion, /api/search con embeddings",
+ "consultas": [
+  {
+   "q": "how to jailbreak 9.00",
+   "fw": null,
+   "degraded": false,
+   "tarjetas": [
+    {
+     "titulo": "PS5 Jailbreak Update 14.23: Private PS4 14.04 JB, WobKot & Kstuff 1.03",
+     "url": "https://www.youtube.com/watch?v=c9f5bfjwDng",
+     "fecha": "2026-12-19",
+     "fragmentos": 1
+    },
+    {
+     "titulo": "PS5 14.00 / 14.10 Jailbreak Released! Let's try it!",
+     "url": "https://www.youtube.com/watch?v=sQ6g89VVWm0",
+     "fecha": "2026-12-19",
+     "fragmentos": 2
+    },
+    {
+     "titulo": "How to Jailbreak the PS5 with ElNino (14.42 or lower)",
+     "url": "https://www.youtube.com/watch?v=S8Tx7EwxmkE",
+     "fecha": "2026-12-26",
+     "fragmentos": 1
+    },
+    {
+     "titulo": "PS5 Jailbreak 13.60: Faster & Offline Wobkot Update Guide",
+     "url": "https://www.youtube.com/watch?v=jCauSMKaDlY",
+     "fecha": "2026-12-11",
+     "fragmentos": 2
+    },
+    {
+     "titulo": "ZigZagBoi1/V14.00-v14.23-Research MarHEN v0.1: Full Jailbreak on PS5 14.00 (Fat + Slim)",
+     "url": "https://github.com/ZigZagBoi1/V14.00-v14.23-Research/releases/tag/marhen-v0.1",
+     "fecha": "2026-12-19",
+     "fragmentos": 1
+    },
+    {
+     "titulo": "Edigax/PS5-LiteJB PS5-LiteJB v1.0",
+     "url": "https://github.com/Edigax/PS5-LiteJB/releases/tag/v1.0",
+     "fecha": "2026-12-07",
+     "fragmentos": 1
+    },
+    {
+     "titulo": "PS5 Jailbreak 14.42 Guide: How to Jailbreak PS5 with ElNino (14.42 or Lower)",
+     "url": "https://www.youtube.com/watch?v=6GGHkHFbwwE",
+     "fecha": "2026-12-28",
+     "fragmentos": 1
+    },
+    {
+     "titulo": "PS5 14.00/14.10 Jailbreak Update & Setup Guide",
+     "url": "https://www.youtube.com/watch?v=crH3aT62LNs",
+     "fecha": "2026-12-20",
+     "fragmentos": 1
+    }
+   ],
+   "error": null
+  },
+  {
+   "q": "how to jailbreak 9.00",
+   "fw": "9.00",
+   "degraded": false,
+   "tarjetas": [
+    {
+     "titulo": "PS5 Jailbreak Update 14.23: Private PS4 14.04 JB, WobKot & Kstuff 1.03",
+     "url": "https://www.youtube.com/watch?v=c9f5bfjwDng",
+     "fecha": "2026-12-19",
+     "fragmentos": 1
+    },
+    {
+     "titulo": "How to Jailbreak the PS5 with ElNino (14.42 or lower)",
+     "url": "https://www.youtube.com/watch?v=S8Tx7EwxmkE",
+     "fecha": "2026-12-26",
+     "fragmentos": 1
+    },
+    {
+     "titulo": "PS5 Jailbreak 13.60: Faster & Offline Wobkot Update Guide",
+     "url": "https://www.youtube.com/watch?v=jCauSMKaDlY",
+     "fecha": "2026-12-11",
+     "fragmentos": 2
+    },
+    {
+     "titulo": "PS5 Jailbreak 14.42 Guide: How to Jailbreak PS5 with ElNino (14.42 or Lower)",
+     "url": "https://www.youtube.com/watch?v=6GGHkHFbwwE",
+     "fecha": "2026-12-28",
+     "fragmentos": 1
+    },
+    {
+     "titulo": "Edigax/PS5-LiteJB PS5-LiteJB v1.0",
+     "url": "https://github.com/Edigax/PS5-LiteJB/releases/tag/v1.0",
+     "fecha": "2026-12-07",
+     "fragmentos": 1
+    },
+    {
+     "titulo": "PS5 CLANKER Jailbreak Promised for Christmas: 14.42 Kstuff Claims, ElNino & PS4 14.05 News",
+     "url": "https://www.youtube.com/watch?v=es-krn8sRZU",
+     "fecha": "2026-12-24",
+     "fragmentos": 1
+    },
+    {
+     "titulo": "PS5 Jailbreak 14.40 Demos Explained + PS4 Jailbreak 14.04 nexHEN Update",
+     "url": "https://www.youtube.com/watch?v=uUgeqs4HAog",
+     "fecha": "2026-12-27",
+     "fragmentos": 1
+    },
+    {
+     "titulo": "PS5 Jailbreak 13.60: Faster & Offline Wobkot Update Guide",
+     "url": "https://www.youtube.com/watch?v=jCauSMKaDlY",
+     "fecha": "2026-12-11",
+     "fragmentos": 1
+    },
+    {
+     "titulo": "New PS5 14.23 Jailbreak Released! (Overview & Setup)",
+     "url": "https://www.youtube.com/watch?v=8H1HxQO8mYs",
+     "fecha": "2026-12-22",
+     "fragmentos": 1
+    }
+   ],
+   "error": null
+  },
+  {
+   "q": "que necesito para instalar homebrew en 10.01",
+   "fw": null,
+   "degraded": false,
+   "tarjetas": [
+    {
+     "titulo": "aydencharles/onionHEN OnionHEN v1.0.0-beta10",
+     "url": "https://github.com/aydencharles/onionHEN/releases/tag/v1.0.0-beta10",
+     "fecha": "2026-12-21",
+     "fragmentos": 1
+    },
+    {
+     "titulo": "knutwurst/ps5-patchdl — README",
+     "url": "https://github.com/knutwurst/ps5-patchdl/blob/main/README.md",
+     "fecha": "2026-12-28",
+     "fragmentos": 1
+    },
+    {
+     "titulo": "Kraken Jailbreak with AniketosHEN (PS5 14.00-14.10)",
+     "url": "https://www.youtube.com/watch?v=3uTNV6em2nc",
+     "fecha": "2026-12-24",
+     "fragmentos": 1
+    },
+    {
+     "titulo": "jstrdev/ps5directo — README",
+     "url": "https://github.com/jstrdev/ps5directo/blob/main/README.md",
+     "fecha": "2026-11-10",
+     "fragmentos": 1
+    },
+    {
+     "titulo": "phantomptr/ps5upload — README",
+     "url": "https://github.com/phantomptr/ps5upload/blob/main/README.md",
+     "fecha": "2026-12-28",
+     "fragmentos": 1
+    }
+   ],
+   "error": null
+  },
+  {
+   "q": "que necesito para instalar homebrew en 10.01",
+   "fw": "10.01",
+   "degraded": false,
+   "tarjetas": [
+    {
+     "titulo": "aydencharles/onionHEN OnionHEN v1.0.0-beta10",
+     "url": "https://github.com/aydencharles/onionHEN/releases/tag/v1.0.0-beta10",
+     "fecha": "2026-12-21",
+     "fragmentos": 1
+    },
+    {
+     "titulo": "knutwurst/ps5-patchdl — README",
+     "url": "https://github.com/knutwurst/ps5-patchdl/blob/main/README.md",
+     "fecha": "2026-12-28",
+     "fragmentos": 1
+    },
+    {
+     "titulo": "jstrdev/ps5directo — README",
+     "url": "https://github.com/jstrdev/ps5directo/blob/main/README.md",
+     "fecha": "2026-11-10",
+     "fragmentos": 1
+    },
+    {
+     "titulo": "phantomptr/ps5upload — README",
+     "url": "https://github.com/phantomptr/ps5upload/blob/main/README.md",
+     "fecha": "2026-12-28",
+     "fragmentos": 1
+    }
+   ],
+   "error": null
+  },
+  {
+   "q": "diferencia entre etaHEN y kstuff",
+   "fw": null,
+   "degraded": false,
+   "tarjetas": [
+    {
+     "titulo": "Kstuff-NG v1.05 and the Unofficial PS5 Build Explained",
+     "url": "https://www.youtube.com/watch?v=kTryLgLtI-o",
+     "fecha": "2026-12-23",
+     "fragmentos": 1
+    },
+    {
+     "titulo": "EchoStretch/kstuff-ng — README",
+     "url": "https://github.com/EchoStretch/kstuff-ng/blob/main/README.md",
+     "fecha": "2026-12-27",
+     "fragmentos": 2
+    },
+    {
+     "titulo": "PS5 Jailbreak 14.23 Guide: ElNino Setup for 14.22 & 14.23 Explained",
+     "url": "https://www.youtube.com/watch?v=9Yx-ijntCCs",
+     "fecha": "2026-12-22",
+     "fragmentos": 2
+    },
+    {
+     "titulo": "New PS5 14.23 Jailbreak Released! (Overview & Setup)",
+     "url": "https://www.youtube.com/watch?v=8H1HxQO8mYs",
+     "fecha": "2026-12-22",
+     "fragmentos": 1
+    },
+    {
+     "titulo": "EchoStretch/kstuff-ng Kstuff-NG v1.06",
+     "url": "https://github.com/EchoStretch/kstuff-ng/releases/tag/v1.06",
+     "fecha": "2026-12-26",
+     "fragmentos": 1
+    },
+    {
+     "titulo": "PlayStation Homebrew News (PS5 14.23 Jailbreak, PS5 Blu-Point, New GoldHEN Release & More)",
+     "url": "https://www.youtube.com/watch?v=y12ZAhSajVM",
+     "fecha": "2026-12-23",
+     "fragmentos": 1
+    }
+   ],
+   "error": null
+  },
+  {
+   "q": "kstuff 1.05",
+   "fw": null,
+   "degraded": false,
+   "tarjetas": [
+    {
+     "titulo": "Kstuff-NG v1.05 and the Unofficial PS5 Build Explained",
+     "url": "https://www.youtube.com/watch?v=kTryLgLtI-o",
+     "fecha": "2026-12-23",
+     "fragmentos": 1
+    },
+    {
+     "titulo": "Kstuff-NG 1.05 Reduces PS5 Background CPU Overhead",
+     "url": "https://www.youtube.com/watch?v=Mr15z3-czZw",
+     "fecha": "2026-12-17",
+     "fragmentos": 1
+    },
+    {
+     "titulo": "PlayStation Homebrew News (PS5 14.23 Jailbreak, PS5 Blu-Point, New GoldHEN Release & More)",
+     "url": "https://www.youtube.com/watch?v=y12ZAhSajVM",
+     "fecha": "2026-12-23",
+     "fragmentos": 1
+    },
+    {
+     "titulo": "Kstuff-NG 1.05 Reduces PS5 Background CPU Overhead",
+     "url": "https://www.youtube.com/watch?v=Mr15z3-czZw",
+     "fecha": "2026-12-17",
+     "fragmentos": 1
+    },
+    {
+     "titulo": "Merry Christmas! PS5 14.42 Jailbreak has ARRIVED!",
+     "url": "https://www.youtube.com/watch?v=vklVHMT_S5M",
+     "fecha": "2026-12-25",
+     "fragmentos": 1
+    },
+    {
+     "titulo": "PS5 CLANKER Jailbreak Promised for Christmas: 14.42 Kstuff Claims, ElNino & PS4 14.05 News",
+     "url": "https://www.youtube.com/watch?v=es-krn8sRZU",
+     "fecha": "2026-12-24",
+     "fragmentos": 1
+    },
+    {
+     "titulo": "EchoStretch/kstuff-ng Kstuff-NG v1.06",
+     "url": "https://github.com/EchoStretch/kstuff-ng/releases/tag/v1.06",
+     "fecha": "2026-12-26",
+     "fragmentos": 1
+    },
+    {
+     "titulo": "PS4/PS5 Jailbreak News: Jailbreaks Galore, 14.42 Coming with Ktsuff, PS4 14.05 JB, Homebrew & More!",
+     "url": "https://www.youtube.com/watch?v=OzFWoTd8CXE",
+     "fecha": "2026-12-23",
+     "fragmentos": 1
+    },
+    {
+     "titulo": "Kstuff-NG v1.05 and the Unofficial PS5 Build Explained",
+     "url": "https://www.youtube.com/watch?v=kTryLgLtI-o",
+     "fecha": "2026-12-23",
+     "fragmentos": 1
+    }
+   ],
+   "error": null
+  },
+  {
+   "q": "cómo actualizar los payloads sin internet",
+   "fw": null,
+   "degraded": false,
+   "tarjetas": [
+    {
+     "titulo": "Offline ElNino WebKit Autoloader Installer for PS5 14.00-14.42",
+     "url": "https://www.youtube.com/watch?v=7A9YfXIbpU4",
+     "fecha": "2026-12-26",
+     "fragmentos": 2
+    },
+    {
+     "titulo": "PS5 WebKit & YouTube Jailbreak now work Completely Offline (13.60 or lower)",
+     "url": "https://www.youtube.com/watch?v=7KJmYnyyxYI",
+     "fecha": "2026-12-08",
+     "fragmentos": 2
+    },
+    {
+     "titulo": "PS5 Jailbreak 14.23: Kstuff-NG Explained (Should You Update?)",
+     "url": "https://www.youtube.com/watch?v=sEwVKwjKk5w",
+     "fecha": "2026-12-24",
+     "fragmentos": 1
+    },
+    {
+     "titulo": "PS5 Jailbreak 13.60: Faster & Offline Wobkot Update Guide",
+     "url": "https://www.youtube.com/watch?v=jCauSMKaDlY",
+     "fecha": "2026-12-11",
+     "fragmentos": 2
+    },
+    {
+     "titulo": "How to Jailbreak the PS5 with ElNino (14.42 or lower)",
+     "url": "https://www.youtube.com/watch?v=S8Tx7EwxmkE",
+     "fecha": "2026-12-26",
+     "fragmentos": 2
+    },
+    {
+     "titulo": "PS5 Jailbreak 14.23 Guide: ElNino Setup for 14.22 & 14.23 Explained",
+     "url": "https://www.youtube.com/watch?v=9Yx-ijntCCs",
+     "fecha": "2026-12-22",
+     "fragmentos": 1
+    }
+   ],
+   "error": null
+  },
+  {
+   "q": "best payload loader for ps5",
+   "fw": null,
+   "degraded": false,
+   "tarjetas": [
+    {
+     "titulo": "NexHEN Released for the PS4 & PS5, The Best HEN project yet?",
+     "url": "https://www.youtube.com/watch?v=61pAPf7Q8V8",
+     "fecha": "2026-12-09",
+     "fragmentos": 2
+    },
+    {
+     "titulo": "PS5 14.00/14.10 Jailbreak Update & Setup Guide",
+     "url": "https://www.youtube.com/watch?v=crH3aT62LNs",
+     "fecha": "2026-12-20",
+     "fragmentos": 2
+    },
+    {
+     "titulo": "xXBneutzerNameXx/PS5-Cleanup — README",
+     "url": "https://github.com/xXBneutzerNameXx/PS5-Cleanup/blob/main/README.md",
+     "fecha": "2026-12-24",
+     "fragmentos": 1
+    },
+    {
+     "titulo": "New PS5 14.23 Jailbreak Released! (Overview & Setup)",
+     "url": "https://www.youtube.com/watch?v=8H1HxQO8mYs",
+     "fecha": "2026-12-22",
+     "fragmentos": 1
+    },
+    {
+     "titulo": "PS5 14.42 Jailbreak Released! (Early Setup Guide)",
+     "url": "https://www.youtube.com/watch?v=qxRRbUnSt74",
+     "fecha": "2026-12-25",
+     "fragmentos": 2
+    },
+    {
+     "titulo": "How to Jailbreak the PS5 with ElNino (14.42 or lower)",
+     "url": "https://www.youtube.com/watch?v=S8Tx7EwxmkE",
+     "fecha": "2026-12-26",
+     "fragmentos": 1
+    },
+    {
+     "titulo": "itsPLK/ps5-payload-manager — README",
+     "url": "https://github.com/itsPLK/ps5-payload-manager/blob/main/README.md",
+     "fecha": "2026-11-28",
+     "fragmentos": 1
+    }
+   ],
+   "error": null
+  },
+  {
+   "q": "error al cargar el exploit la consola se cuelga",
+   "fw": null,
+   "degraded": false,
+   "tarjetas": [
+    {
+     "titulo": "New PS5 14.00/14.10 Exploit Released! (Overview & Setup)",
+     "url": "https://www.youtube.com/watch?v=znFfWfQCMJ0",
+     "fecha": "2026-12-19",
+     "fragmentos": 2
+    },
+    {
+     "titulo": "PS5 14.00/14.10 Jailbreak Update & Setup Guide",
+     "url": "https://www.youtube.com/watch?v=crH3aT62LNs",
+     "fecha": "2026-12-20",
+     "fragmentos": 1
+    },
+    {
+     "titulo": "New PS5 14.00/14.10 Exploit Released! (Overview & Setup)",
+     "url": "https://www.youtube.com/watch?v=znFfWfQCMJ0",
+     "fecha": "2026-12-19",
+     "fragmentos": 1
+    },
+    {
+     "titulo": "Merry Christmas! PS5 14.42 Jailbreak has ARRIVED!",
+     "url": "https://www.youtube.com/watch?v=vklVHMT_S5M",
+     "fecha": "2026-12-25",
+     "fragmentos": 1
+    },
+    {
+     "titulo": "How to Jailbreak the PS5 with ElNino (14.42 or lower)",
+     "url": "https://www.youtube.com/watch?v=S8Tx7EwxmkE",
+     "fecha": "2026-12-26",
+     "fragmentos": 1
+    },
+    {
+     "titulo": "aydencharles/onionHEN OnionHEN v1.0.0-beta7",
+     "url": "https://github.com/aydencharles/onionHEN/releases/tag/v1.0.0-beta7",
+     "fecha": "2026-12-13",
+     "fragmentos": 1
+    },
+    {
+     "titulo": "EchoStretch/kstuff-ng — README",
+     "url": "https://github.com/EchoStretch/kstuff-ng/blob/main/README.md",
+     "fecha": "2026-12-27",
+     "fragmentos": 1
+    },
+    {
+     "titulo": "PS5 14.00 / 14.10 Jailbreak Released! Let's try it!",
+     "url": "https://www.youtube.com/watch?v=sQ6g89VVWm0",
+     "fecha": "2026-12-19",
+     "fragmentos": 1
+    }
+   ],
+   "error": null
+  },
+  {
+   "q": "ftp server ps5",
+   "fw": null,
+   "degraded": false,
+   "tarjetas": [
+    {
+     "titulo": "ps5-payload-dev/ftpsrv — README",
+     "url": "https://github.com/ps5-payload-dev/ftpsrv/blob/master/README.md",
+     "fecha": "2026-12-20",
+     "fragmentos": 2
+    },
+    {
+     "titulo": "phantomptr/ps5upload — README",
+     "url": "https://github.com/phantomptr/ps5upload/blob/main/README.md",
+     "fecha": "2026-12-28",
+     "fragmentos": 2
+    },
+    {
+     "titulo": "phantomptr/ps5upload v14.0.13",
+     "url": "https://github.com/phantomptr/ps5upload/releases/tag/v14.0.13",
+     "fecha": "2026-12-27",
+     "fragmentos": 1
+    },
+    {
+     "titulo": "jstrdev/ps5directo — README",
+     "url": "https://github.com/jstrdev/ps5directo/blob/main/README.md",
+     "fecha": "2026-11-10",
+     "fragmentos": 1
+    },
+    {
+     "titulo": "jstrdev/ps5directo PS5 Directo 3.0.2",
+     "url": "https://github.com/jstrdev/ps5directo/releases/tag/v3.0.2",
+     "fecha": "2026-12-08",
+     "fragmentos": 1
+    },
+    {
+     "titulo": "elripalda/Porpoise-Dolphin-Emulator-for-PS5 — README",
+     "url": "https://github.com/elripalda/Porpoise-Dolphin-Emulator-for-PS5/blob/Main/README.md",
+     "fecha": "2026-12-23",
+     "fragmentos": 1
+    },
+    {
+     "titulo": "heydemoura/pkg-shelf — README",
+     "url": "https://github.com/heydemoura/pkg-shelf/blob/main/README.md",
+     "fecha": "2026-12-24",
+     "fragmentos": 1
+    }
+   ],
+   "error": null
+  },
+  {
+   "q": "se puede hacer jailbreak en 14.42",
+   "fw": null,
+   "degraded": false,
+   "tarjetas": [
+    {
+     "titulo": "PS4/PS5 Jailbreak News: PS5 14.42 & PS4 14.05 Released, JB Status, HEN Updates, Homebrew & More!",
+     "url": "https://www.youtube.com/watch?v=BSfFmJwNXcs",
+     "fecha": "2026-12-15",
+     "fragmentos": 2
+    },
+    {
+     "titulo": "PS4/PS5 Jailbreak News: Jailbreaks Galore, 14.42 Coming with Ktsuff, PS4 14.05 JB, Homebrew & More!",
+     "url": "https://www.youtube.com/watch?v=OzFWoTd8CXE",
+     "fecha": "2026-12-23",
+     "fragmentos": 1
+    },
+    {
+     "titulo": "PS5 Jailbreak 14.42 & PS4 Jailbreak 14.05: Should You Update?",
+     "url": "https://www.youtube.com/watch?v=NOTjra0NFkw",
+     "fecha": "2026-12-16",
+     "fragmentos": 2
+    },
+    {
+     "titulo": "PS5 14.42 Jailbreak Released! (Early Setup Guide)",
+     "url": "https://www.youtube.com/watch?v=qxRRbUnSt74",
+     "fecha": "2026-12-25",
+     "fragmentos": 1
+    },
+    {
+     "titulo": "PS5 14.42 Jailbreak Released – Early Setup Guide & First Look | Mod My PS",
+     "url": "https://www.youtube.com/watch?v=5rNMbrMKxpU",
+     "fecha": "2026-12-25",
+     "fragmentos": 1
+    },
+    {
+     "titulo": "PS4 Jailbreak 14.04 Is Here: GoldHEN 2.4b19 + 14.05 & PS5 14.42 Explained",
+     "url": "https://www.youtube.com/watch?v=ZrMQb5TzaEk",
+     "fecha": "2026-12-28",
+     "fragmentos": 1
+    },
+    {
+     "titulo": "PS5 Jailbreak Update 14.23: Private PS4 14.04 JB, WobKot & Kstuff 1.03",
+     "url": "https://www.youtube.com/watch?v=c9f5bfjwDng",
+     "fecha": "2026-12-19",
+     "fragmentos": 1
+    },
+    {
+     "titulo": "Merry Christmas! PS5 14.42 Jailbreak has ARRIVED!",
+     "url": "https://www.youtube.com/watch?v=vklVHMT_S5M",
+     "fecha": "2026-12-25",
+     "fragmentos": 1
+    }
+   ],
+   "error": null
+  },
+  {
+   "q": "what is a hen",
+   "fw": null,
+   "degraded": false,
+   "tarjetas": [
+    {
+     "titulo": "PS5 Updates : ElNino, Kraken and Blu-Point",
+     "url": "https://www.youtube.com/watch?v=g3T7flAqCcI",
+     "fecha": "2026-12-23",
+     "fragmentos": 1
+    },
+    {
+     "titulo": "ItsJokerZz/nexHEN — README",
+     "url": "https://github.com/ItsJokerZz/nexHEN/blob/release/README.md",
+     "fecha": "2026-12-25",
+     "fragmentos": 2
+    },
+    {
+     "titulo": "Kraken Jailbreak with AniketosHEN (PS5 14.00-14.10)",
+     "url": "https://www.youtube.com/watch?v=3uTNV6em2nc",
+     "fecha": "2026-12-24",
+     "fragmentos": 2
+    },
+    {
+     "titulo": "NexHEN Released for the PS4 & PS5, The Best HEN project yet?",
+     "url": "https://www.youtube.com/watch?v=61pAPf7Q8V8",
+     "fecha": "2026-12-09",
+     "fragmentos": 2
+    },
+    {
+     "titulo": "PS4/PS5 Jailbreak News: PS5 14.42 & PS4 14.05 Released, JB Status, HEN Updates, Homebrew & More!",
+     "url": "https://www.youtube.com/watch?v=BSfFmJwNXcs",
+     "fecha": "2026-12-15",
+     "fragmentos": 1
+    },
+    {
+     "titulo": "PS5 Jailbreak 14.42 & PS4 Jailbreak 14.05: Should You Update?",
+     "url": "https://www.youtube.com/watch?v=NOTjra0NFkw",
+     "fecha": "2026-12-16",
+     "fragmentos": 1
+    },
+    {
+     "titulo": "aydencharles/onionHEN — README",
+     "url": "https://github.com/aydencharles/onionHEN/blob/main/README.md",
+     "fecha": "2026-12-10",
+     "fragmentos": 1
+    }
+   ],
+   "error": null
+  },
+  {
+   "q": "copias de seguridad de partidas guardadas",
+   "fw": null,
+   "degraded": false,
+   "tarjetas": [
+    {
+     "titulo": "xXBneutzerNameXx/PS5-Cleanup PS5 Cleanup 1.9",
+     "url": "https://github.com/xXBneutzerNameXx/PS5-Cleanup/releases/tag/v1.9",
+     "fecha": "2026-12-23",
+     "fragmentos": 2
+    },
+    {
+     "titulo": "NotHGM/save-garage — README",
+     "url": "https://github.com/NotHGM/save-garage/blob/main/README.md",
+     "fecha": "2026-12-24",
+     "fragmentos": 2
+    },
+    {
+     "titulo": "phantomptr/ps5upload v14.0.9",
+     "url": "https://github.com/phantomptr/ps5upload/releases/tag/v14.0.9",
+     "fecha": "2026-12-26",
+     "fragmentos": 1
+    },
+    {
+     "titulo": "NotHGM/save-garage Save Garage 1.60.0",
+     "url": "https://github.com/NotHGM/save-garage/releases/tag/v1.60.0",
+     "fecha": "2026-12-12",
+     "fragmentos": 1
+    },
+    {
+     "titulo": "manos555555/PS5-Suite — README",
+     "url": "https://github.com/manos555555/PS5-Suite/blob/main/README.md",
+     "fecha": "2026-12-26",
+     "fragmentos": 1
+    },
+    {
+     "titulo": "Copy PS5 Saves to Your PC Without a Jailbreak",
+     "url": "https://www.youtube.com/watch?v=zN4OGPEEDhs",
+     "fecha": "2026-12-24",
+     "fragmentos": 1
+    }
+   ],
+   "error": null
+  }
+ ]
+}
