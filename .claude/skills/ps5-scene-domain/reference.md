@@ -34,7 +34,7 @@ Semilla: `hen`, `exploit`, `payload`, `game-manager`, `emulator`, `themes`, `net
 ## Fuentes de datos (specs)
 - **SPEC002**: GitHub (repos seguidos, métricas, README y releases cada 6 h; descubrimiento de candidatos).
 - **SPEC005**: releases, catálogos homebrew (informativos), YouTube Data API (canales curados con `review_note` legal) y radar.
-- **Previstas**: SPEC007 (RAG, embeddings y time-decay), SPEC008 (transcripciones de YouTube) y SPEC010 (X, de pago).
+- **Previstas**: SPEC007 (RAG, embeddings y time-decay), SPEC008 (transcripciones de YouTube). SPEC010 (X, de pago) está descartada.
 
 ## Specs como fuente de verdad
 `docs/README.md` es el índice. Ante una duda de comportamiento, manda la spec (`docs/SPEC00X-*/spec.md`), no esta skill.

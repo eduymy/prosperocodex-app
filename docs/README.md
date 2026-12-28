@@ -4,7 +4,7 @@ Hoja de ruta de Prospero Codex. Cada spec vive en `docs/SPEC00X-nombre/` (ver el
 
 El orden de las filas es el orden previsto de trabajo (SPEC011 y SPEC012 van detrás de SPEC006, SPEC007 detrás de SPEC012, y desde el 28-12-2026: SPEC015 → SPEC014 → SPEC019 → SPEC016 → SPEC017).
 
-Estados: `planned` (prevista, sin redactar) · `draft` · `approved` · `in-progress` · `done`.
+Estados: `planned` (prevista, sin redactar) · `draft` · `approved` · `in-progress` · `done` · `discarded` (descartada; su número no se reutiliza).
 
 | Spec | Título | Estado | Depende de | Qué aporta |
 |---|---|---|---|---|
@@ -27,9 +27,9 @@ Estados: `planned` (prevista, sin redactar) · `draft` · `approved` · `in-prog
 | [SPEC020](SPEC020-panel-guiado/spec.md) | Panel guiado y simplificado | done | SPEC006, SPEC011, SPEC012, SPEC014, SPEC016, SPEC017, SPEC019 | El panel pasa de diez secciones a cinco. El inicio es una bandeja con lo pendiente, y los candidatos y el firmware se revisan de uno en uno, con la información a la vista y pocos clics. La configuración pura se junta en "Ajustes", por apartados y con lo avanzado plegado (petición del usuario, 28-12-2026). |
 | [SPEC021](SPEC021-remates-panel/spec.md) | Remates del panel | in-progress | SPEC007, SPEC011, SPEC020 | Cuatro fallos menores anteriores a SPEC020 (lote de candidatos, señales ocultas al reverificar, página inexistente y aviso de `/buscar`) y tres mejoras de diseño: "Nueva entrada" plegada, matriz en tarjetas y pendientes compactos en el móvil. |
 | [SPEC022](SPEC022-identidad-cabecera/spec.md) | Identidad y cabecera | approved | SPEC012, SPEC013, SPEC021 | Logo propio, color de marca y cabecera pública nueva, con la portada como una sola pieza de color. Dirección «La tempestad», elegida por el usuario entre tres maquetas (28-12-2026). |
-| SPEC009 | Chat a dos columnas | planned | SPEC007, SPEC008 | Respuesta con fuentes citadas a la izquierda y vídeos relacionados a la derecha. |
-| SPEC010 | Fuente X | planned | SPEC005, SPEC006 | Conector de la API de X (de pago por uso) para cuentas curadas. Condicionada a decidir el gasto en créditos. |
-| SPEC018 | Lanzamiento público | planned | SPEC014, SPEC017 | Preparar la web para anunciarla (decisión del usuario, 28-12-2026; aún no se lleva a cabo porque quedan cambios). Incluye un límite de peticiones por IP en `/api/search` para proteger la cuota de Gemini, un dominio propio (~10–15 €/año), SEO básico (metadatos, `sitemap.xml`, imagen para compartir), una página "Acerca de / aviso legal" y analítica sin cookies. Va después del rediseño de la cabecera y el logo (SPEC022). El coste se mantiene en 0 € más el dominio salvo que se superen los planes gratuitos. |
+| [SPEC009](SPEC009-preguntas-buscador/spec.md) | Preguntas en el buscador | approved | SPEC007, SPEC011, SPEC015, SPEC017, SPEC022 | `/buscar` aplica a la vista el firmware escrito en la pregunta, muestra encima lo verificado en el radar y da fuentes más variadas. Sustituye al chat con respuesta generada (decisión del usuario, 28-12-2026). Va antes de SPEC018. |
+| SPEC010 | Fuente X | discarded | SPEC005, SPEC006 | Conector de la API de X (de pago por uso) para cuentas curadas. Descartada por el usuario el 28-12-2026. |
+| [SPEC018](SPEC018-lanzamiento/spec.md) | Lanzamiento público | draft | SPEC007, SPEC014, SPEC015, SPEC017, SPEC022 | Preparar la web para anunciarla: proteger la cuota de Gemini, dominio propio, buscadores e imagen para compartir, página "Acerca de", analítica sin cookies y cabeceras de seguridad. El coste se mantiene en 0 € más el dominio (~10–15 €/año). Va después de SPEC022. |
 
 ## Pendientes y mantenimiento
 
