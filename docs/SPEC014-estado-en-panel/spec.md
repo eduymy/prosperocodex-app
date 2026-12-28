@@ -1,5 +1,5 @@
 # SPEC014 — Estado del sistema en el panel
-Estado: draft   ·   Depende de: SPEC001, SPEC003, SPEC006, SPEC013
+Estado: approved   ·   Depende de: SPEC001, SPEC003, SPEC006, SPEC013
 
 ## Contexto
 SPEC001 (RF10) creó `/api/health` y una página de estado mínima. SPEC003 (RF5) la sacó de la portada a la página pública `/estado`, y SPEC013 la dejó enlazada en la cabecera ("Estado") y en el pie de la portada.
@@ -31,9 +31,10 @@ Que el estado del sistema solo lo vea el administrador, dentro del inicio del pa
 - **D3 — `/api/health` mínima.** Decisión del usuario.
   - Respuesta: `{ "status": "ok" | "degraded" | "error" }`, sin nombres de job, mensajes ni fechas.
   - Códigos HTTP: 200 con `ok` o `degraded`, y 503 con `error`.
-  - `degraded` significa que la base de datos responde pero la última ingesta falló, o que no hay ninguna ingesta en las últimas 48 h (ver P1).
+  - `degraded` significa que la base de datos responde pero la última ingesta falló, o que no hay ninguna ingesta en las últimas 48 h (D5).
   - Cambia el contrato de RF10 de SPEC001: se quitan campos. Ningún código del repo los consume salvo la propia página de estado (comprobado con grep el 18-12-2026).
-- **D4 — Orden.** Se implementa al cerrar SPEC008, sobre el diseño de SPEC013.
+- **D4 — Orden.** Se implementa al cerrar SPEC008 y después de SPEC015 (decisión del usuario, 28-12-2026), sobre el diseño de SPEC013.
+- **D5 — Umbral de `degraded`** (usuario, 28-12-2026, antes P1). La base de datos responde, pero la última ingesta falló o no hay ninguna ingesta terminada en las últimas 48 h. Los crons corren varias veces al día, así que 48 h sin ingestas ya indica un problema.
 
 ## Requisitos funcionales
 - **RF1 — Estado en `/admin`.**
@@ -65,4 +66,4 @@ Que el estado del sistema solo lo vea el administrador, dentro del inicio del pa
 - **CA6** — Producción: desplegado en Vercel, con CA2 y CA4 comprobados.
 
 ## Preguntas abiertas
-- **P1 — Umbral de `degraded`.** ¿48 h sin ninguna ingesta? Los crons actuales corren varias veces al día, así que 48 h ya indica un problema. Otra opción es usar solo "la última ingesta falló".
+- Ninguna. P1 resuelta en D5.

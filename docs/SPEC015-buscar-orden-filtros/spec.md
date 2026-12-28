@@ -1,5 +1,5 @@
 # SPEC015 — Búsqueda: orden, filtros y releases agrupadas
-Estado: draft   ·   Depende de: SPEC007, SPEC008, SPEC013
+Estado: approved   ·   Depende de: SPEC007, SPEC008, SPEC013
 
 ## Contexto
 `/buscar` (SPEC007, con el rediseño de SPEC013 y los vídeos al minuto de SPEC008) ordena por relevancia híbrida, que combina texto y vector con RRF y ya penaliza la antigüedad (time-decay). Solo se puede filtrar por firmware.
@@ -37,9 +37,9 @@ Que el usuario elija el orden (relevancia o más recientes), filtre los resultad
   - Con "más recientes" se toman los resultados relevantes, los mismos candidatos que con relevancia, y se ordenan por `published_at` descendente.
 - **D2 — Filtros.** Van en la URL y en un formulario GET nativo:
   - **tipo de fuente** (`?fuente=`): README, release, vídeo, transcripción, catálogo y manual. Se puede elegir más de uno;
-  - **fecha de publicación** (`?desde=`): último mes, último año o cualquiera;
+  - **fecha de publicación** (`?desde=semana|mes|año`): última semana, último mes, último año o cualquiera (D5);
   - **estado de vigencia** (`?estado=`): por defecto entran `active` y `warning`, como ahora. Se puede dejar solo `active` u ocultar `warning`. `deprecated` sigue fuera;
-  - **repositorio o canal** (`?repo=owner/repo` o `?canal=<id>`): se activa desde un enlace "Solo este repo" o "Solo este canal" en cada tarjeta, y se muestra como un chip que se puede quitar.
+  - **repositorio o canal** (`?repo=owner/repo` o `?canal=<id>`): se activa desde un enlace "Solo este repo" o "Solo este canal" en cada tarjeta, y se muestra como un chip que se puede quitar. Sin desplegable (D6).
 - **D3 — Releases agrupadas por repo.**
   - Una sola tarjeta por repo con la release más reciente que coincide con la búsqueda. Si se filtra por firmware, es la más reciente válida para ese firmware.
   - Las anteriores que también coinciden van plegadas ("N releases anteriores"), cada una con su enlace, fecha y rango, en un `<details>` nativo.
@@ -47,6 +47,10 @@ Que el usuario elija el orden (relevancia o más recientes), filtre los resultad
 - **D4 — Los filtros se aplican en la BD, antes de puntuar.**
   - Si se filtrara en la web sobre los 50 candidatos, un filtro estricto podría dejar la página vacía aunque haya coincidencias.
   - Por eso `search_chunks` recibe los filtros, con una función nueva y compatible hacia atrás: la firma actual se mantiene mientras el código desplegado la use.
+
+- **D5 — "Última semana" en la fecha** (usuario, 28-12-2026, antes P1). En la scene las novedades caducan rápido.
+- **D6 — Solo el enlace en la tarjeta** (usuario, 28-12-2026, antes P2). No hay desplegable con todos los repos y canales: sería un `<select>` largo o más JS.
+- **D7 — Orden de las specs** (usuario, 28-12-2026, antes P3). SPEC015 → SPEC014 → SPEC016 → SPEC017.
 
 ## Requisitos funcionales
 - **RF1 — Orden** según D1, en `/buscar` y en `/api/search` (`orden=relevancia|fecha`).
@@ -82,6 +86,4 @@ Que el usuario elija el orden (relevancia o más recientes), filtre los resultad
 - **CA7** — Producción: migración aplicada (`migrate`) y web desplegada, con "kstuff" agrupado y los filtros funcionando.
 
 ## Preguntas abiertas
-- **P1 — Opciones de fecha.** ¿Bastan "último mes", "último año" y "cualquiera", o añadimos "última semana"?
-- **P2 — Selector de repo o canal.** ¿Basta con el enlace "Solo este repo" o "Solo este canal" en cada tarjeta, o quieres además un desplegable con todos los repos y canales?
-- **P3 — Orden de las specs.** Propuesta: SPEC008 (se está cerrando) → SPEC015 (búsqueda) → SPEC014 (estado en el panel, que es pequeña). Otra opción es hacer primero la SPEC014.
+- Ninguna. P1–P3 resueltas en D5–D7.

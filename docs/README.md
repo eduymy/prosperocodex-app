@@ -2,7 +2,7 @@
 
 Hoja de ruta de Prospero Codex. Cada spec vive en `docs/SPEC00X-nombre/` (ver el método en [`AGENTS.md`](../AGENTS.md)). Este índice se actualiza cada vez que una spec se crea o cambia de estado.
 
-El orden de las filas es el orden previsto de trabajo (SPEC011 y SPEC012 van detrás de SPEC006, y SPEC007 detrás de SPEC012).
+El orden de las filas es el orden previsto de trabajo (SPEC011 y SPEC012 van detrás de SPEC006, SPEC007 detrás de SPEC012, y desde el 28-12-2026: SPEC015 → SPEC014 → SPEC016 → SPEC017).
 
 Estados: `planned` (prevista, sin redactar) · `draft` · `approved` · `in-progress` · `done`.
 
@@ -19,8 +19,10 @@ Estados: `planned` (prevista, sin redactar) · `draft` · `approved` · `in-prog
 | [SPEC007](SPEC007-rag-embeddings/spec.md) | RAG y embeddings | done | SPEC002, SPEC005, SPEC006 | Troceado de README, releases y vídeos (con SPEC008, segmentos con timestamp), embeddings con Gemini detrás de una interfaz, búsqueda híbrida (texto + vector) con time-decay y filtro de firmware, buscador público `/buscar` con fuentes citadas (sin respuesta generada), ajustes en el panel y extracción de firmware con LLM de respaldo. Crea la skill `hybrid-rag`. |
 | [SPEC008](SPEC008-youtube-busqueda/spec.md) | YouTube en la búsqueda | done | SPEC005, SPEC007 | Transcripciones con timestamp de los vídeos que ya ingiere SPEC005, hechas por Gemini a partir de la URL pública (Flash-Lite, con topes diarios e interruptor en el panel), troceadas por segmento sobre el índice de SPEC007; `/buscar` enlaza al minuto exacto y nunca muestra la transcripción completa. |
 | [SPEC013](SPEC013-rediseno-publico/spec.md) | Rediseño visual de la web pública | done | SPEC003, SPEC004, SPEC005, SPEC007, SPEC012 | Portada como presentación (hero, tarjetas de sección y "Qué ofrece"), `/ranking` y `/firmware` propios, iconos de fuente y miniaturas en `/buscar`, imágenes en cascada en el bento (icono de catálogo en `catalog_apps.image_url`, imagen social de GitHub o portada generada) y movimiento con Motion y View Transitions (+40 KB de JS como máximo, con movimiento reducido). Va antes de la web de SPEC008 (T10–T13). |
-| [SPEC014](SPEC014-estado-en-panel/spec.md) | Estado del sistema en el panel | draft | SPEC001, SPEC003, SPEC006, SPEC013 | El estado del sistema deja de ser público: se funde en el inicio del panel (`/admin`), `/estado` redirige a `/admin`, la cabecera pública pierde "Estado" y `/api/health` solo responde `ok`/`degraded`/`error` para monitores. Va después de SPEC008. |
-| [SPEC015](SPEC015-buscar-orden-filtros/spec.md) | Búsqueda: orden, filtros y releases agrupadas | draft | SPEC007, SPEC008, SPEC013 | Selector relevancia/más recientes, filtros en la BD (tipo de fuente, fecha, vigencia, repo o canal) y una tarjeta por repo con la release más reciente y las anteriores plegadas. |
+| [SPEC015](SPEC015-buscar-orden-filtros/spec.md) | Búsqueda: orden, filtros y releases agrupadas | approved | SPEC007, SPEC008, SPEC013 | Selector relevancia/más recientes, filtros en la BD (tipo de fuente, fecha, vigencia, repo o canal) y una tarjeta por repo con la release más reciente y las anteriores plegadas. |
+| [SPEC014](SPEC014-estado-en-panel/spec.md) | Estado del sistema en el panel | approved | SPEC001, SPEC003, SPEC006, SPEC013 | El estado del sistema deja de ser público: se funde en el inicio del panel (`/admin`), `/estado` redirige a `/admin`, la cabecera pública pierde "Estado" y `/api/health` solo responde `ok`/`degraded`/`error` para monitores. Va después de SPEC015. |
+| [SPEC016](SPEC016-categorias-editables/spec.md) | Categorías editables y Store | draft | SPEC002, SPEC003, SPEC006, SPEC012, SPEC013 | Categorías de repos en la BD, editables en `/admin/categorias` (etiqueta, icono, tono y palabras clave). La primera nueva es "Store". Sugerencia de categoría en los candidatos, reclasificación auditada de los repos con "store" y consulta de descubrimiento "ps5 store". |
+| [SPEC017](SPEC017-radar-automatico/spec.md) | Radar alimentado por los repos seguidos | draft | SPEC002, SPEC004, SPEC007, SPEC011, SPEC016 | Los repos seguidos de exploit, HEN o payload aparecen en el radar en cuanto una release declara un rango de firmware, como "Detectado automáticamente, sin verificar". El admin lo confirma en `/admin/firmware` con un clic. |
 | SPEC009 | Chat a dos columnas | planned | SPEC007, SPEC008 | Respuesta con fuentes citadas a la izquierda y vídeos relacionados a la derecha. |
 | SPEC010 | Fuente X | planned | SPEC005, SPEC006 | Conector de la API de X (de pago por uso) para cuentas curadas. Condicionada a decidir el gasto en créditos. |
 
@@ -34,12 +36,14 @@ Estados: `planned` (prevista, sin redactar) · `draft` · `approved` · `in-prog
   - En producción, `/buscar` da 200 y `/api/search` responde con `degraded: false`.
   - Un día normal de `index` gasta unos 10–20 embeddings y 5–10 llamadas a Flash-Lite.
 
+- [x] Comprobado el 28-12-2026: las ejecuciones programadas de `index` siguen en verde (las 15 últimas), no queda ningún vídeo por transcribir (`tr_pending = 0`) y el gasto del 27-12 fue de unos 64 min de vídeo en 6 llamadas, frente al tope de 120 min/día, sin topes alcanzados ni 429 sin recuperar.
+
 ## Ideas sin spec
 
 - Guía de uso: un recorrido o una guía que enseñe a usar la herramienta (buscar con firmware, leer la vigencia, alertas y radar). Se enlaza desde el bloque "Qué ofrece" de la portada (D6 de SPEC013).
 - Discord: solo con un bot invitado por los administradores de cada servidor (ver D9 de SPEC005).
 - Panel: MFA y recuperación de contraseña por email (requiere SMTP; ver D7 de SPEC006).
-- Firmware: detectar automáticamente la última versión publicada por Sony y proponerla en el panel (ver D3 de SPEC011).
+- Firmware: detectar automáticamente la última versión publicada por Sony y proponerla en el panel (ver D3 de SPEC011). Lo detectado desde los repos seguidos es SPEC017.
 - Gitea/Forgejo (Codeberg…): conector de releases cuando aparezca un proyecto relevante fuera de GitHub (ver D13 de SPEC005).
 
 ## Cambios fuera de specs
