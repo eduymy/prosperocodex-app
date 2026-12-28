@@ -55,7 +55,7 @@ Una sola entrega de la web (D6), con la migración antes:
 ## Cierre
 - [x] **T10 — Skills y docs** *(orquestador)*: `ui-design-system`, `ps5-scene-domain` y `testing-conventions` si citan rutas antiguas, y notas en SPEC006, SPEC011, SPEC014 y SPEC017. *(RF9)*
 - [x] **T11 — Revisión de diseño** *(ux-design)*: bandeja, colas, Repos, Firmware, Ajustes y Actividad, a 375 y 1280 px, en claro y oscuro, con teclado. *(RNF3, CA8)*
-- [ ] **T12 — Verificación y producción** *(orquestador)*:
+- [x] **T12 — Verificación y producción** *(orquestador)*:
   - verificación completa, medición de JS (máximo 157,6 KB en el panel) y `/code-review` del diff de `apps/web`;
   - despliegue y revisión real del usuario.
 

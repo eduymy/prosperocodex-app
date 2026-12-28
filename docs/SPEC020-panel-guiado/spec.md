@@ -1,5 +1,5 @@
 # SPEC020 — Panel guiado y simplificado
-Estado: in-progress   ·   Depende de: SPEC006, SPEC011, SPEC012, SPEC014, SPEC016, SPEC017, SPEC019
+Estado: done   ·   Depende de: SPEC006, SPEC011, SPEC012, SPEC014, SPEC016, SPEC017, SPEC019
 
 ## Contexto
 El panel ha crecido spec a spec y hoy tiene diez secciones: Resumen, Candidatos, Repos seguidos, Categorías, Firmware, Descubrimiento, Alertas, Ranking, Búsqueda e Historial. Al usuario le resulta lioso y tedioso (28-12-2026). Lo que más le pesa es revisar candidatos, mantener el firmware y saber qué toca hacer.
