@@ -67,7 +67,25 @@ export function parseCategory(form: Form, validSlugs: readonly string[]): Result
 
 // ---- categories (SPEC016 / RF4) --------------------------------------------------------------
 
-export type CategoryForm = { label: string; icon: string; hue: number; keywords: string[]; sort_order: number; enabled: boolean };
+/** SPEC017 / D4: which radar block a category feeds (closed list; empty = none). */
+export const RADAR_KINDS = ["exploit", "hen", "payload"] as const;
+export type RadarKind = (typeof RADAR_KINDS)[number];
+
+export function parseRadarKind(form: Form): Result<RadarKind | null> {
+  const v = text(form, "radar_kind");
+  if (!v) return ok(null);
+  return (RADAR_KINDS as readonly string[]).includes(v) ? ok(v as RadarKind) : fail("Tipo de radar: elige una opción de la lista");
+}
+
+export type CategoryForm = {
+  label: string;
+  icon: string;
+  hue: number;
+  keywords: string[];
+  sort_order: number;
+  enabled: boolean;
+  radar_kind: RadarKind | null;
+};
 
 /** Same limit as the CHECKs of `repo_categories` (slug: kebab-case, at most 40 characters). */
 export function parseCategorySlug(form: Form): Result<string> {
@@ -89,7 +107,9 @@ export function parseCategoryForm(form: Form, validIcons: readonly string[]): Re
   const keywords = lines(text(form, "keywords").toLowerCase(), /[\r\n,]+/);
   const tooLong = keywords.filter((k) => k.length > 40);
   if (tooLong.length) return fail(`Palabras clave: máximo 40 caracteres cada una (${tooLong[0]}…)`);
-  return ok({ label, icon, hue: hue.value, keywords, sort_order: sort_order.value, enabled: checked(form, "enabled") });
+  const radar_kind = parseRadarKind(form);
+  if (!radar_kind.ok) return radar_kind;
+  return ok({ label, icon, hue: hue.value, keywords, sort_order: sort_order.value, enabled: checked(form, "enabled"), radar_kind: radar_kind.value });
 }
 
 export function parseReason(form: Form): Result<string> {
@@ -405,4 +425,16 @@ export function parseDismissal(form: Form): Result<{ entry_id: string; source_ur
   if (!reason) return fail("Motivo: es obligatorio al descartar");
   if (reason.length > 300) return fail("Motivo: máximo 300 caracteres");
   return ok({ entry_id, source_url: source.value, reason });
+}
+
+/** SPEC017 / RF4: dismissing something detected. `document_id` is empty for a repo without range (D7). */
+export function parseDetectedDismissal(form: Form): Result<{ repo_full_name: string; document_id: string | null; reason: string }> {
+  const repo = text(form, "repo_full_name");
+  if (!REPO.test(repo)) return fail("Repositorio: con el formato propietario/nombre de GitHub");
+  const doc = text(form, "document_id");
+  if (doc && !UUID.test(doc)) return fail("Documento: identificador no válido");
+  const reason = text(form, "reason");
+  if (!reason) return fail("Motivo: es obligatorio al descartar");
+  if (reason.length > 300) return fail("Motivo: máximo 300 caracteres");
+  return ok({ repo_full_name: repo, document_id: doc || null, reason });
 }

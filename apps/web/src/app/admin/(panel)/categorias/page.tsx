@@ -14,6 +14,8 @@ import { getAdminSupabase } from "@/lib/admin/supabase";
 import type { RepoCategory } from "@/lib/categories";
 import { CATEGORY_ICONS, categoryIcon } from "@/lib/category-icons";
 import { getCategories } from "@/lib/get-categories";
+import { RADAR_KINDS } from "@/lib/admin/validation";
+import { RADAR_KIND_LABEL } from "@/lib/admin/firmware";
 
 // A <label> that wraps its control: no ids needed, so it works in repeated rows.
 const FIELD = "flex-col items-start gap-1.5 leading-snug";
@@ -54,6 +56,17 @@ function CategoryFields({ category, repos }: { category?: RepoCategory; repos?: 
           Orden
           <Input name="sort_order" type="number" step={1} defaultValue={category?.sort_order ?? 100} required className="w-24" />
         </Label>
+        <Label className={FIELD}>
+          Tipo de radar
+          <NativeSelect name="radar_kind" defaultValue={category?.radar_kind ?? ""}>
+            <NativeSelectOption value="">Ninguno</NativeSelectOption>
+            {RADAR_KINDS.map((k) => (
+              <NativeSelectOption key={k} value={k}>
+                {RADAR_KIND_LABEL[k]}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
+        </Label>
         <Label className={CHECK}>
           <input type="checkbox" name="enabled" defaultChecked={category?.enabled ?? true} className={checkbox} /> Activa
           {category && <span className="sr-only"> {category.slug}</span>}
@@ -84,7 +97,8 @@ async function Categories() {
     <div className="flex flex-col gap-4">
       <p className="text-sm text-muted-foreground">
         Las palabras clave se comparan como palabra completa, sin distinguir mayúsculas, en el nombre, la descripción y los topics: sirven para
-        sugerir la categoría de un candidato. Una categoría con repos no se puede borrar: desactívala y deja de salir en los selectores.
+        sugerir la categoría de un candidato. El tipo de radar hace que los repos de la categoría salgan en el radar de firmware como «Detectado
+        automáticamente, sin verificar» cuando una release declare un rango. Una categoría con repos no se puede borrar: desactívala y deja de salir en los selectores.
       </p>
       <h2 className="text-lg font-medium">Categorías ({cats.categories.length})</h2>
       <ul className="flex flex-col gap-3">
@@ -107,7 +121,7 @@ async function Categories() {
                     <code className="text-xs text-muted-foreground">{c.slug}</code>
                     <Badge variant={c.enabled ? "secondary" : "outline"}>{c.enabled ? "Activa" : "Desactivada"}</Badge>
                     <span className="text-xs text-muted-foreground">
-                      Tono {c.hue} · orden {c.sort_order} · {repos} repo(s) ·{" "}
+                      Radar: {c.radar_kind ? RADAR_KIND_LABEL[c.radar_kind] : "ninguno"} · tono {c.hue} · orden {c.sort_order} · {repos} repo(s) ·{" "}
                       {c.keywords.length ? `palabras clave: ${c.keywords.join(", ")}` : "sin palabras clave"}
                     </span>
                   </div>
@@ -115,7 +129,8 @@ async function Categories() {
                     <summary className="flex min-h-11 items-center before:mr-2 before:content-['▸'] group-open:before:content-['▾'] cursor-pointer px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2">
                       Editar {c.label}
                     </summary>
-                    <form action={updateCategory} className="flex flex-col gap-4 border-t p-3">
+                    {/* The key remounts the form after saving: React resets a select to its first defaultValue otherwise. */}
+                    <form key={JSON.stringify(c)} action={updateCategory} className="flex flex-col gap-4 border-t p-3">
                       <CategoryFields category={c} repos={repos} />
                       <div>
                         <SubmitButton variant="outline" pendingText="Guardando…">

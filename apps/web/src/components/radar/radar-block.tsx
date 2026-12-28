@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { DetectedBlock } from "@/components/radar/detected-block";
 import { StatusBadge } from "@/components/status-badge";
 import { getRadarData } from "@/lib/get-radar";
 import { MATRIX_STATUS } from "@/lib/status";
@@ -86,6 +88,11 @@ export async function RadarBlock({ searchParams, action, chipHref, hideLatest = 
             <p className="text-xs font-medium text-warning-foreground">
               ⚠ Algún dato tiene más de {radar.staleAfterDays} días: revisa el detalle.
             </p>
+          )}
+          {radar.status !== "beyond_latest" && (
+            <Suspense fallback={null}>
+              <DetectedBlock fw={radar.fw} headingLevel={3} />
+            </Suspense>
           )}
           {radar.status !== "beyond_latest" && (
             <Link href={firmwarePath(radar.fw)} className="text-sm underline underline-offset-4">

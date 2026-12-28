@@ -8,7 +8,7 @@ import { CACHE_TAGS } from "@/lib/cache-tags";
 import { CATEGORY_ICONS } from "@/lib/category-icons";
 import { activeSlugs } from "@/lib/categories";
 import { getCategories } from "@/lib/get-categories";
-import { todayMadrid } from "@/lib/admin/firmware";
+import { dismissalNote, newEntryHref, todayMadrid } from "@/lib/admin/firmware";
 import { getAdminSupabase } from "@/lib/admin/supabase";
 import {
   parseAlertSettings,
@@ -19,6 +19,7 @@ import {
   parseCategorySlug,
   parseChannelRequest,
   parseDiscoverySettings,
+  parseDetectedDismissal,
   parseDismissal,
   parseFirmwareEntry,
   parseFirmwareInfo,
@@ -136,6 +137,9 @@ export async function logout() {
 
 // ---- candidates and repos (RF13, RF14) -------------------------------------------------------
 
+// Following a repo or changing its category also changes the detected radar (SPEC017).
+const REPO_TAGS: Tag[] = [CACHE_TAGS.ranking, CACHE_TAGS.radar];
+
 export async function approveCandidate(form: FormData) {
   const supabase = await adminClient();
   const path = returnTo(form, "/admin/candidatos");
@@ -143,7 +147,7 @@ export async function approveCandidate(form: FormData) {
   const category = parseCategory(form, await categorySlugs(path, "active"));
   invalid(path, category);
   const { error } = await supabase.rpc("admin_approve_candidate", { candidate_id: id, category: category.value });
-  await finish(path, error, "Candidato aprobado: se ingerirá en la próxima sincronización de GitHub.", [CACHE_TAGS.ranking]);
+  await finish(path, error, "Candidato aprobado: se ingerirá en la próxima sincronización de GitHub.", REPO_TAGS);
 }
 
 export async function ignoreCandidates(form: FormData) {
@@ -173,7 +177,7 @@ export async function unapproveCandidate(form: FormData) {
   const { error } = await supabase.rpc("admin_unapprove_candidate", { candidate_id: text(form, "id"), reason: reason.value });
   const known = error?.code ? UNAPPROVE_ERRORS[error.code] : undefined;
   if (known) back(path, { error: known });
-  await finish(path, error, "Candidato ignorado y repo retirado: sus documentos se quitan en la próxima sincronización.", [CACHE_TAGS.ranking]);
+  await finish(path, error, "Candidato ignorado y repo retirado: sus documentos se quitan en la próxima sincronización.", REPO_TAGS);
 }
 
 export async function updateRepoCategory(form: FormData) {
@@ -182,7 +186,7 @@ export async function updateRepoCategory(form: FormData) {
   const category = parseCategory(form, await categorySlugs(path, "all"));
   invalid(path, category);
   const { error } = await supabase.from("github_repos").update({ category: category.value }).eq("id", text(form, "id"));
-  await finish(path, error, "Categoría actualizada.", [CACHE_TAGS.ranking]);
+  await finish(path, error, "Categoría actualizada.", REPO_TAGS);
 }
 
 export async function untrackRepo(form: FormData) {
@@ -190,7 +194,7 @@ export async function untrackRepo(form: FormData) {
   const path = returnTo(form, "/admin/repos");
   // Reversible (the repo can be followed again), so no confirmation is required (SPEC012 / D4).
   const { error } = await supabase.from("github_repos").update({ tracked: false }).eq("id", text(form, "id"));
-  await finish(path, error, "Repo retirado: sus documentos se quitan en la próxima sincronización.", [CACHE_TAGS.ranking]);
+  await finish(path, error, "Repo retirado: sus documentos se quitan en la próxima sincronización.", REPO_TAGS);
 }
 
 /** SPEC016 / RF5, D9: re-classify in bulk the repos ticked in the suggestion preview. */
@@ -204,13 +208,13 @@ export async function applyCategorySuggestions(form: FormData) {
   if (message) back(path, { error: message });
   const n = typeof data === "number" ? data : 0;
   if (n === 0) back(path, { ok: "No había cambios pendientes: esos repos ya tienen la categoría sugerida o han dejado de seguirse." });
-  await finish(path, null, n === 1 ? "1 repo reclasificado." : `${n} repos reclasificados.`, [CACHE_TAGS.ranking, CACHE_TAGS.alerts]);
+  await finish(path, null, n === 1 ? "1 repo reclasificado." : `${n} repos reclasificados.`, [...REPO_TAGS, CACHE_TAGS.alerts]);
 }
 
 // ---- categories (SPEC016 / RF4) --------------------------------------------------------------
 
 const CATEGORIES = "/admin/categorias";
-const CATEGORY_TAGS: Tag[] = [CACHE_TAGS.categories, CACHE_TAGS.ranking, CACHE_TAGS.alerts];
+const CATEGORY_TAGS: Tag[] = [CACHE_TAGS.categories, CACHE_TAGS.ranking, CACHE_TAGS.alerts, CACHE_TAGS.radar];
 const ICON_KEYS = CATEGORY_ICONS.map((i) => i.key);
 
 export async function createCategory(form: FormData) {
@@ -405,7 +409,8 @@ export async function saveFirmwareEntry(form: FormData) {
   const supabase = await adminClient();
   const r = parseFirmwareEntry(form, todayMadrid());
   const original = text(form, "original_id");
-  const path = original ? `${FIRMWARE}?editar=${encodeURIComponent(original)}` : FIRMWARE;
+  // A failed new entry comes back with everything typed.
+  const path = original ? `${FIRMWARE}?editar=${encodeURIComponent(original)}` : newEntryHref((name) => text(form, name));
   invalid(path, r);
   const { id, ...rest } = r.value;
   const { error } = original
@@ -453,4 +458,26 @@ export async function restoreFirmwareSignal(form: FormData) {
     .eq("entry_id", text(form, "entry_id"))
     .eq("source_url", text(form, "source_url"));
   await finish(FIRMWARE, error, "Descarte deshecho: la señal vuelve a mostrarse si sigue cumpliendo la condición.", [CACHE_TAGS.radar]);
+}
+
+// SPEC017: errcodes of admin_dismiss_detected.
+const DISMISS_DETECTED_ERRORS: Record<string, string> = {
+  "42501": "No tienes permiso para descartar.",
+  "22023": "Motivo: es obligatorio al descartar.",
+  P0002: "Ya no está pendiente: se ha confirmado, descartado o ha cambiado. Recarga la página.",
+};
+
+/** Needs a reason. The button asks for confirmation because the panel cannot undo it (only another release, or a first range, proposes it again). */
+export async function dismissDetected(form: FormData) {
+  const supabase = await adminClient();
+  const r = parseDetectedDismissal(form);
+  invalid(FIRMWARE, r);
+  const { error } = await supabase.rpc("admin_dismiss_detected", {
+    repo_full_name: r.value.repo_full_name,
+    document_id: r.value.document_id,
+    reason: r.value.reason,
+  });
+  const known = error?.code ? DISMISS_DETECTED_ERRORS[error.code] : undefined;
+  if (known) back(FIRMWARE, { error: known });
+  await finish(FIRMWARE, error, `Descartado: ${r.value.repo_full_name}. ${dismissalNote(r.value.document_id !== null)}`, [CACHE_TAGS.radar]);
 }

@@ -10,6 +10,11 @@ import { getAdminSupabase } from "@/lib/admin/supabase";
 const TABLES = [
   "github_repos",
   "github_candidates",
+  "repo_categories",
+  "firmware_compat",
+  "firmware_info",
+  "firmware_signal_dismissals",
+  "firmware_detected_dismissals",
   "github_discovery_settings",
   "github_topic_groups",
   "github_text_queries",

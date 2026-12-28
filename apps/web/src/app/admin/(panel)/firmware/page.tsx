@@ -1,7 +1,9 @@
+import { TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import {
   deleteFirmwareEntry,
+  dismissDetected,
   dismissFirmwareSignal,
   restoreFirmwareSignal,
   reverifyFirmwareEntry,
@@ -10,7 +12,7 @@ import {
 } from "../../actions";
 import { Flash } from "@/components/admin/flash";
 import { AdminGate } from "@/components/admin/gate";
-import { StatusBadge } from "@/components/status-badge";
+import { StatusBadge, TONE_CLASSES } from "@/components/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -21,7 +23,7 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { SubmitButton } from "@/components/ui/submit-button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
-import { applyHref, formatRange, isStale, todayMadrid } from "@/lib/admin/firmware";
+import { applyHref, confirmHref, dismissalNote, formatRange, isStale, RADAR_KIND_LABEL, todayMadrid, type Detected } from "@/lib/admin/firmware";
 import { formatDate, formatDateTime } from "@/lib/admin/format";
 import { getAdminSupabase } from "@/lib/admin/supabase";
 import { FIRMWARE_KINDS, FIRMWARE_STATES } from "@/lib/admin/validation";
@@ -65,10 +67,76 @@ function httpsParam(v: string | undefined): string | undefined {
   }
 }
 
+const REPO = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\/[A-Za-z0-9._-]{1,100}$/;
+
+/** One proposal of the detected radar (SPEC017 / RF4): what was found, its source, and the two actions. */
+function DetectedItem({ d, takenIds, warning }: { d: Detected; takenIds: string[]; warning?: boolean }) {
+  const hasRange = d.firmware_min !== null;
+  return (
+    <li className="flex flex-col gap-2 border-t py-3 first:border-t-0">
+      <p className="text-sm">
+        {warning ? (
+          <Badge className={`${TONE_CLASSES.warning} mr-2`}>
+            <TriangleAlert aria-hidden />
+            Firmware sin confirmar
+          </Badge>
+        ) : (
+          <Badge className={`${TONE_CLASSES.warning} mr-2`}>Sin verificar</Badge>
+        )}
+        <a href={`https://github.com/${d.repo_full_name}`} rel="noopener noreferrer" className="font-medium underline underline-offset-2">{d.repo_full_name}</a>
+        <span className="text-muted-foreground"> · {RADAR_KIND_LABEL[d.kind]}</span>
+      </p>
+      {hasRange ? (
+        <p className="text-sm">
+          Declara: <strong>{formatRange(d.firmware_min, d.firmware_max)}</strong>
+          {d.origin === "readme" && <span className="text-muted-foreground"> · según el README (puede mezclar versiones)</span>}
+          {d.firmware_source === "llm" && <span className="text-muted-foreground"> · estimado por IA</span>}
+          {d.source_url && (
+            <>
+              {" "}·{" "}
+              <a href={d.source_url} rel="noopener noreferrer" className="underline underline-offset-2">
+                {d.origin === "readme" ? "README" : "release"}<span className="sr-only"> de {d.repo_full_name}</span>
+              </a>
+              {d.published_at && <span className="text-muted-foreground"> · {d.origin === "readme" ? "fechado" : "publicada"} {formatDate(d.published_at)}</span>}
+            </>
+          )}
+        </p>
+      ) : (
+        <p className="text-sm">No hay un rango de firmware claro en sus releases estables ni en el README: no sabemos en qué versiones funciona.</p>
+      )}
+      <div className="flex flex-wrap items-end gap-3">
+        <Button asChild variant={warning ? "outline" : "default"}>
+          <Link href={confirmHref(d, takenIds)}>
+            {warning ? "Añadir a la matriz" : "Confirmar"}<span className="sr-only"> {d.repo_full_name}</span>
+          </Link>
+        </Button>
+        <form action={dismissDetected} className="flex flex-wrap items-end gap-2">
+          <input type="hidden" name="repo_full_name" value={d.repo_full_name} />
+          <input type="hidden" name="document_id" value={d.document_id ?? ""} />
+          <Label className={FIELD}>
+            Motivo del descarte<span className="sr-only"> de {d.repo_full_name}</span>
+            <Input className="sm:w-72" name="reason" maxLength={300} aria-required="true" placeholder="No es un exploit de PS5…" />
+          </Label>
+          <ConfirmDialog
+            variant="outline"
+            verb="Descartar"
+            itemLabel={`la propuesta de ${d.repo_full_name}${hasRange ? ` (${formatRange(d.firmware_min, d.firmware_max)})` : " sin rango"}`}
+            description={`Se guarda con tu motivo. ${dismissalNote(hasRange)}`}
+            confirmText="Descartar"
+            pendingText="Descartando…"
+          >
+            Descartar<span className="sr-only"> {d.repo_full_name}</span>
+          </ConfirmDialog>
+        </form>
+      </div>
+    </li>
+  );
+}
+
 async function Firmware({ searchParams }: { searchParams: PageProps<"/admin/firmware">["searchParams"] }) {
   const params = await searchParams;
   const supabase = await getAdminSupabase();
-  const [infoRes, entriesRes, signalsRes, dismissalsRes, reposRes] = await Promise.all([
+  const [infoRes, entriesRes, signalsRes, dismissalsRes, reposRes, detectedRes] = await Promise.all([
     supabase.from("firmware_info").select("latest_firmware, latest_source_url, latest_verified_at, stale_after_days").maybeSingle(),
     supabase
       .from("firmware_compat")
@@ -84,8 +152,12 @@ async function Firmware({ searchParams }: { searchParams: PageProps<"/admin/firm
       .select("entry_id, source_url, reason, dismissed_at")
       .order("dismissed_at", { ascending: false }),
     supabase.from("github_repos").select("full_name").eq("tracked", true).order("full_name"),
+    supabase
+      .from("firmware_detected")
+      .select("repo_full_name, name, kind, firmware_min, firmware_max, source_url, published_at, firmware_source, document_id, origin")
+      .order("repo_full_name"),
   ]);
-  if (infoRes.error || entriesRes.error || signalsRes.error || dismissalsRes.error || reposRes.error) {
+  if (infoRes.error || entriesRes.error || signalsRes.error || dismissalsRes.error || reposRes.error || detectedRes.error) {
     return <p role="alert">No se han podido cargar los datos de firmware.</p>;
   }
   const info = infoRes.data as Info | null;
@@ -93,6 +165,10 @@ async function Firmware({ searchParams }: { searchParams: PageProps<"/admin/firm
   const signals = (signalsRes.data ?? []) as Signal[];
   const dismissals = (dismissalsRes.data ?? []) as Dismissal[];
   const repos = ((reposRes.data ?? []) as { full_name: string }[]).map((r) => r.full_name);
+  const detectedAll = (detectedRes.data ?? []) as Detected[];
+  const detected = detectedAll.filter((d) => d.origin !== "none");
+  const unranged = detectedAll.filter((d) => d.origin === "none");
+  const takenIds = entries.map((e) => e.id);
   const today = todayMadrid();
   const staleDays = info?.stale_after_days ?? 30;
 
@@ -104,17 +180,25 @@ async function Firmware({ searchParams }: { searchParams: PageProps<"/admin/firm
   const maxRaw = first(params.max);
   const maxParam = maxRaw === undefined ? undefined : maxRaw === "" ? "" : versionParam(maxRaw);
   const sourceParam = httpsParam(first(params.fuente));
+  // SPEC017 / RF4: "Confirmar" / "Añadir a la matriz" open this form prefilled, and a failed save reopens it with
+  // what was typed (`newEntryHref`), valid or not: saveFirmwareEntry validates everything again.
+  const newId = first(params.nuevo);
+  const prefill = editing ? undefined : newId?.slice(0, 100);
+  const isPrefill = prefill !== undefined;
+  const typed = (key: string, max = 100) => (isPrefill ? first(params[key])?.slice(0, max) : undefined);
+  const prefillKind = first(params.tipo);
+  const prefillRepo = first(params.repo);
   const defaults = {
-    id: editing?.id ?? "",
-    name: editing?.name ?? "",
-    kind: editing?.kind ?? "exploit",
-    repo: editing?.repo_full_name ?? "",
-    min: applied && minParam ? minParam : editing ? format(editing.firmware_min) : "",
-    max: applied && maxParam !== undefined ? maxParam : editing?.firmware_max != null ? format(editing.firmware_max) : "",
-    state: editing?.state ?? "works",
-    source: applied && sourceParam ? sourceParam : (editing?.source_url ?? ""),
-    verified: applied ? today : (editing?.verified_at ?? today),
-    notes: editing?.notes ?? "",
+    id: editing?.id ?? prefill ?? "",
+    name: editing?.name ?? typed("nombre") ?? "",
+    kind: editing?.kind ?? (FIRMWARE_KINDS.find((k) => isPrefill && k === prefillKind) ?? "exploit"),
+    repo: editing?.repo_full_name ?? (isPrefill && prefillRepo && REPO.test(prefillRepo) ? prefillRepo : ""),
+    min: applied && minParam ? minParam : editing ? format(editing.firmware_min) : (typed("min", 10) ?? ""),
+    max: applied && maxParam !== undefined ? maxParam : editing?.firmware_max != null ? format(editing.firmware_max) : (typed("max", 10) ?? ""),
+    state: editing?.state ?? FIRMWARE_STATES.find((s) => s === typed("estado")) ?? "works",
+    source: applied && sourceParam ? sourceParam : (editing?.source_url ?? typed("fuente", 1000) ?? ""),
+    verified: applied ? today : (editing?.verified_at ?? (typed("verificado", 10) || today)),
+    notes: editing?.notes ?? typed("notas", 1000) ?? "",
   };
   const repoOptions = defaults.repo && !repos.some((r) => r.toLowerCase() === defaults.repo.toLowerCase()) ? [defaults.repo, ...repos] : repos;
 
@@ -236,6 +320,43 @@ async function Firmware({ searchParams }: { searchParams: PageProps<"/admin/firm
         )}
       </section>
 
+      <section aria-labelledby="detectado" className="flex flex-col gap-3">
+        <h2 id="detectado" className="text-lg font-semibold">Detectado automáticamente ({detected.length})</h2>
+        <p className="text-sm text-muted-foreground">
+          Repos seguidos de exploit, HEN o payload cuya release más reciente (o su README, si no hay ninguna) declara un rango de firmware. En
+          la web se muestran como «sin verificar». Confirmar solo abre el formulario de la matriz rellenado; no se guarda nada hasta que lo revises.
+        </p>
+        {detected.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No hay nada pendiente de confirmar.</p>
+        ) : (
+          <Card>
+            <CardContent>
+              <ul className="flex flex-col">{detected.map((d) => <DetectedItem key={d.repo_full_name} d={d} takenIds={takenIds} />)}</ul>
+            </CardContent>
+          </Card>
+        )}
+      </section>
+
+      <section aria-labelledby="sin-rango" className="flex flex-col gap-3">
+        <h2 id="sin-rango" className="flex items-center gap-2 text-lg font-semibold">
+          <TriangleAlert aria-hidden className="size-5 text-warning-foreground" />
+          Sin rango (firmware sin confirmar) ({unranged.length})
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          Repos de radar seguidos sin un rango de firmware claro en sus releases estables ni en el README, y sin entrada en la matriz. En la web salen con el aviso
+          «Firmware sin confirmar». Añádelos a la matriz con su rango o descártalos.
+        </p>
+        {unranged.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Ningún repo está sin rango.</p>
+        ) : (
+          <Card className="ring-warning-foreground">
+            <CardContent>
+              <ul className="flex flex-col">{unranged.map((d) => <DetectedItem key={d.repo_full_name} d={d} takenIds={takenIds} warning />)}</ul>
+            </CardContent>
+          </Card>
+        )}
+      </section>
+
       <section aria-labelledby="matriz" className="flex flex-col gap-3">
         <h2 id="matriz" className="text-lg font-semibold">Matriz de compatibilidad ({entries.length})</h2>
         <p className="text-sm text-muted-foreground">Una verificación se considera desfasada pasados {staleDays} días.</p>
@@ -305,12 +426,24 @@ async function Firmware({ searchParams }: { searchParams: PageProps<"/admin/firm
       <section aria-labelledby="editar-titulo" id="editar" className="flex flex-col gap-3">
         <h2 id="editar-titulo" className="text-lg font-semibold">{editing ? `Editar ${editing.name}` : "Nueva entrada"}</h2>
         {editId && !editing && <p role="alert">No existe la entrada «{editId}».</p>}
+        {isPrefill && !params.error && (
+          <p role="status" className="text-sm text-muted-foreground">
+            Formulario rellenado desde lo detectado, con la fecha de hoy y el estado «Funciona».{" "}
+            {defaults.min ? "Revisa la fuente y el rango" : "Completa el firmware mínimo (y el máximo si lo hay)"} y pulsa Crear entrada; no se ha guardado
+            nada todavía.
+          </p>
+        )}
         {applied && (
           <p role="status" className="text-sm text-muted-foreground">
             Formulario rellenado con los datos de la señal y la fecha de hoy. Revisa la fuente y pulsa Guardar para confirmar; no se ha guardado nada todavía.
           </p>
         )}
-        <form action={saveFirmwareEntry} className="grid gap-3 sm:grid-cols-2">
+        {/* The key remounts the form when a link prefills it (Confirmar / Aplicar): uncontrolled selects ignore a new defaultValue. */}
+        <form
+          key={JSON.stringify([editing?.id, defaults])}
+          action={saveFirmwareEntry}
+          className="grid gap-3 sm:grid-cols-2"
+        >
           {editing && <input type="hidden" name="original_id" value={editing.id} />}
           <Label className={`${FIELD} [&>*]:w-full`}>
             Identificador (kebab-case)

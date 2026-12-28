@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
 import { SiteHeader } from "@/components/site-header";
+import { DetectedBlock, UnrangedWarning } from "@/components/radar/detected-block";
 import { RadarResult } from "@/components/radar/radar-result";
 import { getRadarData } from "@/lib/get-radar";
 import { buildRadar, firmwarePath, normalizeVersion } from "@/lib/radar";
@@ -29,7 +30,13 @@ async function Detail({ fw }: { fw: string }) {
       </p>
     );
   }
-  return <RadarResult radar={buildRadar(fw, data.info, data.entries, data.signals)} now={now} />;
+  const radar = buildRadar(fw, data.info, data.entries, data.signals);
+  return (
+    <div className="flex flex-col gap-6">
+      <RadarResult radar={radar} now={now} />
+      {radar.status !== "beyond_latest" && <DetectedBlock fw={fw} />}
+    </div>
+  );
 }
 
 /** SPEC004 / RF6 — Shareable radar for one firmware version (D4). */
@@ -56,6 +63,9 @@ export default async function FirmwarePage({ params }: PageProps<"/firmware/[ver
         </header>
         <Suspense fallback={<p className="text-sm text-muted-foreground">Cargando radar…</p>}>
           <Detail fw={fw} />
+        </Suspense>
+        <Suspense fallback={null}>
+          <UnrangedWarning />
         </Suspense>
       </main>
     </>

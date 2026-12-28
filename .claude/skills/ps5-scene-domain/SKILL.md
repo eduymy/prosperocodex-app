@@ -28,6 +28,12 @@ La UI cita siempre la fuente con enlace y fecha, y avisa cuando la fuente es ant
 ## 3. Matriz verificada frente a señales (SPEC004, SPEC011)
 - **Solo cuenta como compatible lo que ha verificado una persona**: `firmware_compat`, con `source_url` y `verified_at`. Se edita en `/admin/firmware`.
 - Las **señales** (`firmware_signals`) son releases posteriores a la verificación que declaran otro rango. Son pistas "sin verificar" que se muestran aparte y nunca suman compatibilidad. El admin las aplica (tras revisar) o las descarta con motivo.
+- **Lo detectado** (SPEC017) es una pista y nunca cuenta como compatible.
+  - Qué es: la vista `firmware_detected` y las funciones `firmware_detected_radar(fw)` y `firmware_unranged_radar()`. Recogen los repos seguidos cuya categoría tiene `radar_kind` y que aún no están en la matriz.
+  - El rango sale de la release más reciente con rango o, si no hay, del README, marcado "según el README".
+  - En la web se muestra aparte, como "Detectado automáticamente, sin verificar".
+  - Los repos sin rango van en un aviso muy visible: "Firmware sin confirmar".
+  - El admin lo confirma en `/admin/firmware` con el formulario de la matriz precargado, que nunca se guarda sin revisión, o lo descarta con motivo. El descarte va por repo y release, así que una release nueva vuelve a proponerlo.
 - `firmware_info` guarda la última versión publicada y `stale_after_days`: pasado ese plazo, una verificación se marca como desfasada.
 
 ## 4. Solo PS5 (D15 de SPEC005)

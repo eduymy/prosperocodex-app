@@ -9,10 +9,12 @@ import {
   parseCategorySlug,
   parseChannelRequest,
   parseDiscoverySettings,
+  parseDetectedDismissal,
   parseDismissal,
   parseFirmwareEntry,
   parseFirmwareInfo,
   parseIds,
+  parseRadarKind,
   parseReason,
   parseRepoIds,
   parseScoreSettings,
@@ -68,7 +70,7 @@ describe("categories admin form", () => {
   it("normalizes a valid form", () => {
     expect(parseCategoryForm(form(base), ICONS)).toEqual({
       ok: true,
-      value: { label: "Store", icon: "store", hue: 200, keywords: ["store", "shop"], sort_order: 9, enabled: true },
+      value: { label: "Store", icon: "store", hue: 200, keywords: ["store", "shop"], sort_order: 9, enabled: true, radar_kind: null },
     });
     const off = parseCategoryForm(form({ ...base, enabled: "", keywords: "" }), ICONS);
     expect(off).toMatchObject({ ok: true, value: { keywords: [] } });
@@ -81,6 +83,13 @@ describe("categories admin form", () => {
     expect(err(parseCategoryForm(form({ ...base, hue: "1.5" }), ICONS))).toMatch(/^Tono/);
     expect(err(parseCategoryForm(form({ ...base, sort_order: "x" }), ICONS))).toMatch(/^Orden/);
     expect(err(parseCategoryForm(form({ ...base, keywords: "a".repeat(41) }), ICONS))).toMatch(/^Palabras clave/);
+  });
+
+  it("accepts a radar type from the closed list, or empty for none", () => {
+    expect(parseCategoryForm(form({ ...base, radar_kind: "hen" }), ICONS)).toMatchObject({ ok: true, value: { radar_kind: "hen" } });
+    expect(parseCategoryForm(form({ ...base, radar_kind: "" }), ICONS)).toMatchObject({ ok: true, value: { radar_kind: null } });
+    expect(parseRadarKind(form({}))).toEqual({ ok: true, value: null });
+    expect(err(parseCategoryForm(form({ ...base, radar_kind: "game" }), ICONS))).toMatch(/^Tipo de radar/);
   });
 
   it("validates the slug", () => {
@@ -303,5 +312,22 @@ describe("firmware matrix", () => {
     expect(err(parseDismissal(form({ ...d, reason: "" })))).toMatch(/^Motivo/);
     expect(err(parseDismissal(form({ ...d, reason: "x".repeat(301) })))).toMatch(/^Motivo/);
     expect(err(parseDismissal(form({ ...d, source_url: "x" })))).toMatch(/^Fuente/);
+  });
+});
+
+describe("detected dismissal (SPEC017)", () => {
+  const doc = "0f8fad5b-d9cb-469f-a165-70867728950e";
+  const d = { repo_full_name: "ownr/Repo.js", document_id: doc, reason: " falso positivo " };
+
+  it("accepts a release or a repo without range", () => {
+    expect(parseDetectedDismissal(form(d))).toEqual({ ok: true, value: { ...d, reason: "falso positivo" } });
+    expect(parseDetectedDismissal(form({ ...d, document_id: "" }))).toMatchObject({ ok: true, value: { document_id: null } });
+  });
+
+  it("names the invalid field", () => {
+    expect(err(parseDetectedDismissal(form({ ...d, reason: " " })))).toMatch(/^Motivo/);
+    expect(err(parseDetectedDismissal(form({ ...d, reason: "x".repeat(301) })))).toMatch(/^Motivo/);
+    expect(err(parseDetectedDismissal(form({ ...d, repo_full_name: "nope" })))).toMatch(/^Repositorio/);
+    expect(err(parseDetectedDismissal(form({ ...d, document_id: "x" })))).toMatch(/^Documento/);
   });
 });

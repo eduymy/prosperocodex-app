@@ -31,3 +31,83 @@ export function applyHref(signal: { entry_id: string; firmware_min: number | nul
   params.set("fuente", signal.source_url);
   return `/admin/firmware?${params.toString()}#editar`;
 }
+
+/** A row of the `firmware_detected` view (SPEC017). `origin: "none"` has no range, URL or date. */
+export type Detected = {
+  repo_full_name: string;
+  name: string;
+  kind: "exploit" | "hen" | "payload";
+  firmware_min: number | null;
+  firmware_max: number | null;
+  source_url: string | null;
+  published_at: string | null;
+  firmware_source: string | null;
+  document_id: string | null;
+  origin: "release" | "readme" | "none";
+};
+
+/** Singular labels of the radar types (the radar headings use the plural `KIND_LABELS`). */
+export const RADAR_KIND_LABEL = { exploit: "Exploit", hen: "HEN", payload: "Payload" } as const;
+
+/** Id of a matrix entry derived from the repo name, in kebab-case (the convention of the existing entries: "kstuff-ng"). */
+export function entryIdFromRepo(repoFullName: string, taken: readonly string[] = []): string {
+  const id = kebab(repoFullName.split("/")[1] ?? repoFullName);
+  // Forks share the repo name: add the owner when the id is already in the matrix.
+  return taken.includes(id) ? kebab(repoFullName) : id;
+}
+
+function kebab(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 60)
+    .replace(/-+$/g, "");
+}
+
+/**
+ * URL of the "Confirmar" / "Añadir a la matriz" links: opens the new-entry form prefilled (RF4). The
+ * admin reviews it and saves with the usual action, so nothing is saved by following the link.
+ * Without a range, min/max are left out and the admin completes them; the source falls back to the repo page.
+ */
+export function confirmHref(d: Detected, takenIds: readonly string[] = []): string {
+  const params = new URLSearchParams({
+    nuevo: entryIdFromRepo(d.repo_full_name, takenIds),
+    nombre: d.name,
+    tipo: d.kind,
+    repo: d.repo_full_name,
+    fuente: d.source_url ?? `https://github.com/${d.repo_full_name}`,
+  });
+  if (d.firmware_min !== null) {
+    params.set("min", format(d.firmware_min));
+    params.set("max", d.firmware_max === null ? "" : format(d.firmware_max));
+  }
+  return `/admin/firmware?${params.toString()}#editar`;
+}
+
+/** URL params of the new-entry form and the form field each one fills. */
+export const NEW_ENTRY_PARAMS = {
+  nuevo: "id",
+  nombre: "name",
+  tipo: "kind",
+  repo: "repo_full_name",
+  min: "firmware_min",
+  max: "firmware_max",
+  estado: "state",
+  verificado: "verified_at",
+  fuente: "source_url",
+  notas: "notes",
+} as const;
+
+/** URL that reopens the new-entry form with the submitted values, after a validation or database error. */
+export function newEntryHref(field: (name: string) => string): string {
+  const params = new URLSearchParams();
+  for (const [param, name] of Object.entries(NEW_ENTRY_PARAMS)) params.set(param, field(name).slice(0, 1000));
+  return `/admin/firmware?${params.toString()}`;
+}
+
+/** What brings a dismissed proposal back: dismissals are stored per document (SPEC017 / D5, D7). */
+export const dismissalNote = (hasRange: boolean) =>
+  hasRange
+    ? "Solo volverá a proponerse si otra release declara un rango."
+    : "Solo volverá a proponerse si una release o el README llegan a declarar un rango.";

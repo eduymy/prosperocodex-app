@@ -15,14 +15,14 @@ Orden: de arriba abajo. Despliegue en dos pasos:
   *(RF1–RF3, D3–D7, CA1, CA2, CA2b)*
 
 ## Web (`frontend`)
-- [ ] **T2 — `radar_kind` en `/admin/categorias`**: selector "Tipo de radar" (ninguno, exploit, HEN o payload) en el alta y la edición. *(RF1, D4)*
-- [ ] **T3 — Radar público.**
+- [x] **T2 — `radar_kind` en `/admin/categorias`**: selector "Tipo de radar" (ninguno, exploit, HEN o payload) en el alta y la edición. *(RF1, D4)*
+- [x] **T3 — Radar público.**
   - `/firmware`, `/firmware/[version]` y el selector de la portada muestran el bloque "Detectado automáticamente, sin verificar" después de lo verificado, con la fuente, la fecha y "según el README" cuando toca.
   - Al final va el bloque de advertencia "Firmware sin confirmar", muy visible, con icono y texto, con los repos sin rango.
   - Sin JS nuevo.
 
   *(RF3, D1, D6, D7, CA3)*
-- [ ] **T4 — Panel `/admin/firmware`.**
+- [x] **T4 — Panel `/admin/firmware`.**
   - Lista de lo detectado con "Confirmar" (formulario de la matriz precargado, que se guarda tras revisarlo) y "Descartar" con motivo.
   - Lista aparte de los repos sin rango, con "Añadir a la matriz" y "Descartar".
   - Todo auditado.
@@ -30,10 +30,10 @@ Orden: de arriba abajo. Despliegue en dos pasos:
   *(RF4, D7, CA4)*
 
 ## Cierre
-- [ ] **T5 — Skills y docs** *(orquestador)*:
+- [x] **T5 — Skills y docs** *(orquestador)*:
   - `ps5-scene-domain`, regla 3 (lo detectado es una pista y lo sin rango, un aviso);
   - notas en SPEC004 (D3) y en SPEC011.
 
   *(RF5)*
-- [ ] **T6 — Revisión de diseño** *(ux-design)*: `/firmware`, `/firmware/[version]`, el selector de la portada y `/admin/firmware`, en móvil y escritorio, con tema claro y oscuro. *(CA5)*
+- [x] **T6 — Revisión de diseño** *(ux-design)*: `/firmware`, `/firmware/[version]`, el selector de la portada y `/admin/firmware`, en móvil y escritorio, con tema claro y oscuro. *(CA5)*
 - [ ] **T7 — Producción**: `migrate` aplicado, web desplegada y los repos de radar ya seguidos visibles como detectados o sin rango. *(CA6)*

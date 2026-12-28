@@ -2,6 +2,7 @@ import { ExternalLink } from "lucide-react";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Reveal } from "@/components/motion/reveal";
+import { UnrangedWarning } from "@/components/radar/detected-block";
 import { RadarBlock } from "@/components/radar/radar-block";
 import { overviewNote, RadarOverview } from "@/components/radar/radar-overview";
 import { SiteHeader } from "@/components/site-header";
@@ -105,6 +106,10 @@ export default function FirmwareIndexPage({ searchParams }: PageProps<"/firmware
           </Reveal>
         </section>
 
+        <Suspense fallback={null}>
+          <UnrangedWarning />
+        </Suspense>
+
         <section aria-labelledby="como" className="flex flex-col gap-2 rounded-xl border border-dashed p-4">
           <h2 id="como" className="text-xl font-semibold">
             Cómo funciona el radar
@@ -119,6 +124,12 @@ export default function FirmwareIndexPage({ searchParams }: PageProps<"/firmware
               <strong className="font-medium text-foreground">Pendiente de revisar.</strong> Detectado automáticamente,
               sin verificar: releases posteriores a la última verificación que declaran otro rango de firmware. Se
               muestran aparte y nunca suman compatibilidad.
+            </li>
+            <li>
+              <strong className="font-medium text-foreground">Detectado automáticamente.</strong> Herramientas de repos
+              que seguimos cuyo rango sale de su release o de su README. Van aparte, marcadas como sin verificar, y
+              nunca cuentan como compatibles. Si no hay un rango claro, se avisa de que el firmware está sin
+              confirmar.
             </li>
             <li>Solo PS5. Se listan herramientas públicas (homebrew, exploits y documentación), nunca descargas de juegos ni de firmwares.</li>
           </ul>

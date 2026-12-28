@@ -170,6 +170,7 @@ Con esa matriz, `/firmware/13.60` mostraría Relapse en "Exploits" y kstuff-ng e
 - **D1 — Fuente de verdad: YAML en el repo.** Revisado por PR como `github_repos.yaml`. El job `firmware-sync` lo vuelca a `firmware_compat`. No se usan migraciones para los datos, porque cambian a menudo.
 - **D2 — Antigüedad: 30 días.** Pasado ese tiempo desde `verified_at`, la UI avisa de que el dato puede estar desfasado. El valor va en `settings.stale_after_days`.
 - **D3 — Señales sin verificar: se muestran aparte.** Aparecen como "Pendiente de revisar", con su advertencia, y nunca cuentan como compatibilidad confirmada.
+  > SPEC017 añade otro origen sin verificar: lo **detectado automáticamente** desde las releases (o el README) de los repos seguidos que aún no están en la matriz, y los repos **sin rango**. Siguen la misma regla: se muestran aparte y nunca cuentan como compatibles.
 - **D4 — Selector en el dashboard y página propia.** Bloque compacto en `/` (`?fw=`) y página enlazable `/firmware/13.60` con el detalle.
 
 - **D5 — Códigos HTTP reales con `proxy.ts`** (decidido durante T12). En producción, `/firmware/[version]` se sirve desde un shell prerenderizado, así que el 404 y la redirección que decide la página llegaban con un 200. `src/proxy.ts` decide antes de renderizar: 308 a la versión canónica y 404 para versiones inválidas.

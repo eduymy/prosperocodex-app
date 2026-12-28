@@ -142,6 +142,7 @@ Mantener la matriz desde el panel con el mismo rigor que hoy, sin PR. Cada dato 
 - **D1 — Señales: aplicar o descartar** (usuario, 16-12-2026). Aplicar nunca guarda sin revisión humana (RF5), y descartar exige motivo.
 - **D2 — Un descarte también oculta la señal en la web pública** (usuario, 16-12-2026). Si un admin la revisó y no aplica, mostrarla solo confunde. Queda auditado.
 - **D3 — El último firmware se edita a mano** (usuario, 16-12-2026). La detección automática queda como idea.
+  > SPEC017 añade a `/admin/firmware` lo detectado automáticamente desde los repos seguidos. "Confirmar" precarga el formulario de la matriz, que sigue sin guardarse sin revisión (RF5), y "Descartar" pide motivo. Lo que sigue siendo manual es el último firmware de Sony.
 - **D4 — La BD manda y el YAML se retira**, igual que en SPEC006. Entre el paso 1 y el paso 2 del despliegue no se puede editar la matriz, pero no se pierde nada: los datos ya están en la BD.
 
 ## Preguntas abiertas
