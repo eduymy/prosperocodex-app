@@ -3,7 +3,7 @@
 Orden: de arriba abajo. Despliegue en dos pasos: T1 (migración) va en su propio commit y se aplica en producción (`migrate`) antes de desplegar la web (T2–T4).
 
 ## BD (`backend`)
-- [ ] **T1 — `admin_unapprove_candidate(candidate_id, reason)`.**
+- [x] **T1 — `admin_unapprove_candidate(candidate_id, reason)`.**
   - Migración nueva con la función de RF1: `security invoker`, `is_admin()`, solo candidatos en `approved` y motivo obligatorio (`22023`).
   - En una transacción, el candidato pasa a `ignored` con su motivo y el repo a `tracked = false`, buscándolo sin distinguir mayúsculas. Si el repo no existe, no falla.
   - Grants como los de `admin_ignore_candidates`.
