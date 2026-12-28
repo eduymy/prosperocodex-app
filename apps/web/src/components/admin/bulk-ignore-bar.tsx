@@ -26,7 +26,7 @@ const subscribe = (notify: () => void) => {
 };
 
 /**
- * SPEC012 / RF7 — Sticky bulk bar of /admin/candidatos: selected counter, select all, reason and the
+ * SPEC012 / RF7 — Sticky bulk bar of the pending candidates (/admin/repos): selected counter, select all, reason and the
  * submit button, always on screen while the list is scrolled. The rows stay Server Components: the
  * bar only counts their checkboxes (the DOM is the source of truth) through a change listener.
  * Without JS the count is unknown (`null`): the button stays enabled and the server validates.

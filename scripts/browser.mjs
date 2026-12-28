@@ -4,7 +4,7 @@
 //
 //   import { openBrowser } from "file:///C:/Dev/Proyectos/Personales/prosperocodex-app/scripts/browser.mjs";
 //   const { page, close } = await openBrowser({ baseURL: "http://localhost:3400", admin: true, width: 375 });
-//   await page.goto("/admin/candidatos");
+//   await page.goto("/admin/repos");
 //   ...
 //   await close();
 //

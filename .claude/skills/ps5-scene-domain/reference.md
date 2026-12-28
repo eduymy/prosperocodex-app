@@ -15,7 +15,7 @@
 Las alertas caducan a los `alert_ttl_days` y se ordenan con la vida media `half_life_hours`. El admin puede ocultarlas (`alerts.hidden`).
 
 ## Categorías de repos (`github_repos.category`)
-Desde SPEC016 viven en la tabla `repo_categories` (`slug`, `label`, `icon`, `hue`, `keywords`, `sort_order`, `enabled`) y se editan en `/admin/categorias`. No hay listas fijas en el código:
+Desde SPEC016 viven en la tabla `repo_categories` (`slug`, `label`, `icon`, `hue`, `keywords`, `sort_order`, `enabled`) y se editan en `/admin/ajustes/categorias`. No hay listas fijas en el código:
 - la web las lee con `getCategories()` (`apps/web/src/lib/get-categories.ts`, tag `categories`);
 - `github_repos.category` las valida con una FK, y los workers confían en ella.
 

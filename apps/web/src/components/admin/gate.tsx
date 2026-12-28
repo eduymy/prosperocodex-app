@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { AdminAccess } from "@/lib/admin/access";
 import { getAdminAccess } from "@/lib/admin/auth";
-import { logout } from "@/app/admin/actions";
+import { logout } from "@/app/admin/actions/session";
 import { SubmitButton } from "@/components/ui/submit-button";
 
 type Admin = Extract<AdminAccess, { status: "admin" }>;

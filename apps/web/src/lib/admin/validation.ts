@@ -2,10 +2,12 @@ import { format, parse } from "../firmware";
 
 /** SPEC006 / RF11 — Validation of the admin forms (pure; errors name the field, in Spanish). */
 
-export type Result<T> = { ok: true; value: T } | { ok: false; error: string };
+/** `field`: name of the form field that failed, when the settings forms can point at it (SPEC020). */
+export type Result<T> = { ok: true; value: T } | { ok: false; error: string; field?: string };
 
 const ok = <T,>(value: T): Result<T> => ({ ok: true, value });
-const fail = (error: string): Result<never> => ({ ok: false, error });
+const fail = (error: string, field?: string): Result<never> => ({ ok: false, error, ...(field && { field }) });
+const at = (r: Result<unknown>, field: string): Result<never> => ({ ok: false, error: r.ok ? "" : r.error, field });
 
 const KEBAB = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const TOPIC = /^[a-z0-9_-]+(\+[a-z0-9_-]+)*$/;
@@ -27,20 +29,20 @@ export function lines(value: string, separator: RegExp = /\r?\n/): string[] {
 
 function int(form: Form, name: string, label: string, min: number, max = Number.MAX_SAFE_INTEGER): Result<number> {
   const raw = text(form, name);
-  if (!/^-?\d+$/.test(raw)) return fail(`${label}: debe ser un número entero`);
+  if (!/^-?\d+$/.test(raw)) return fail(`${label}: debe ser un número entero`, name);
   const n = Number(raw);
   if (n < min || n > max) {
-    return fail(max === Number.MAX_SAFE_INTEGER ? `${label}: debe ser al menos ${min}` : `${label}: debe estar entre ${min} y ${max}`);
+    return fail(max === Number.MAX_SAFE_INTEGER ? `${label}: debe ser al menos ${min}` : `${label}: debe estar entre ${min} y ${max}`, name);
   }
   return ok(n);
 }
 
 function decimal(form: Form, name: string, label: string, min: number, max: number, minExclusive = false): Result<number> {
   const raw = text(form, name).replace(",", ".");
-  if (!/^\d+(\.\d+)?$/.test(raw)) return fail(`${label}: debe ser un número`);
+  if (!/^\d+(\.\d+)?$/.test(raw)) return fail(`${label}: debe ser un número`, name);
   const n = Number(raw);
   if ((minExclusive ? n <= min : n < min) || n > max) {
-    return fail(`${label}: debe estar entre ${min} y ${max}${minExclusive ? " (sin incluir " + min + ")" : ""}`);
+    return fail(`${label}: debe estar entre ${min} y ${max}${minExclusive ? " (sin incluir " + min + ")" : ""}`, name);
   }
   return ok(n);
 }
@@ -74,7 +76,7 @@ export type RadarKind = (typeof RADAR_KINDS)[number];
 export function parseRadarKind(form: Form): Result<RadarKind | null> {
   const v = text(form, "radar_kind");
   if (!v) return ok(null);
-  return (RADAR_KINDS as readonly string[]).includes(v) ? ok(v as RadarKind) : fail("Tipo de radar: elige una opción de la lista");
+  return (RADAR_KINDS as readonly string[]).includes(v) ? ok(v as RadarKind) : fail("Tipo de radar: elige una opción de la lista", "radar_kind");
 }
 
 export type CategoryForm = {
@@ -90,23 +92,23 @@ export type CategoryForm = {
 /** Same limit as the CHECKs of `repo_categories` (slug: kebab-case, at most 40 characters). */
 export function parseCategorySlug(form: Form): Result<string> {
   const slug = text(form, "slug");
-  if (!KEBAB.test(slug) || slug.length > 40) return fail("Identificador: en minúsculas y con guiones (kebab-case), máximo 40 caracteres");
+  if (!KEBAB.test(slug) || slug.length > 40) return fail("Identificador: en minúsculas y con guiones (kebab-case), máximo 40 caracteres", "slug");
   return ok(slug);
 }
 
 /** `validIcons` is the closed list of icon keys of the web (D5), so this stays pure. The slug is not part of the value. */
 export function parseCategoryForm(form: Form, validIcons: readonly string[]): Result<CategoryForm> {
   const label = text(form, "label");
-  if (!label || label.length > 40) return fail("Etiqueta: obligatoria, máximo 40 caracteres");
+  if (!label || label.length > 40) return fail("Etiqueta: obligatoria, máximo 40 caracteres", "label");
   const icon = text(form, "icon");
-  if (!validIcons.includes(icon)) return fail("Icono: elige uno de la lista");
+  if (!validIcons.includes(icon)) return fail("Icono: elige uno de la lista", "icon");
   const hue = int(form, "hue", "Tono", 0, 359);
   if (!hue.ok) return hue;
   const sort_order = int(form, "sort_order", "Orden", -100000, 100000);
   if (!sort_order.ok) return sort_order;
   const keywords = lines(text(form, "keywords").toLowerCase(), /[\r\n,]+/);
   const tooLong = keywords.filter((k) => k.length > 40);
-  if (tooLong.length) return fail(`Palabras clave: máximo 40 caracteres cada una (${tooLong[0]}…)`);
+  if (tooLong.length) return fail(`Palabras clave: máximo 40 caracteres cada una (${tooLong[0]}…)`, "keywords");
   const radar_kind = parseRadarKind(form);
   if (!radar_kind.ok) return radar_kind;
   return ok({ label, icon, hue: hue.value, keywords, sort_order: sort_order.value, enabled: checked(form, "enabled"), radar_kind: radar_kind.value });
@@ -148,17 +150,17 @@ export type TopicGroup = { name: string; sensitive: boolean; topics: string[]; e
 
 export function parseTopicGroup(form: Form): Result<TopicGroup> {
   const name = text(form, "name");
-  if (!KEBAB.test(name)) return fail("Nombre: en minúsculas y con guiones (kebab-case)");
+  if (!KEBAB.test(name)) return fail("Nombre: en minúsculas y con guiones (kebab-case)", "name");
   const topics = lines(text(form, "topics").toLowerCase(), /[\s,]+/);
-  if (!topics.length) return fail("Topics: añade al menos uno");
+  if (!topics.length) return fail("Topics: añade al menos uno", "topics");
   const bad = topics.filter((t) => !TOPIC.test(t));
-  if (bad.length) return fail(`Topics: no válidos: ${bad.join(", ")} (usa a o a+b)`);
+  if (bad.length) return fail(`Topics: no válidos: ${bad.join(", ")} (usa a o a+b)`, "topics");
   return ok({ name, sensitive: checked(form, "sensitive"), topics, enabled: checked(form, "enabled") });
 }
 
 export function parseTextQuery(form: Form): Result<{ query: string; enabled: boolean }> {
   const query = text(form, "query");
-  if (query.length < 3 || query.length > 200) return fail("Búsqueda: entre 3 y 200 caracteres");
+  if (query.length < 3 || query.length > 200) return fail("Búsqueda: entre 3 y 200 caracteres", "query");
   return ok({ query, enabled: checked(form, "enabled") });
 }
 
@@ -184,9 +186,9 @@ export function parseAlertSettings(form: Form, validSlugs: readonly string[]): R
   if (!base.ok) return base;
   const categories = form.getAll("release_alert_categories").filter((v): v is string => typeof v === "string");
   const badCat = categories.filter((c) => !validSlugs.includes(c));
-  if (badCat.length) return fail(`Categorías con alerta: no válidas: ${badCat.join(", ")}`);
+  if (badCat.length) return fail(`Categorías con alerta: no válidas: ${badCat.join(", ")}`, "release_alert_categories");
   const ps5 = lines(text(form, "ps5_terms").toLowerCase());
-  if (!ps5.length) return fail("Términos de PS5: añade al menos uno");
+  if (!ps5.length) return fail("Términos de PS5: añade al menos uno", "ps5_terms");
   return ok({
     ...base.value,
     release_alert_categories: [...new Set(categories)],
@@ -199,7 +201,7 @@ export type AlertTypeForm = { label: string; weight: number; keywords: string[];
 
 export function parseAlertType(form: Form): Result<AlertTypeForm> {
   const label = text(form, "label");
-  if (!label || label.length > 60) return fail("Etiqueta: obligatoria, máximo 60 caracteres");
+  if (!label || label.length > 60) return fail("Etiqueta: obligatoria, máximo 60 caracteres", "label");
   const weight = decimal(form, "weight", "Peso", 0, 99.99, true);
   if (!weight.ok) return weight;
   return ok({ label, weight: weight.value, keywords: lines(text(form, "keywords").toLowerCase()), enabled: checked(form, "enabled") });
@@ -208,11 +210,11 @@ export function parseAlertType(form: Form): Result<AlertTypeForm> {
 export function parseChannelRequest(form: Form): Result<{ handle: string; name: string; review_note: string }> {
   const raw = text(form, "handle");
   const handle = raw.startsWith("@") ? raw : `@${raw}`;
-  if (!HANDLE.test(handle)) return fail("Handle: con el formato @canal");
+  if (!HANDLE.test(handle)) return fail("Handle: con el formato @canal", "handle");
   const name = text(form, "name");
-  if (!name) return fail("Nombre: es obligatorio");
+  if (!name) return fail("Nombre: es obligatorio", "name");
   const review_note = text(form, "review_note");
-  if (!review_note) return fail("Motivo de admisión: es obligatorio (criterio legal, D10 de SPEC005)");
+  if (!review_note) return fail("Motivo de admisión: es obligatorio (criterio legal, D10 de SPEC005)", "review_note");
   return ok({ handle, name, review_note });
 }
 
@@ -220,17 +222,17 @@ export type CatalogForm = { id: string; kind: "prosperostore" | "payload_manager
 
 export function parseCatalog(form: Form): Result<CatalogForm> {
   const id = text(form, "id");
-  if (!KEBAB.test(id)) return fail("Identificador: en minúsculas y con guiones (kebab-case)");
+  if (!KEBAB.test(id)) return fail("Identificador: en minúsculas y con guiones (kebab-case)", "id");
   const kind = text(form, "kind");
-  if (kind !== "prosperostore" && kind !== "payload_manager") return fail("Tipo: elige ProsperoStore o Payload Manager");
+  if (kind !== "prosperostore" && kind !== "payload_manager") return fail("Tipo: elige ProsperoStore o Payload Manager", "kind");
   const name = text(form, "name");
-  if (!name) return fail("Nombre: es obligatorio");
+  if (!name) return fail("Nombre: es obligatorio", "name");
   const repo = text(form, "repo").replace(/^https:\/\/github\.com\//, "").replace(/\/$/, "");
-  if (!REPO.test(repo)) return fail("Repositorio: con el formato propietario/nombre de GitHub");
+  if (!REPO.test(repo)) return fail("Repositorio: con el formato propietario/nombre de GitHub", "repo");
   const path = text(form, "path").replace(/^\/+|\/+$/g, "");
-  if (!PATH.test(path) || path.split("/").includes("..")) return fail("Ruta: relativa al repo, sin ..");
+  if (!PATH.test(path) || path.split("/").includes("..")) return fail("Ruta: relativa al repo, sin ..", "path");
   const review_note = text(form, "review_note");
-  if (!review_note) return fail("Motivo de admisión: es obligatorio (criterio legal, D10 de SPEC005)");
+  if (!review_note) return fail("Motivo de admisión: es obligatorio (criterio legal, D10 de SPEC005)", "review_note");
   return ok({ id, kind, name, repo, path, enabled: checked(form, "enabled"), review_note });
 }
 
@@ -256,7 +258,7 @@ export function parseScoreSettings(form: Form): Result<ScoreSettings> {
   });
   if (!r.ok) return r;
   const sum = Math.round((r.value.w_stars + r.value.w_commits + r.value.w_recency) * 100) / 100;
-  if (sum !== 1) return fail(`Pesos: deben sumar 1 (ahora suman ${sum.toString().replace(".", ",")})`);
+  if (sum !== 1) return fail(`Pesos: deben sumar 1 (ahora suman ${sum.toString().replace(".", ",")})`, "w_stars");
   return r;
 }
 
@@ -306,9 +308,9 @@ export function parseSearchSettings(form: Form): Result<SearchSettings> {
   });
   if (!r.ok) return r;
   const sum = round2(round2(r.value.w_text) + round2(r.value.w_vector));
-  if (sum !== 1) return fail(`Pesos: deben sumar 1 (ahora suman ${sum.toString().replace(".", ",")})`);
+  if (sum !== 1) return fail(`Pesos: deben sumar 1 (ahora suman ${sum.toString().replace(".", ",")})`, "w_text");
   if (r.value.chunk_overlap_tokens >= r.value.chunk_max_tokens) {
-    return fail("Solape (tokens): debe ser menor que el tamaño del fragmento");
+    return fail("Solape (tokens): debe ser menor que el tamaño del fragmento", "chunk_overlap_tokens");
   }
   return r;
 }
@@ -405,11 +407,11 @@ export type FirmwareInfoForm = { latest_firmware: number; latest_source_url: str
 
 export function parseFirmwareInfo(form: Form, today: string): Result<FirmwareInfoForm> {
   const fw = version(text(form, "latest_firmware"), "Último firmware");
-  if (!fw.ok) return fw;
+  if (!fw.ok) return at(fw, "latest_firmware");
   const source = httpsUrl(text(form, "latest_source_url"), "Fuente");
-  if (!source.ok) return source;
+  if (!source.ok) return at(source, "latest_source_url");
   const verified = pastDate(text(form, "latest_verified_at"), "Fecha de verificación", today);
-  if (!verified.ok) return verified;
+  if (!verified.ok) return at(verified, "latest_verified_at");
   const days = int(form, "stale_after_days", "Días hasta considerar desfasada", 1, 3650);
   if (!days.ok) return days;
   return ok({ latest_firmware: fw.value, latest_source_url: source.value, latest_verified_at: verified.value, stale_after_days: days.value });
@@ -425,6 +427,15 @@ export function parseDismissal(form: Form): Result<{ entry_id: string; source_ur
   if (!reason) return fail("Motivo: es obligatorio al descartar");
   if (reason.length > 300) return fail("Motivo: máximo 300 caracteres");
   return ok({ entry_id, source_url: source.value, reason });
+}
+
+/** SPEC020 / RF6: restoring a dismissed detection, identified like the dismissal (repo and release, or no range). */
+export function parseDetectedRestore(form: Form): Result<{ repo_full_name: string; document_id: string | null }> {
+  const repo = text(form, "repo_full_name");
+  if (!REPO.test(repo)) return fail("Repositorio: con el formato propietario/nombre de GitHub");
+  const doc = text(form, "document_id");
+  if (doc && !UUID.test(doc)) return fail("Documento: identificador no válido");
+  return ok({ repo_full_name: repo, document_id: doc || null });
 }
 
 /** SPEC017 / RF4: dismissing something detected. `document_id` is empty for a repo without range (D7). */

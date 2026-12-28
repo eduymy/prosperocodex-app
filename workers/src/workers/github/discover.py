@@ -160,7 +160,7 @@ def render_summary(new: list[Candidate], completed: bool, limit: int = 50) -> st
             lines += ["", f"_… y {len(ordered) - limit} candidatos más en `github_candidates`._"]
         lines += [
             "",
-            "**Revisión** en el panel de administración (`/admin/candidatos`):",
+            "**Revisión** en el panel de administración (`/admin/revisar/candidatos`):",
             "- Aprobar: elegir su categoría.",
             "- Rechazar: ignorarlo con un motivo.",
             "- ⚠️ En los sensibles, comprobar antes que no enlazan juegos ni PKGs.",

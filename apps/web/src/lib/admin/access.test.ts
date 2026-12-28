@@ -4,7 +4,7 @@ import { decideAdminRoute, safeNext } from "./access";
 describe("safeNext", () => {
   it.each([
     [null, "/admin"],
-    ["/admin/candidatos?estado=ignored", "/admin/candidatos?estado=ignored"],
+    ["/admin/repos?estado=ignored", "/admin/repos?estado=ignored"],
     ["/admin/login", "/admin"],
     ["https://evil.example/admin", "/admin"],
     ["//evil.example/admin", "/admin"],
@@ -23,9 +23,9 @@ describe("decideAdminRoute", () => {
   });
 
   it("sends anonymous users to the login with next", () => {
-    expect(decideAdminRoute("/admin/ranking", "?x=1", false)).toEqual({
+    expect(decideAdminRoute("/admin/ajustes/ranking", "?x=1", false)).toEqual({
       action: "redirect",
-      location: "/admin/login?next=%2Fadmin%2Franking%3Fx%3D1",
+      location: "/admin/login?next=%2Fadmin%2Fajustes%2Franking%3Fx%3D1",
     });
   });
 
@@ -34,9 +34,9 @@ describe("decideAdminRoute", () => {
   });
 
   it("sends signed-in users from the login to next (only /admin)", () => {
-    expect(decideAdminRoute("/admin/login", "?next=%2Fadmin%2Falertas", true)).toEqual({
+    expect(decideAdminRoute("/admin/login", "?next=%2Fadmin%2Factividad", true)).toEqual({
       action: "redirect",
-      location: "/admin/alertas",
+      location: "/admin/actividad",
     });
     expect(decideAdminRoute("/admin/login", "?next=https%3A%2F%2Fevil.example", true)).toEqual({
       action: "redirect",

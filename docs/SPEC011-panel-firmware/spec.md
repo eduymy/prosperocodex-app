@@ -1,6 +1,8 @@
 # SPEC011 — Panel de la matriz de firmware
 Estado: done   ·   Depende de: SPEC004, SPEC006
 
+> **Actualizado por SPEC020** (28-12-2026): las señales y las entradas desfasadas se revisan en sus colas (`/admin/revisar/*`), y el último firmware se edita en `/admin/ajustes/firmware`. En `/admin/firmware` quedan la matriz y los descartes.
+
 ## Contexto
 El radar de firmware (SPEC004) se alimenta de una matriz **verificada por una persona**:
 

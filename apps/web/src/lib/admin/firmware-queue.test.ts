@@ -1,0 +1,198 @@
+import { describe, expect, it } from "vitest";
+import { applyHref, confirmHref, type Detected } from "./firmware";
+import {
+  backToQueue,
+  canUndoEntry,
+  confirmedMessage,
+  appliedMessage,
+  detectedEntryFields,
+  detectedFingerprint,
+  appliedReason,
+  applyResultMessage,
+  editFingerprint,
+  newerSignal,
+  pendingSignalsText,
+  returnItem,
+  entryFingerprint,
+  fieldsForm,
+  fromQueue,
+  isMoreFieldsError,
+  signalEntryFields,
+  signalFingerprint,
+  type MatrixRow,
+} from "./firmware-queue";
+import { UNDO_WINDOW_MS } from "./review";
+import { parseFirmwareEntry } from "./validation";
+
+const TODAY = "2026-12-28";
+
+const detected: Detected = {
+  repo_full_name: "Owner/My_HEN",
+  name: "My_HEN",
+  kind: "hen",
+  firmware_min: 7,
+  firmware_max: 13.6,
+  source_url: "https://github.com/Owner/My_HEN/releases/tag/v1",
+  published_at: "2026-12-01T00:00:00+00:00",
+  firmware_source: null,
+  document_id: "3f2b1c9e-1111-4222-8333-444455556666",
+  origin: "release",
+};
+
+const entry: MatrixRow = {
+  id: "kstuff",
+  name: "kstuff",
+  kind: "payload",
+  repo_full_name: "Owner/kstuff",
+  firmware_min: 3,
+  firmware_max: 10.01,
+  state: "partial",
+  source_url: "https://example.com/old",
+  verified_at: "2026-11-01",
+  notes: "nota",
+};
+
+const params = (href: string) => new URL(href, "http://local").searchParams;
+
+describe("detectedEntryFields", () => {
+  it("saves what the prefilled form would save untouched", () => {
+    const fields = detectedEntryFields(detected, [], TODAY);
+    const prefill = params(confirmHref(detected, []));
+    expect([fields.id, fields.name, fields.kind, fields.repo_full_name, fields.source_url, fields.firmware_min, fields.firmware_max]).toEqual(
+      ["nuevo", "nombre", "tipo", "repo", "fuente", "min", "max"].map((p) => prefill.get(p)),
+    );
+    expect(parseFirmwareEntry(fieldsForm(fields), TODAY)).toEqual({
+      ok: true,
+      value: {
+        id: "my-hen",
+        name: "My_HEN",
+        kind: "hen",
+        repo_full_name: "Owner/My_HEN",
+        firmware_min: 7,
+        firmware_max: 13.6,
+        state: "works",
+        source_url: detected.source_url,
+        verified_at: TODAY,
+        notes: null,
+      },
+    });
+  });
+  it("adds the owner when the identifier is taken and keeps an open maximum", () => {
+    const fields = detectedEntryFields({ ...detected, firmware_max: null }, ["my-hen"], TODAY);
+    expect(fields.id).toBe("owner-my-hen");
+    expect(fields.firmware_max).toBe("");
+  });
+  it("is not valid without a range, and points at the repo page", () => {
+    const fields = detectedEntryFields({ ...detected, firmware_min: null, firmware_max: null, source_url: null, origin: "none" }, [], TODAY);
+    expect(fields.source_url).toBe("https://github.com/Owner/My_HEN");
+    expect(parseFirmwareEntry(fieldsForm(fields), TODAY).ok).toBe(false);
+  });
+});
+
+describe("signalEntryFields", () => {
+  const signal = { entry_id: "kstuff", firmware_min: 4, firmware_max: null, source_url: "https://github.com/Owner/kstuff/releases/tag/v2" };
+  it("changes range, source and date and keeps the rest", () => {
+    const fields = signalEntryFields(entry, signal, TODAY);
+    const prefill = params(applyHref(signal));
+    expect([fields.firmware_min, fields.firmware_max, fields.source_url]).toEqual(["min", "max", "fuente"].map((p) => prefill.get(p)));
+    expect(fields).toMatchObject({ id: "kstuff", name: "kstuff", state: "partial", notes: "nota", verified_at: TODAY });
+  });
+  it("keeps the current minimum and source when the signal gives none", () => {
+    const fields = signalEntryFields(entry, { firmware_min: null, firmware_max: 11, source_url: "http://example.com/x" }, TODAY);
+    expect(fields.firmware_min).toBe("3.00");
+    expect(fields.source_url).toBe(entry.source_url);
+  });
+  it("is rejected when the range would be inverted", () => {
+    const fields = signalEntryFields(entry, { firmware_min: null, firmware_max: 2, source_url: signal.source_url }, TODAY);
+    expect(parseFirmwareEntry(fieldsForm(fields), TODAY).ok).toBe(false);
+  });
+});
+
+describe("fingerprints", () => {
+  it("change with the range, the source and the identifier", () => {
+    const base = detectedFingerprint(detected, "my-hen");
+    expect(detectedFingerprint({ ...detected }, "my-hen")).toBe(base);
+    for (const change of [{ firmware_min: 8 }, { firmware_max: null }, { document_id: null }, { source_url: "https://x.test" }]) {
+      expect(detectedFingerprint({ ...detected, ...change }, "my-hen")).not.toBe(base);
+    }
+    expect(detectedFingerprint(detected, "owner-my-hen")).not.toBe(base);
+  });
+  it("cover the signal and the current entry", () => {
+    const signal = { source_url: "https://x.test", firmware_min: 4, firmware_max: null };
+    const base = signalFingerprint(entry, signal);
+    expect(signalFingerprint({ ...entry, firmware_max: 11 }, signal)).not.toBe(base);
+    expect(signalFingerprint(entry, { ...signal, firmware_min: 5 })).not.toBe(base);
+    expect(entryFingerprint({ ...entry, verified_at: TODAY })).not.toBe(entryFingerprint(entry));
+  });
+});
+
+describe("canUndoEntry", () => {
+  const at = "2026-12-28T10:00:00.123456+00:00";
+  const row = { repo_full_name: "Owner/My_HEN", updated_at: at };
+  const change = { action: "insert", user_id: "u1", at };
+  const context = { userId: "u1", repo: "owner/my_hen", now: Date.parse(at) + 1000 };
+  it("allows the recent, untouched creation", () => expect(canUndoEntry(row, change, context)).toBe(true));
+  it("refuses anything else", () => {
+    expect(canUndoEntry(null, change, context)).toBe(false);
+    expect(canUndoEntry(row, null, context)).toBe(false);
+    expect(canUndoEntry({ ...row, updated_at: "2026-12-28T10:05:00+00:00" }, change, context)).toBe(false);
+    expect(canUndoEntry(row, { ...change, action: "update" }, context)).toBe(false);
+    expect(canUndoEntry(row, { ...change, user_id: "u2" }, context)).toBe(false);
+    expect(canUndoEntry(row, change, { ...context, repo: "other/repo" })).toBe(false);
+    expect(canUndoEntry(row, change, { ...context, now: Date.parse(at) + UNDO_WINDOW_MS + 1000 })).toBe(false);
+  });
+});
+
+describe("messages and links", () => {
+  it("names what was saved", () => {
+    expect(confirmedMessage("x", 7, null)).toBe("Confirmado: x (7.00 en adelante).");
+    expect(appliedMessage("x", 7, 13.6)).toBe("Señal aplicada: x queda en 7.00 – 13.60.");
+  });
+  it("opens the folded fields only for their errors", () => {
+    for (const e of ["Identificador: …", "Nombre: …", "Fecha de verificación: no puede ser futura.", "Identificador: ya existe una entrada con ese identificador en la matriz."]) {
+      expect(isMoreFieldsError(e)).toBe(true);
+    }
+    for (const e of ["Firmware mínimo: …", "Fuente: …", "Estado: …", null]) expect(isMoreFieldsError(e)).toBe(false);
+  });
+  it("marks the form link with the queue and only returns to it", () => {
+    const href = fromQueue("/admin/firmware?editar=x#editar", "senales", "/admin/revisar/senales?pos=1");
+    expect(href.endsWith("#editar")).toBe(true);
+    expect(params(href).get("cola")).toBe("senales");
+    expect(params(href).get("volver")).toBe("/admin/revisar/senales?pos=1");
+    expect(backToQueue("senales", "https://evil.test")).toBe("/admin/revisar/senales");
+    expect(backToQueue("senales", "/admin/revisar/senales?pos=1")).toBe("/admin/revisar/senales?pos=1");
+  });
+});
+
+describe("pending signals", () => {
+  const s = (entry_id: string, published_at: string) => ({ entry_id, published_at });
+  const all = [s("a", "2026-12-01"), s("a", "2026-12-20"), s("a", "2026-12-10"), s("b", "2026-12-28")];
+  it("finds the newest one of the same entry", () => {
+    expect(newerSignal(all[0], all)).toBe(all[1]);
+    expect(newerSignal(all[2], all)).toBe(all[1]);
+    expect(newerSignal(all[1], all)).toBeNull();
+    expect(newerSignal(all[3], all)).toBeNull();
+  });
+  it("words what applying closed", () => {
+    expect(applyResultMessage("Ok.", { closedOlder: 0, stillPending: false })).toBe("Ok.");
+    expect(applyResultMessage("Ok.", { closedOlder: 2, stillPending: false })).toBe("Ok. Se han cerrado también 2 señales anteriores.");
+    expect(applyResultMessage("Ok.", { closedOlder: 0, stillPending: true })).toContain("sigue pendiente");
+    expect(applyResultMessage("Ok.", { closedOlder: 1, stillPending: null })).toContain("No se ha podido comprobar");
+    expect(appliedReason("2026-12-28")).toBe("Aplicada a la matriz (28-12-2026)");
+    expect(pendingSignalsText(1)).toBe("Tiene 1 señal pendiente");
+  });
+});
+
+describe("editing from a queue", () => {
+  it("notices any change of the entry", () => {
+    const base = editFingerprint(entry);
+    expect(editFingerprint({ ...entry })).toBe(base);
+    for (const change of [{ notes: "otra" }, { name: "x" }, { repo_full_name: null }, { verified_at: TODAY }]) {
+      expect(editFingerprint({ ...entry, ...change })).not.toBe(base);
+    }
+  });
+  it("reads the item of the queue", () => {
+    expect(returnItem("/admin/revisar/detectado?pos=0&item=o%2Fr")).toBe("o/r");
+    expect(returnItem("/admin/revisar/detectado?pos=0")).toBeNull();
+  });
+});

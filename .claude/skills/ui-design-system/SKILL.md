@@ -33,6 +33,12 @@ Fuera de `ui/`:
 - Lo reversible (ignorar candidatos, dejar de seguir un repo, descartar una señal) no pide confirmación, y su botón dice a cuántos elementos afecta.
 - Controles repetidos por fila: `aria-label` con el nombre del elemento ("Guardar categoría de owner/repo").
 
+**Estructura del panel (SPEC020)**
+- Cinco secciones (`SECTIONS`, en `src/lib/admin/nav.ts`): Inicio, Repos, Firmware, Ajustes y Actividad. Una tarea pendiente nueva va a la bandeja y a una cola; un valor de configuración, a su apartado de Ajustes. No se añaden secciones al menú sin cambiar la spec.
+- **Colas** (`/admin/revisar/<cola>`): cada una en su fichero de `components/admin/review/queues/`, con `defineQueue`. Las acciones terminan con `reviewDoneUrl`, `reviewErrorUrl` o `reviewUndoneUrl` (`src/lib/admin/review.ts`). Si una decisión se guarda con un clic, el servidor vuelve a leer la BD y compara la huella de lo mostrado.
+- **Ajustes**: campos de `components/admin/settings/fields.tsx`, cada uno con su frase, y lo técnico dentro de `Advanced`. Los formularios llevan `noValidate`. Si el servidor rechaza un valor, `rejectForm` conserva lo escrito y señala el campo.
+- Las acciones están en `src/app/admin/actions/`, por áreas. Lo común va en `shared.ts`, **sin** `"use server"`: con él, cada ayuda exportada sería una acción pública.
+
 ## El CLI de shadcn
 - `shadcn add` puede generar `import { cn } from "cn"` (un paquete externo). Hay que revisar el diff de **cada** componente añadido: imports y dependencias nuevas. El paquete `cn` no puede aparecer nunca.
 - Dependencias permitidas (RNF5): `radix-ui`, `class-variance-authority`, `clsx`, `tailwind-merge`, `lucide-react`, `tw-animate-css` y `recharts`. Cualquier otra se anota antes en la spec.

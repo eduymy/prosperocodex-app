@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pacificDay, percentOf, reasonLabel, summarizeTranscripts, usageOf, type TranscriptRow } from "./transcripts";
+import { pacificDay, percentOf, reasonLabel, summarizeTranscripts, usageOf, type TranscriptRow, transcriptHeadline } from "./transcripts";
 
 const row = (video_id: string, status: string, reason: string | null, updated_at: string): TranscriptRow => ({
   video_id,
@@ -73,5 +73,14 @@ describe("usage", () => {
     expect(percentOf(300, 120)).toBe(100);
     expect(percentOf(0, 0)).toBe(0);
     expect(percentOf(5, 0)).toBe(100);
+  });
+});
+
+describe("transcriptHeadline", () => {
+  it("says the counts in one sentence", () => {
+    expect(transcriptHeadline({ total: 0, counts: { done: 0, pending: 0, skipped: 0, failed: 0 } })).toMatch(/^Todavía/);
+    expect(transcriptHeadline({ total: 4, counts: { done: 1, pending: 2, skipped: 0, failed: 1 } })).toBe(
+      "De 4 vídeos: 1 transcrito, 2 en espera, 0 saltados, 1 con error.",
+    );
   });
 });

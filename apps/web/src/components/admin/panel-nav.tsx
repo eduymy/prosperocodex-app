@@ -2,20 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { isSectionActive, SECTIONS } from "@/lib/admin/nav";
 import { cn } from "@/lib/utils";
-
-export const SECTIONS = [
-  ["/admin", "Resumen"],
-  ["/admin/candidatos", "Candidatos"],
-  ["/admin/repos", "Repos seguidos"],
-  ["/admin/categorias", "Categorías"],
-  ["/admin/firmware", "Firmware"],
-  ["/admin/descubrimiento", "Descubrimiento"],
-  ["/admin/alertas", "Alertas"],
-  ["/admin/ranking", "Ranking"],
-  ["/admin/busqueda", "Búsqueda"],
-  ["/admin/historial", "Historial"],
-] as const;
 
 /** Section links with the current one marked (colour + `aria-current`, not colour alone). */
 export function PanelNav({ onNavigate }: { onNavigate?: () => void }) {
@@ -24,7 +12,7 @@ export function PanelNav({ onNavigate }: { onNavigate?: () => void }) {
     <nav aria-label="Secciones del panel">
       <ul className="flex flex-col gap-1">
         {SECTIONS.map(([href, name]) => {
-          const active = href === "/admin" ? pathname === href : pathname.startsWith(href);
+          const active = isSectionActive(href, pathname);
           return (
             <li key={href}>
               <Link

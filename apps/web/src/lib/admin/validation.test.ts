@@ -10,6 +10,7 @@ import {
   parseChannelRequest,
   parseDiscoverySettings,
   parseDetectedDismissal,
+  parseDetectedRestore,
   parseDismissal,
   parseFirmwareEntry,
   parseFirmwareInfo,
@@ -322,6 +323,16 @@ describe("detected dismissal (SPEC017)", () => {
   it("accepts a release or a repo without range", () => {
     expect(parseDetectedDismissal(form(d))).toEqual({ ok: true, value: { ...d, reason: "falso positivo" } });
     expect(parseDetectedDismissal(form({ ...d, document_id: "" }))).toMatchObject({ ok: true, value: { document_id: null } });
+  });
+
+  it("identifies what to restore without a reason (SPEC020)", () => {
+    expect(parseDetectedRestore(form({ repo_full_name: d.repo_full_name, document_id: doc }))).toEqual({
+      ok: true,
+      value: { repo_full_name: d.repo_full_name, document_id: doc },
+    });
+    expect(parseDetectedRestore(form({ repo_full_name: d.repo_full_name, document_id: "" }))).toMatchObject({ value: { document_id: null } });
+    expect(err(parseDetectedRestore(form({ repo_full_name: "nope", document_id: "" })))).toMatch(/^Repositorio/);
+    expect(err(parseDetectedRestore(form({ repo_full_name: d.repo_full_name, document_id: "x" })))).toMatch(/^Documento/);
   });
 
   it("names the invalid field", () => {

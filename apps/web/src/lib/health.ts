@@ -11,6 +11,8 @@ export type Health = {
 };
 export type HealthStatus = "ok" | "degraded" | "error";
 
+export const HEALTH_STATUS_LABEL: Record<HealthStatus, string> = { ok: "Operativo", degraded: "Degradado", error: "Con error" };
+
 /** SPEC014 / D5: no finished ingestion in this window means `degraded`. */
 export const STALE_AFTER_MS = 48 * 60 * 60 * 1000;
 

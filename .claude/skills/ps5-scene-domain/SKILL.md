@@ -33,7 +33,7 @@ La UI cita siempre la fuente con enlace y fecha, y avisa cuando la fuente es ant
   - El rango sale de la release más reciente con rango o, si no hay, del README, marcado "según el README".
   - En la web se muestra aparte, como "Detectado automáticamente, sin verificar".
   - Los repos sin rango van en un aviso muy visible: "Firmware sin confirmar".
-  - El admin lo confirma en `/admin/firmware` con el formulario de la matriz precargado, que nunca se guarda sin revisión, o lo descarta con motivo. El descarte va por repo y release, así que una release nueva vuelve a proponerlo.
+  - El admin lo revisa en `/admin/revisar/detectado` (o `sin-rango`), de uno en uno: "Confirmar" guarda lo que enseña la pantalla, "Editar antes" abre el formulario precargado y descartar pide un motivo (SPEC020). El servidor vuelve a leer la BD y no guarda si algo ha cambiado desde que se mostró. Los descartes se restauran en `/admin/firmware`. El descarte va por repo y release, así que una release nueva vuelve a proponerlo.
 - `firmware_info` guarda la última versión publicada y `stale_after_days`: pasado ese plazo, una verificación se marca como desfasada.
 
 ## 4. Solo PS5 (D15 de SPEC005)
@@ -53,7 +53,7 @@ Vista `app_ranking` (`supabase/migrations/20261217000100_ranking.sql`):
 - recencia `0.5^(días desde la última release / vida_media)`. Si no hay releases, `fallback_factor × 0.5^(días desde el último commit / vida_media)`;
 - `score = 100 × (w_stars·estrellas + w_commits·commits + w_recency·recencia)`.
 
-Los pesos, la vida media, el factor y la ventana de tendencia están en `score_settings` (los pesos suman 1, con CHECK) y se editan en `/admin/ranking`. Nunca van en el código.
+Los pesos, la vida media, el factor y la ventana de tendencia están en `score_settings` (los pesos suman 1, con CHECK) y se editan en `/admin/ajustes/ranking`. Nunca van en el código.
 
 ## 7. La configuración vive en la BD (desde SPEC006 y SPEC011)
 No hay YAML de configuración ni listas hardcodeadas. Si necesitas repos, topics, canales o la matriz, **léelos de la BD**:
@@ -61,13 +61,14 @@ No hay YAML de configuración ni listas hardcodeadas. Si necesitas repos, topics
 | Qué | Tabla | Panel |
 |---|---|---|
 | Repos seguidos | `github_repos` (`tracked`, `category`) | `/admin/repos` |
-| Categorías de repos | `repo_categories` (SPEC016) | `/admin/categorias` |
-| Cola de candidatos | `github_candidates` (`state`: `pending`, `approved` o `ignored`; un aprobado por error se ignora con `admin_unapprove_candidate`, que también deja de seguir el repo, SPEC019) | `/admin/candidatos` |
-| Descubrimiento | `github_discovery_settings`, `github_topic_groups`, `github_text_queries` | `/admin/descubrimiento` |
-| Alertas | `alert_settings`, `alert_types` | `/admin/alertas` |
-| Fuentes de alertas | `youtube_channels`, `youtube_channel_requests`, `catalog_sources` | `/admin/alertas` |
-| Matriz de firmware | `firmware_compat`, `firmware_info`, `firmware_signal_dismissals` | `/admin/firmware` |
-| Pesos del ranking | `score_settings` | `/admin/ranking` |
+| Categorías de repos | `repo_categories` (SPEC016) | `/admin/ajustes/categorias` |
+| Cola de candidatos | `github_candidates` (`state`: `pending`, `approved` o `ignored`; un aprobado por error se ignora con `admin_unapprove_candidate`, que también deja de seguir el repo, SPEC019; "Deshacer" usa `admin_reopen_candidate`, SPEC020) | `/admin/revisar/candidatos`, y la lista completa en `/admin/repos` |
+| Descubrimiento | `github_discovery_settings`, `github_topic_groups`, `github_text_queries` | `/admin/ajustes/descubrimiento` |
+| Alertas | `alert_settings`, `alert_types` | `/admin/ajustes/alertas` |
+| Fuentes de alertas | `youtube_channels`, `youtube_channel_requests`, `catalog_sources` | `/admin/ajustes/fuentes` |
+| Matriz de firmware | `firmware_compat`, `firmware_signal_dismissals`, `firmware_detected_dismissals` | `/admin/firmware` y las colas de `/admin/revisar/*` |
+| Último firmware y caducidad | `firmware_info` | `/admin/ajustes/firmware` |
+| Pesos del ranking | `score_settings` | `/admin/ajustes/ranking` |
 
 Cada cambio hecho desde el panel queda en `admin_audit`. Lo que escriben los workers no se audita.
 

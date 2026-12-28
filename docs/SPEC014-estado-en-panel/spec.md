@@ -1,6 +1,8 @@
 # SPEC014 — Estado del sistema en el panel
 Estado: done   ·   Depende de: SPEC001, SPEC003, SPEC006, SPEC013
 
+> **Actualizado por SPEC020** (28-12-2026): el inicio del panel resume el estado en una línea, y el detalle está en `/admin/actividad`.
+
 ## Contexto
 SPEC001 (RF10) creó `/api/health` y una página de estado mínima. SPEC003 (RF5) la sacó de la portada a la página pública `/estado`, y SPEC013 la dejó enlazada en la cabecera ("Estado") y en el pie de la portada.
 

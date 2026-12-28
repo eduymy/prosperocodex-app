@@ -1,4 +1,4 @@
-/** SPEC008 / RF6 — Pure helpers of the transcription summary of `/admin/busqueda`. */
+/** SPEC008 / RF6 — Pure helpers of the transcription summary of `/admin/actividad`. */
 
 export const STATUSES = ["done", "pending", "skipped", "failed"] as const;
 export type TranscriptStatus = (typeof STATUSES)[number];
@@ -92,4 +92,16 @@ export function usageOf(rows: UsageRow[], day: string, kind: string): number {
 export function percentOf(used: number, cap: number): number {
   if (cap <= 0) return used > 0 ? 100 : 0;
   return Math.min(100, Math.round((used / cap) * 100));
+}
+
+/** SPEC020 / RF1 — The counts in one plain sentence. */
+export function transcriptHeadline({ total, counts }: Pick<TranscriptSummary, "total" | "counts">): string {
+  if (total === 0) return "Todavía no hay ningún vídeo transcrito ni en cola.";
+  const parts = [
+    `${counts.done} ${counts.done === 1 ? "transcrito" : "transcritos"}`,
+    `${counts.pending} en espera`,
+    `${counts.skipped} ${counts.skipped === 1 ? "saltado" : "saltados"}`,
+    `${counts.failed} con error`,
+  ];
+  return `De ${total} ${total === 1 ? "vídeo" : "vídeos"}: ${parts.join(", ")}.`;
 }

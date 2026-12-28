@@ -74,7 +74,7 @@ Para quitar el acceso, borra su fila de `admin_users`: tiene efecto inmediato. L
 
 ## Matriz de firmware (SPEC004, SPEC011)
 
-La matriz vive en la BD y se edita en `/admin/firmware`: el último firmware publicado, las entradas de compatibilidad (exploits, homebrew y payloads con su rango de firmware y estado) y las señales del radar (aplicar o descartar las releases que declaran otro rango). Cada cambio queda en el historial (`admin_audit`).
+La matriz vive en la BD y se edita en `/admin/firmware`: las entradas de compatibilidad (exploits, homebrew y payloads con su rango de firmware y estado) y los descartes. Lo pendiente (firmware detectado, señales, repos sin rango y entradas desfasadas) se revisa de uno en uno desde el inicio del panel, y el último firmware publicado está en `/admin/ajustes/firmware`. Cada cambio queda en el historial (`admin_audit`).
 
 - Comprueba el rango en la fuente (README, notas de release u otra fuente reconocida). `verified_at` es el día en que una persona lo comprobó, no la fecha de la release, y no puede ser futura.
 - Contenido legal: solo homebrew, exploits públicos y documentación. Las fuentes no pueden apuntar a dominios prohibidos (juegos, PKGs, firmwares pirateados ni material con copyright).

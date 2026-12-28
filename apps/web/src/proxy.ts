@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { decideAdminRoute } from "@/lib/admin/access";
+import { isUnknownReviewPath } from "@/lib/admin/review";
 import { decideFirmwareRoute, NOT_FOUND_PATH } from "@/lib/firmware-route";
 
 /**
@@ -48,6 +49,12 @@ async function admin(request: NextRequest) {
     for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
     redirect.headers.set("Cache-Control", "private, no-store");
     return redirect;
+  }
+  // SPEC020 / RF3 — An unknown review queue is a real 404, for the same reason.
+  if (isUnknownReviewPath(request.nextUrl.pathname)) {
+    const missing = NextResponse.rewrite(new URL(NOT_FOUND_PATH, request.url));
+    for (const cookie of response.cookies.getAll()) missing.cookies.set(cookie);
+    response = missing;
   }
   response.headers.set("Cache-Control", "private, no-store");
   return response;

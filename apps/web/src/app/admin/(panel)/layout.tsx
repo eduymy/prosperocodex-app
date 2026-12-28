@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
-import { logout } from "../actions";
+import { logout } from "../actions/session";
+import { HashAnchor } from "@/components/admin/hash-anchor";
 import { MobileNav } from "@/components/admin/mobile-nav";
 import { PanelNav } from "@/components/admin/panel-nav";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
@@ -29,6 +30,9 @@ async function Session() {
 export default function PanelLayout({ children }: { children: ReactNode }) {
   return (
     <div className="flex flex-1">
+      <Suspense fallback={null}>
+        <HashAnchor />
+      </Suspense>
       <aside className="sticky top-0 hidden h-svh w-60 shrink-0 flex-col gap-6 border-r bg-sidebar p-4 text-sidebar-foreground md:flex">
         <p className="px-3 text-base font-semibold">Panel de administración</p>
         <PanelNav />
