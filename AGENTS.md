@@ -56,16 +56,7 @@ La sesión principal (Opus) **orquesta**: redacta y mantiene las specs y los `ta
 | `frontend` | `apps/web`: páginas, route handlers, server actions, cargadores, caché y tests vitest |
 | `ux-design` | Usabilidad, accesibilidad y diseño visual de `apps/web` con shadcn/ui y Tailwind (según SPEC012) |
 
-**Skills** (`.claude/skills/`, se cargan bajo demanda y los agentes las precargan):
-- `ps5-scene-domain`: reglas de dominio (vigencia, firmware, matriz y señales, solo PS5, contenido legal, score y configuración en la BD);
-- `ingestion-connectors`: patrones de los conectores y jobs de ingesta;
-- `testing-conventions`: cómo se prueba cada capa y las trampas del entorno;
-- `ui-design-system`: tokens, componentes de shadcn/ui, formularios del panel, badges, revisión del CLI y presupuesto de JS (SPEC012);
-- `data-visualization`: gráficos con Recharts en diferido, datos del servidor y equivalentes accesibles (SPEC012);
-- `hybrid-rag`: troceado, embeddings, job `index`, firmware con LLM, búsqueda híbrida `search_chunks` con time-decay y filtro de firmware, y `/buscar` (SPEC007);
-- `commit-conventions` (solo el orquestador): commits, push, despliegue en dos pasos y cierre de una spec.
-
-Si una skill contradice una spec, manda la spec, y la skill se corrige.
+**Skills** en `.claude/skills/`: se cargan bajo demanda, cada agente precarga las de su ámbito y `commit-conventions` es solo del orquestador. Si una skill contradice una spec, manda la spec, y la skill se corrige.
 
 **Reglas del reparto**
 - Cada encargo a un agente es **una tarea** de un `tasks.md` aprobado, con la ruta de la spec, el criterio de aceptación y lo ya decidido. El agente solo sabe lo que dice el encargo.

@@ -1,6 +1,6 @@
 ---
 name: data-visualization
-description: Gráficos de la web de Prospero Codex con los charts de shadcn/ui (Recharts) — úsala antes de añadir o cambiar un gráfico, sparkline o visualización en apps/web. Cubre la carga en diferido de Recharts, los datos resueltos en el servidor, el texto o la tabla equivalente, el teclado, el contraste de los elementos gráficos, los colores por token y el movimiento reducido. Ejemplos: la matriz de firmware y las sparklines del ranking.
+description: Gráficos de la web de Prospero Codex con los charts de shadcn/ui (Recharts) — úsala antes de añadir o cambiar un gráfico, sparkline o visualización en apps/web. Cubre la carga en diferido de Recharts, los datos resueltos en el servidor, el texto o la tabla equivalente, el teclado, el contraste de los elementos gráficos, los colores por token y el movimiento reducido. Ejemplos, la matriz de firmware y las sparklines del ranking.
 ---
 
 # Visualización de datos (SPEC012, RF10, D5 y D7)
