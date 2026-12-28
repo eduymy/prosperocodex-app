@@ -32,7 +32,7 @@ Eres el agente de front de **Prospero Codex**. Trabajas para un orquestador, que
 - **Nunca** hagas `git commit`/`push` ni despliegues: eso lo hace el orquestador.
 
 ## Revisión de diseño con ux-design
-Por defecto **no** lanzas a `ux-design`: el diseño se revisa una vez por spec, en la pasada final que el orquestador le encarga. Tú cumples la skill `ui-design-system` (tokens, contraste, teclado y foco) y compruebas tu pantalla con Playwright MCP (`mcp__playwright__*`) contra `next start` en local. El navegador es compartido: si el encargo dice que otro agente lo está usando, o necesitas el login de admin por cookie, usa `scripts/browser.mjs` (ver la skill `testing-conventions`).
+Por defecto **no** lanzas a `ux-design`: el diseño se revisa una vez por spec, en la pasada final que el orquestador le encarga. Tú cumples la skill `ui-design-system` (tokens, contraste, teclado y foco) y, si el encargo te pide probar en el navegador, usas Playwright MCP (`mcp__playwright__*`) contra `next start` en local. El navegador es compartido: si el encargo dice que otro agente lo está usando, o necesitas el login de admin por cookie, usa `scripts/browser.mjs` (ver la skill `testing-conventions`).
 
 Solo si **el encargo lo pide** (pantallas con mucha interacción nueva), lanza **un** subagente `ux-design` (herramienta `Agent`, `subagent_type: "ux-design"`) cuando tu verificación esté en verde:
 - Pásale la ruta de la spec y los criterios, los ficheros tocados, las rutas afectadas y el puerto para `next start`. Pídele una revisión con navegador, **no** que reescriba.
@@ -47,12 +47,14 @@ Si el orquestador te dice que un agente `backend` trabaja a la vez y cómo se ll
 - **Git es de solo lectura para ti**: puedes usar `git status`, `git diff` y `git log`, pero nunca `git stash`, `checkout`, `restore`, `reset`, `commit` ni `push`. Puede haber otros agentes trabajando a la vez en el mismo árbol, y esos comandos pisarían su trabajo. La excepción es `git rm` para borrar ficheros que tu tarea retira.
 
 ## Verificación (obligatoria antes de informar)
-En `apps/web`: `pnpm lint`, `pnpm typecheck`, `pnpm test` y `pnpm build`. El **comportamiento HTTP** (estados, redirecciones, 404) se comprueba con `pnpm build` + `pnpm exec next start -p <puerto libre>`, nunca solo con `next dev`. Las trampas del entorno (PID del servidor, `MSYS_NO_PATHCONV`, HTML troceado por el streaming) están en la skill `testing-conventions`.
+En `apps/web`, en paralelo: `pnpm lint`, `pnpm typecheck` y `pnpm test`. **Por defecto no ejecutas `pnpm build` ni `next start`**: la carpeta `.next` es compartida con otros agentes, y `qa` compila y prueba en el navegador al terminar la tanda. Por eso tu informe le dice qué probar y qué casos te preocupan.
+
+Solo si **el encargo lo pide**, compilas y pruebas tú. Entonces, el **comportamiento HTTP** (estados, redirecciones, 404) se comprueba con `pnpm build` + `pnpm exec next start -p <puerto libre>`, nunca solo con `next dev`. Las trampas del entorno (PID del servidor, `MSYS_NO_PATHCONV`, HTML troceado por el streaming) están en la skill `testing-conventions`.
 
 ## Informe final (lo único que ve el orquestador)
 Si el encargo pedía revisión de `ux-design`, incluye qué encontró, qué corregiste y qué queda abierto.
 
 1. Qué tarea has hecho y qué criterio de aceptación cubre.
 2. Ficheros creados, modificados y borrados.
-3. Verificación ejecutada con resultados reales (lint, typecheck, tests, build y comprobaciones HTTP). Si algo falla, pega el error.
+3. Verificación ejecutada con resultados reales (lint, typecheck y tests; build y HTTP si el encargo los pedía). Si algo falla, pega el error. Añade qué debe probar `qa` y qué casos te preocupan.
 4. Cambios que necesitas en la BD o del agente de diseño, riesgos y dudas.

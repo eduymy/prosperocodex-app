@@ -54,6 +54,7 @@ La sesión principal (Opus) **orquesta**: redacta y mantiene las specs y los `ta
 |---|---|
 | `backend` | `supabase/` (migraciones, RLS, triggers, pgTAP), `workers/` (Python, incluido el job `index`) y `.github/workflows/` |
 | `frontend` | `apps/web`: páginas, route handlers, server actions, cargadores, caché y tests vitest |
+| `qa` | Pruebas de la web por tandas: build, `next start`, criterios de aceptación en el navegador, HTTP, JS y regresiones. Prueba y no corrige |
 | `ux-design` | Usabilidad, accesibilidad y diseño visual de `apps/web` con shadcn/ui y Tailwind (según SPEC012) |
 
 **Skills** en `.claude/skills/`: se cargan bajo demanda, cada agente precarga las de su ámbito y `commit-conventions` es solo del orquestador. Si una skill contradice una spec, manda la spec, y la skill se corrige.
@@ -62,13 +63,14 @@ La sesión principal (Opus) **orquesta**: redacta y mantiene las specs y los `ta
 - Cada encargo a un agente es **una tarea** de un `tasks.md` aprobado, con la ruta de la spec, el criterio de aceptación y lo ya decidido. El agente solo sabe lo que dice el encargo.
 - Las tareas que cruzan capas se dividen: primero `backend` (migración), después `frontend` sobre esa migración. El diseño (`ux-design`) va sobre una pantalla que ya funciona, o en paralelo si no toca la misma.
 - Se pueden lanzar a la vez agentes con tareas independientes que no toquen los mismos ficheros.
+- **`qa` prueba por tandas** (decisión del humano, 28-12-2026). Los `frontend` que trabajan en paralelo entregan con vitest, lint y typecheck en verde, y **no compilan ni levantan el servidor**, porque `.next` es compartida. Al terminar la tanda, `qa` compila y prueba una vez. Los fallos vuelven al `frontend` de esa tarea a través del orquestador.
 - **Colaboración directa**:
   - El diseño se revisa **una vez por spec**, en una pasada final de `ux-design` con el navegador (Playwright MCP; ver "Navegador y plugins") (la última tarea visible de la spec). `frontend` solo lanza a `ux-design` en una tarea si el encargo lo pide (pantallas con mucha interacción nueva), y en una sola ronda.
   - `backend` y `frontend`, si trabajan a la vez y el encargo da el nombre del otro, pueden consultarse el contrato de datos con `SendMessage`.
   - Nada de eso cambia el alcance, el orden de despliegue ni la spec: lo que lo haga vuelve al orquestador.
 - Los agentes **no** hacen commits ni push, no tocan producción y nunca aprueban `migrate`. Tampoco marcan `[x]` en `tasks.md`: eso lo hace el orquestador cuando ha revisado el diff y la verificación está en verde.
 - El orquestador no da por buena una tarea por el informe del agente:
-  - **por tarea**, verificación ligera: revisa el diff, ejecuta el build con la medición que pida la spec y una comprobación en el navegador de lo que cambia;
+  - **por tarea**, verificación ligera: revisa el diff y repite lint, typecheck y tests. El build, la medición y el navegador los hace `qa` al cerrar la tanda, y el orquestador contrasta lo que falle o le ofrezca dudas;
   - **antes del commit**, la verificación completa de las capas tocadas (ver "Verificación y despliegue").
 
 **Navegador y plugins**
