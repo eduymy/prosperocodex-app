@@ -55,3 +55,5 @@ Estados: `planned` (prevista, sin redactar) · `draft` · `approved` · `in-prog
 ## Cambios fuera de specs
 
 Fuera de specs (cambios directos acordados): aplicación de migraciones a producción desde GitHub Actions con aprobación manual (job `migrate`).
+
+- Ranking (28-12-2026, a petición del usuario): las sparklines ya no usan la animación de línea de Recharts, que pintaba la línea terminada durante un fotograma antes de dibujarla. Ahora se revelan con un barrido CSS (`.spark-wipe`), que no se aplica con movimiento reducido.

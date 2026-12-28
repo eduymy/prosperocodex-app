@@ -13,8 +13,8 @@ const SparklineChart = dynamic(() => import("./sparkline-chart"), {
 
 /**
  * Decorative sparkline (hidden from assistive tech: the row carries the text alternative). The chart is
- * mounted when its box enters the viewport, so Recharts' own line animation (off with reduced motion, see
- * `sparkline-chart.tsx`) draws it in front of the reader instead of while it is off screen (SPEC013 / RF6).
+ * mounted when its box enters the viewport, so its reveal (a CSS wipe, off with reduced motion, see
+ * `sparkline-chart.tsx`) plays in front of the reader instead of while it is off screen (SPEC013 / RF6).
  */
 export function ActivitySparkline({ trend }: { trend: ActivityTrend }) {
   const ref = useRef<HTMLDivElement>(null);

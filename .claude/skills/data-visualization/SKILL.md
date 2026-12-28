@@ -23,6 +23,7 @@ Manda `docs/SPEC012-sistema-diseno/spec.md`. Los gráficos son los **charts de s
 - El estado no depende solo del color: icono y texto en el eje, y la forma de la barra cambia (sólida = funciona, rayada = parcial, borde discontinuo = parcheado). Los tonos y etiquetas salen de `src/lib/status.ts`.
 - **Contraste**: 3:1 para los elementos gráficos (barras, trazos y líneas de referencia, WCAG 1.4.11) y AA para el texto, en los dos temas. Recharts fija `fill:#666` en los ticks: hay que pasarles `var(--muted-foreground)`.
 - `prefers-reduced-motion: reduce` → `isAnimationActive={false}`.
+- **No uses la animación de línea de Recharts en un gráfico que se monta al entrar en pantalla**: pinta la línea terminada durante un fotograma antes de dibujarla, y se ve un salto. Usa `isAnimationActive={false}` y revela la línea con CSS. Las sparklines del ranking usan la clase `.spark-wipe` de `globals.css`, un barrido de izquierda a derecha que no se aplica con movimiento reducido.
 - **Dibujado al entrar** (SPEC013): la isla del gráfico se monta cuando su caja entra en el viewport (IntersectionObserver en `activity-sparkline.tsx`) y Recharts la anima (`animationDuration` 800, `ease-out`), así que se dibuja delante del usuario. Las barras que no son de Recharts usan `GrowBar`, y las cifras `AnimatedNumber` (ver `ui-design-system`).
 - En móvil (375 px) los ticks no se pueden ocultar si hacen falta (`interval={0}`), y las etiquetas no se salen del SVG (`margin`).
 

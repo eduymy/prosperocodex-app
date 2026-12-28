@@ -189,6 +189,22 @@ html[data-motion="on"]:not([data-hydrated]) [data-stagger] > [data-reveal-item] 
   }
 }
 
+/* Ranking sparklines (Recharts): a left-to-right wipe instead of Recharts' own line animation, which
+   painted the finished line for a frame before drawing it. A CSS animation applies from the first paint. */
+@media (prefers-reduced-motion: no-preference) {
+  .spark-wipe {
+    animation: spark-wipe 800ms ease-out both;
+  }
+}
+@keyframes spark-wipe {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
 /* Page transitions (View Transitions API, via <ViewTransition> in app/(public)/template.tsx). */
 :root {
   --vt-out: 90ms;
