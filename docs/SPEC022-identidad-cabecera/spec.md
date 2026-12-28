@@ -1,0 +1,54 @@
+# SPEC022 — Identidad y cabecera
+Estado: approved   ·   Depende de: SPEC012, SPEC013, SPEC021
+
+## Contexto
+La web pública es casi toda en grises: la cabecera es texto sobre blanco, no hay logo y la pestaña del navegador lleva un icono sin relación con la marca. El usuario la ve sosa y demasiado informativa, y pidió un aire más moderno y un logo que acompañe al nombre (28-12-2026). Va antes del lanzamiento público (SPEC018).
+
+Se le presentaron tres direcciones en una maqueta y eligió la **B, "La tempestad"**: Próspero es el mago de «La tempestad», y el logo es el ojo de una tormenta, que también se lee como un radar.
+
+![Maqueta de la dirección B](direccion-b.png)
+
+La maqueta fija el logo, los colores, la letra y la composición, no los detalles. Falta resolver el dibujo de fondo en el móvil, donde pasa por detrás del texto.
+
+## Objetivo
+Que Prospero Codex se reconozca de un vistazo y que la primera pantalla invite a buscar, sin perder claridad, accesibilidad ni velocidad.
+
+## Decisiones (aprobadas por el usuario el 28-12-2026)
+- **D1 — Dirección B**: logo del ojo de la tormenta, índigo y lavanda, y títulos en Syne.
+- **D2 — Color a sangre solo en la portada.** En la portada, la cabecera y el bloque del buscador son una sola pieza índigo, de lado a lado. En las demás páginas, la cabecera es una franja índigo baja y el contenido sigue sobre fondo claro u oscuro, para que las listas se lean bien.
+- **D3 — Título de la portada.** El nombre ya está en la cabecera, así que el `h1` pasa de "Prospero Codex" a "La scene de PS5, con fuente y fecha", con una sola frase debajo.
+- **D4 — Selector de tema.** Los tres botones pasan a ser uno que alterna entre claro y oscuro. Sin elección guardada se sigue el tema del sistema. Se pierde la opción de volver a "sistema" a mano.
+- **D5 — Movimiento.** El ojo de la tormenta gira muy despacio en la portada y sustituye a las manchas de color. Conserva el botón de pausa y queda quieto con movimiento reducido.
+- **D6 — Panel.** Solo recibe el logo junto al nombre y el icono de la pestaña. Su diseño no cambia.
+
+## Alcance
+**Dentro**: logo e icono de la pestaña, cabecera de todas las páginas públicas, bloque principal de la portada, color de marca y letra de los títulos.
+
+**Fuera**: secciones o enlaces nuevos, rediseño de las tarjetas y listas, colores de los estados de vigencia, imagen para compartir y SEO (SPEC018), y guía de uso.
+
+## Requisitos funcionales
+- **RF1 — Logo.** Un componente SVG que toma el color del texto y se distingue a 16 px. Es decorativo cuando va junto al nombre.
+- **RF2 — Iconos.** Icono de pestaña en SVG, legible en pestañas claras y oscuras, con `favicon.ico` de respaldo e icono para iOS. Se borran los SVG de la plantilla de Next que no se usan en `public/`.
+- **RF3 — Cabecera.** Logo con el nombre, los cinco enlaces en una píldora con la sección actual en lavanda y el selector de tema. En el móvil, los cinco enlaces siguen a la vista en su propia fila, sin menú desplegable. Los enlaces y sus destinos no cambian.
+- **RF4 — Portada.** Según D2, D3 y D5. El buscador sigue en el bloque principal y funciona igual.
+- **RF5 — Color y letra.** Los colores de marca son variables del tema, en claro y en oscuro. Syne solo se usa en el nombre y los títulos principales; el resto sigue en Geist.
+- **RF6 — Selector de tema.** Según D4, sin destello al cargar. Quien ya eligió claro u oscuro conserva su elección.
+
+## Requisitos no funcionales
+- **RNF1** — JS de primera carga: `/` 177,6 KB como máximo (hoy, 174,7). La cabecera sigue siendo un componente de servidor.
+- **RNF2** — Syne se sirve desde la propia web, en un solo fichero y sin saltos visibles del texto al cargar.
+- **RNF3** — WCAG 2.2 AA: contraste del texto sobre el índigo y sobre el dibujo en cualquier punto del giro, foco visible sobre la franja, sección actual marcada con algo más que el color y 320 px sin desbordes.
+- **RNF4** — Se mantienen las transiciones entre páginas de SPEC013. Sin migraciones ni cambios de datos.
+- **RNF5** — El logo es original y no usa marcas ni símbolos de Sony o PlayStation.
+
+## Criterios de aceptación
+- **CA1** — El logo se ve en la cabecera, el panel y la pestaña, y se distingue a 16 px sobre claro y oscuro (navegador).
+- **CA2** — Las seis páginas públicas muestran la cabecera nueva con su sección marcada, a 320, 375, 768 y 1280 px, en claro y en oscuro, sin desbordes (navegador).
+- **CA3** — En la portada, ningún texto pierde el contraste AA por el dibujo. La animación se pausa con su botón y no se mueve con movimiento reducido (navegador).
+- **CA4** — Buscar desde la portada lleva a los mismos resultados que antes (navegador).
+- **CA5** — El tema elegido se conserva al recargar, y sin elección se sigue el del sistema, sin destello (navegador).
+- **CA6** — RNF1 y RNF2 medidos, revisión de `ux-design` y verificación completa en verde.
+- **CA7** — Producción: web desplegada y prueba del usuario en el ordenador y en el móvil.
+
+## Preguntas abiertas
+Ninguna.
