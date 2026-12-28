@@ -56,7 +56,7 @@ export default function AlertsPage({ searchParams }: PageProps<"/alertas">) {
       <SiteHeader current="/alertas" />
       <main id="contenido" tabIndex={-1} className="mx-auto focus:outline-none flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 py-8 sm:px-8">
         <header>
-          <h1 className="text-3xl font-semibold">Alertas de la scene</h1>
+          <h1 className="font-display text-3xl font-bold">Alertas de la scene</h1>
           <p className="text-muted-foreground">
             Novedades de los últimos días ordenadas por importancia y antigüedad. Cada alerta enlaza a su fuente.
           </p>

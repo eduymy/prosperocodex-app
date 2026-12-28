@@ -66,7 +66,7 @@ export default function FirmwareIndexPage({ searchParams }: PageProps<"/firmware
       <SiteHeader current="/firmware" />
       <main id="contenido" tabIndex={-1} className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 px-4 py-8 focus:outline-none sm:px-8">
         <header>
-          <h1 className="text-3xl font-semibold">Radar de firmware</h1>
+          <h1 className="font-display text-3xl font-bold">Radar de firmware</h1>
           <p className="text-muted-foreground">
             Qué funciona en cada versión del firmware de PS5. Cada dato enlaza a su fuente y lleva fecha.
           </p>

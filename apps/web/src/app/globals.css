@@ -14,6 +14,14 @@
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
+  /* SPEC022: Syne (only loaded on public routes; elsewhere falls back to Geist). Use with font-bold. */
+  --font-display: var(--font-syne, var(--font-geist-sans));
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-brand-accent: var(--brand-accent);
+  --color-brand-accent-foreground: var(--brand-accent-foreground);
+  --color-brand-surface: var(--brand-surface);
+  --color-brand-ring: var(--brand-ring);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -136,6 +144,33 @@
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
+}
+
+/* SPEC022 / RF5: brand colours ("La tempestad"). brand = indigo band/block, brand-foreground = text on it,
+   brand-accent = lavender of the current section (text: brand-accent-foreground), brand-surface = translucent
+   pill behind the nav, brand-ring = focus ring on indigo. Not for validity states. */
+:root {
+  --brand: oklch(0.3324 0.1209 277.57); /* #2a2a72 */
+  --brand-foreground: oklch(0.963 0.0187 289.33); /* #f2f1ff */
+  --brand-accent: oklch(0.8121 0.0994 287.19); /* #bdb8ff */
+  --brand-accent-foreground: oklch(0.252 0.08 279.99); /* #1c1b47 */
+  --brand-surface: oklch(1 0 0 / 9%);
+  --brand-ring: oklch(1 0 0);
+}
+.dark {
+  --brand: oklch(0.2698 0.0989 277.47); /* #1d1d55 */
+}
+
+/* SPEC022 / RNF2: fallback with the width of Syne 700 (~15 % wider than Arial Bold), so the swap does not
+   re-wrap the headings. next/font's own fallback is measured on the regular weight and came out 20 % short. */
+@font-face {
+  font-family: SyneFallback;
+  font-weight: 700;
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Roboto Bold"), local("Roboto-Bold"), local("Liberation Sans Bold");
+  size-adjust: 115%;
+  ascent-override: 80.4%;
+  descent-override: 23.9%;
+  line-gap-override: 0%;
 }
 
 @layer base {

@@ -2,6 +2,7 @@
 
 import { useRef, type RefObject } from "react";
 import { PanelNav } from "@/components/admin/panel-nav";
+import { Logo } from "@/components/brand/logo";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 
@@ -34,7 +35,10 @@ export function MobileNavSheet({
         }}
       >
         <SheetHeader className="p-0">
-          <SheetTitle>Panel de administración</SheetTitle>
+          <SheetTitle className="flex items-center gap-2 pr-8">
+            <Logo className="size-6" />
+            Panel de administración
+          </SheetTitle>
           <SheetDescription className="sr-only">Secciones del panel</SheetDescription>
         </SheetHeader>
         <PanelNav onNavigate={() => onOpenChange(false)} />

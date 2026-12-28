@@ -5,6 +5,7 @@ import { logout } from "../actions/session";
 import { HashAnchor } from "@/components/admin/hash-anchor";
 import { MobileNav } from "@/components/admin/mobile-nav";
 import { PanelNav } from "@/components/admin/panel-nav";
+import { Logo } from "@/components/brand/logo";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { getAdminAccess } from "@/lib/admin/auth";
@@ -34,7 +35,10 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
         <HashAnchor />
       </Suspense>
       <aside className="sticky top-0 hidden h-svh w-60 shrink-0 flex-col gap-6 border-r bg-sidebar p-4 text-sidebar-foreground md:flex">
-        <p className="px-3 text-base font-semibold">Panel de administración</p>
+        <p className="flex items-center gap-2 px-3 text-base font-semibold">
+          <Logo className="size-6" />
+          Panel de administración
+        </p>
         <PanelNav />
         <div className="mt-auto flex flex-col items-start gap-3 px-3">
           <ThemeToggle />
@@ -46,7 +50,10 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-14 items-center gap-3 border-b px-4 sm:px-8">
           <MobileNav />
-          <p className="font-semibold md:hidden">Panel</p>
+          <p className="flex items-center gap-2 font-semibold md:hidden">
+            <Logo className="size-6" />
+            Panel
+          </p>
           <div className="ml-auto">
             <Suspense fallback={null}>
               <Session />

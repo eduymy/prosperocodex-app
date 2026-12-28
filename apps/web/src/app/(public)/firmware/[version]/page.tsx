@@ -56,7 +56,7 @@ export default async function FirmwarePage({ params }: PageProps<"/firmware/[ver
           </Link>
         </p>
         <header>
-          <h1 className="text-3xl font-semibold">Firmware {fw}</h1>
+          <h1 className="font-display text-3xl font-bold">Firmware {fw}</h1>
           <p className="text-muted-foreground">
             Qué funciona hoy según la matriz verificada. Cada dato enlaza a su fuente.
           </p>

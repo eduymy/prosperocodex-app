@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { login } from "../actions/session";
+import { Logo } from "@/components/brand/logo";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -40,8 +41,11 @@ async function LoginForm({ searchParams }: Props) {
 export default function LoginPage({ searchParams }: PageProps<"/admin/login">) {
   return (
     <main id="contenido" tabIndex={-1} className="focus:outline-none mx-auto flex w-full max-w-sm flex-1 flex-col gap-6 px-4 py-16">
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">Panel de administración</h1>
+      <div className="flex items-center justify-between gap-3 max-[360px]:flex-wrap">
+        <div className="flex items-center gap-2">
+          <Logo className="size-8" />
+          <h1 className="text-2xl font-semibold">Panel de administración</h1>
+        </div>
         <ThemeToggle />
       </div>
       <Suspense fallback={<p className="text-sm text-muted-foreground">Cargando…</p>}>
