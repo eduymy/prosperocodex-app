@@ -1,5 +1,5 @@
 # SPEC016 — Categorías editables y categoría Store
-Estado: approved   ·   Depende de: SPEC002, SPEC003, SPEC006, SPEC012, SPEC013
+Estado: done   ·   Depende de: SPEC002, SPEC003, SPEC006, SPEC012, SPEC013
 
 ## Contexto
 SPEC002 (D1) fijó 8 categorías de repos: `hen`, `exploit`, `payload`, `game-manager`, `emulator`, `themes`, `network` y `tools`. Añadir una nueva exige una migración y un cambio de código, porque la lista está repetida en varios sitios:

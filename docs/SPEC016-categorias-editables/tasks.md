@@ -60,4 +60,4 @@ Después del despliegue de la web, el admin aplica las sugerencias desde el pane
 
   *(RF9)*
 - [x] **T9 — Revisión de diseño** *(ux-design)*: `/admin/categorias`, la vista previa de `/admin/repos`, los candidatos y el ranking, en móvil y escritorio, con tema claro y oscuro. *(CA6)*
-- [ ] **T10 — Producción**: `migrate` aplicado, web desplegada, sugerencias aplicadas desde el panel y "Store" en el ranking si hay repos. *(CA7)*
+- [x] **T10 — Producción**: `migrate` aplicado, web desplegada, sugerencias aplicadas desde el panel y "Store" en el ranking si hay repos. *(CA7)*
