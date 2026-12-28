@@ -36,4 +36,4 @@ Orden: de arriba abajo. Despliegue en dos pasos:
 
   *(RF5)*
 - [x] **T6 — Revisión de diseño** *(ux-design)*: `/firmware`, `/firmware/[version]`, el selector de la portada y `/admin/firmware`, en móvil y escritorio, con tema claro y oscuro. *(CA5)*
-- [ ] **T7 — Producción**: `migrate` aplicado, web desplegada y los repos de radar ya seguidos visibles como detectados o sin rango. *(CA6)*
+- [x] **T7 — Producción**: `migrate` aplicado, web desplegada y los repos de radar ya seguidos visibles como detectados o sin rango. *(CA6)*

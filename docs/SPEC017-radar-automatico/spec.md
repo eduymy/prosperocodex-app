@@ -1,5 +1,5 @@
 # SPEC017 — Radar alimentado por los repos seguidos
-Estado: approved   ·   Depende de: SPEC002, SPEC004, SPEC007, SPEC011, SPEC016
+Estado: done   ·   Depende de: SPEC002, SPEC004, SPEC007, SPEC011, SPEC016
 
 ## Contexto
 El radar de firmware (SPEC004, con edición desde el panel en SPEC011) solo muestra `firmware_compat`, que es la matriz verificada que el admin rellena a mano.
