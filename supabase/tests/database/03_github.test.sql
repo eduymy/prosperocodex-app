@@ -9,7 +9,7 @@ select has_column('public', 'documents', 'firmware_source', 'documents.firmware_
 
 select throws_ok(
   $$insert into public.github_repos (full_name, category) values ('a/b', 'warez')$$,
-  '23514', null, 'invalid category is rejected');
+  '23503', null, 'invalid category is rejected');
 
 insert into public.github_repos (id, full_name, category, sync_error)
 values ('00000000-0000-0000-0000-0000000000a1', 'Owner/Repo', 'hen', 'boom');

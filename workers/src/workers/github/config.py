@@ -10,10 +10,9 @@ from dataclasses import dataclass, field
 
 import psycopg
 
-CATEGORIES = frozenset(
-    {"hen", "exploit", "payload", "game-manager", "emulator", "themes", "network", "tools"}
-)
-
+# Categories live in `repo_categories` (SPEC016); the FK on github_repos.category guarantees that
+# every stored value exists, so here we only check the shape of the slug.
+_CATEGORY = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 _REPO = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})/[A-Za-z0-9._-]{1,100}$")
 _TOPIC = re.compile(r"^[a-z0-9][a-z0-9_-]{0,49}(?:\+[a-z0-9][a-z0-9_-]{0,49})*$")
 
@@ -73,10 +72,9 @@ def parse_config(data: object) -> GitHubConfig:
             raise ConfigError(f"tracked[{i}] must be a mapping")
         repo = _repo(item.get("repo"), f"tracked[{i}]")
         category = item.get("category")
-        if category not in CATEGORIES:
+        if not isinstance(category, str) or not _CATEGORY.match(category):
             raise ConfigError(
-                f"tracked[{i}] {repo}: invalid category {category!r} "
-                f"(valid: {', '.join(sorted(CATEGORIES))})"
+                f"tracked[{i}] {repo}: invalid category {category!r} (expected a category slug)"
             )
         if repo.lower() in seen:
             raise ConfigError(f"tracked[{i}] {repo}: duplicated")
