@@ -72,4 +72,4 @@ Orden recomendado: de arriba abajo. Cada tarea termina con sus tests en verde. E
   - Hecho: filtros plegados en un `<details>` "Filtros y orden" (abierto si hay alguno activo), JS sin cambios (150,8 KB) y contraste AA en los dos temas. Sin JS, `/buscar` solo enseña el fallback del `Suspense`. Ya pasaba antes de esta spec, porque es como Cache Components entrega el contenido dinámico. Se ha añadido un `<noscript>` que lo explica, y el arreglo queda en "Pendientes" de `docs/README.md`.
 
   *(RF5, CA6)*
-- [ ] **T9 — Producción.** Migración aplicada (`migrate`) y web desplegada. "kstuff" sale agrupado y los filtros funcionan en producción. *(CA7)*
+- [x] **T9 — Producción.** Migración aplicada (`migrate`) y web desplegada. "kstuff" sale agrupado y los filtros funcionan en producción. *(CA7)*

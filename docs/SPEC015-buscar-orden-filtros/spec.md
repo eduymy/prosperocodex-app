@@ -1,5 +1,5 @@
 # SPEC015 — Búsqueda: orden, filtros y releases agrupadas
-Estado: approved   ·   Depende de: SPEC007, SPEC008, SPEC013
+Estado: done   ·   Depende de: SPEC007, SPEC008, SPEC013
 
 ## Contexto
 `/buscar` (SPEC007, con el rediseño de SPEC013 y los vídeos al minuto de SPEC008) ordena por relevancia híbrida, que combina texto y vector con RRF y ya penaliza la antigüedad (time-decay). Solo se puede filtrar por firmware.
