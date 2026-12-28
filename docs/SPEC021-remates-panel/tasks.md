@@ -26,4 +26,4 @@ La migración va antes, en su propio commit (`migrate`). La web, T2–T6, va en 
 ## Cierre
 - [x] **T5 — Pruebas** *(qa)*: CA1–CA6, regresión de las colas y de `/buscar`, y medición de JS. *(RNF2)*
 - [x] **T6 — Revisión de diseño** *(ux-design)*: Firmware y Repos a 375 y 1280 px, en claro y oscuro, con teclado. *(RNF3, CA7)*
-- [ ] **T7 — Verificación y producción** *(orquestador)*: verificación completa, `/code-review`, skills y docs si cambia algo, despliegue y prueba del usuario. *(CA7, CA8)*
+- [x] **T7 — Verificación y producción** *(orquestador)*: verificación completa, `/code-review`, skills y docs si cambia algo, despliegue y prueba del usuario. *(CA7, CA8)*

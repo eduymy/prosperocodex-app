@@ -1,5 +1,5 @@
 # SPEC021 — Remates del panel
-Estado: in-progress   ·   Depende de: SPEC007, SPEC011, SPEC020
+Estado: done   ·   Depende de: SPEC007, SPEC011, SPEC020
 
 ## Contexto
 SPEC020 dejó el panel en cinco secciones, con una bandeja y colas de revisión. Al probarlo y revisarlo salieron cuatro fallos que ya estaban antes y tres mejoras de diseño que no entraban en su alcance:
