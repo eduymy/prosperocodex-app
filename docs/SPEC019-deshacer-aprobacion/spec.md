@@ -1,5 +1,5 @@
 # SPEC019 — Ignorar un candidato aprobado por error
-Estado: approved   ·   Depende de: SPEC002, SPEC006, SPEC012
+Estado: done   ·   Depende de: SPEC002, SPEC006, SPEC012
 
 ## Contexto
 En `/admin/candidatos`, aprobar un candidato (`admin_approve_candidate`, SPEC006) crea o reactiva su repo en `github_repos` con `tracked = true` y deja el candidato en `approved`. La pestaña "Aprobados" no tiene ninguna acción. Si se aprueba uno por error, hoy solo se puede retirar el repo desde `/admin/repos` (`tracked = false`). El candidato sigue entonces como aprobado y no pasa a ignorado, así que el descubrimiento no lo excluye y el historial no explica por qué se retiró.

@@ -23,4 +23,4 @@ Orden: de arriba abajo. Despliegue en dos pasos: T1 (migración) va en su propio
 ## Cierre
 - [x] **T3 — Skills** *(orquestador)*: el flujo de candidatos en las skills que lo describan. *(RF3)*
 - [x] **T4 — Revisión de diseño** *(ux-design)*: pasada con `scripts/browser.mjs` sobre la pestaña "Aprobados", en móvil y escritorio, sin JS nuevo. *(CA2, CA3)*
-- [ ] **T5 — Producción**: `migrate` aplicado y web desplegada, con la acción visible. *(CA4)*
+- [x] **T5 — Producción**: `migrate` aplicado y web desplegada, con la acción visible. *(CA4)*
