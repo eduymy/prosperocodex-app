@@ -11,19 +11,14 @@ import { formKey, formState, type FormState } from "@/lib/admin/form-draft";
 import { getAdminSupabase } from "@/lib/admin/supabase";
 
 type Name =
-  | "w_text"
-  | "w_vector"
-  | "rrf_k"
   | "decay_half_life_days"
   | "decay_floor"
   | "stale_warning_days"
   | "max_chunks_per_doc"
   | "chunk_max_tokens"
   | "chunk_overlap_tokens"
-  | "index_max_calls_per_run"
   | "llm_firmware_max_calls_per_run"
   | "transcript_max_minutes_per_day"
-  | "transcript_max_embeddings_per_day"
   | "transcript_max_video_minutes"
   | "transcript_max_attempts";
 
@@ -37,14 +32,6 @@ const BASIC_FIELDS: Field[] = [
 
 /** Folded under "Avanzado" (D3). */
 const GROUPS: { title: string; fields: Field[] }[] = [
-  {
-    title: "Orden de los resultados",
-    fields: [
-      { name: "w_text", label: "Peso del texto", step: "0.01", min: 0, max: 1, help: "Cuánto cuenta que coincidan las palabras. Con el peso del vector debe sumar 1." },
-      { name: "w_vector", label: "Peso del vector", step: "0.01", min: 0, max: 1, help: "Cuánto cuenta que coincida el significado. Con el peso del texto debe sumar 1." },
-      { name: "rrf_k", label: "Constante RRF (k)", step: "1", min: 1, max: 1000, help: "Cuanto mayor, menos diferencia hay entre salir primero o décimo en cada una de las dos búsquedas." },
-    ],
-  },
   {
     title: "Antigüedad",
     fields: [
@@ -62,7 +49,6 @@ const GROUPS: { title: string; fields: Field[] }[] = [
   {
     title: "Indexación",
     fields: [
-      { name: "index_max_calls_per_run", label: "Llamadas de embeddings por ejecución", step: "1", min: 1, max: 100000, help: "Tope de peticiones a la IA para preparar la búsqueda en cada pasada; lo que falte queda para la siguiente." },
       { name: "llm_firmware_max_calls_per_run", label: "Llamadas de firmware con IA por ejecución", step: "1", min: 0, max: 100000, help: "Tope de textos en los que la IA estima el firmware en cada pasada. Con 0 no estima." },
     ],
   },
@@ -71,7 +57,6 @@ const GROUPS: { title: string; fields: Field[] }[] = [
 /** SPEC008 / D3 and RF5. Minimums are the CHECKs of the database. */
 const TRANSCRIPT_FIELDS: Field[] = [
   { name: "transcript_max_minutes_per_day", label: "Minutos de vídeo al día", step: "1", min: 1, max: 100000, help: "Minutos de vídeo que se transcriben cada día (día del Pacífico). Al llegar al tope se espera al día siguiente." },
-  { name: "transcript_max_embeddings_per_day", label: "Embeddings de transcripción al día", step: "1", min: 0, max: 1000000, help: "Trozos de transcripción que entran en la búsqueda cada día. Con 0 no entra ninguno nuevo." },
   { name: "transcript_max_video_minutes", label: "Minutos máximos por vídeo", step: "1", min: 1, max: 10000, help: "Los vídeos más largos se saltan y quedan marcados como saltados." },
   { name: "transcript_max_attempts", label: "Intentos por vídeo", step: "1", min: 1, max: 100, help: "Veces que se reintenta un vídeo que falla antes de dejarlo como fallido." },
 ];
@@ -126,7 +111,7 @@ async function Settings({ searchParams }: { searchParams: PageProps<"/admin/ajus
   );
 }
 
-/** SPEC007 / RF5 — Settings of the hybrid search and the indexer. */
+/** SPEC007 / RF5, SPEC009 / RF9 — Settings of the search and the indexer. */
 export default function SearchSettingsPage({ searchParams }: PageProps<"/admin/ajustes/busqueda">) {
   return (
     <>

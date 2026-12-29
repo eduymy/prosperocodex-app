@@ -97,7 +97,7 @@ export async function CandidateList({
           <Label htmlFor="q">Buscar por nombre</Label>
           <Input id="q" name="q" defaultValue={q} />
         </div>
-        <Button type="submit" variant="outline">
+        <Button type="submit" variant="outline" className="h-10 rounded-full px-4">
           Buscar
         </Button>
       </form>
@@ -149,7 +149,7 @@ export async function CandidateList({
                         value={c.id}
                         form={BULK_FORM}
                         aria-label={`Seleccionar ${c.full_name}`}
-                        className="size-6 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2"
+                        className="size-6 accent-action focus-visible:outline-2 focus-visible:outline-offset-2"
                       />
                     </TableCell>
                   )}

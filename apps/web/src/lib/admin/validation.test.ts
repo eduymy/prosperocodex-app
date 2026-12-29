@@ -181,27 +181,22 @@ describe("ranking", () => {
 
 describe("search settings", () => {
   const base = {
-    w_text: "0.6",
-    w_vector: "0,4",
-    rrf_k: "60",
     decay_half_life_days: "180",
-    decay_floor: "0.3",
+    decay_floor: "0,3",
     stale_warning_days: "180",
     max_chunks_per_doc: "2",
     chunk_max_tokens: "400",
     chunk_overlap_tokens: "60",
-    index_max_calls_per_run: "50",
     llm_firmware_max_calls_per_run: "0",
     transcripts_enabled: "on",
     transcript_max_minutes_per_day: "120",
-    transcript_max_embeddings_per_day: "400",
     transcript_max_video_minutes: "90",
     transcript_max_attempts: "3",
   };
 
   it("accepts valid values (also 0 firmware calls)", () => {
     const r = parseSearchSettings(form(base));
-    expect(r.ok && [r.value.w_vector, r.value.llm_firmware_max_calls_per_run]).toEqual([0.4, 0]);
+    expect(r.ok && [r.value.decay_floor, r.value.llm_firmware_max_calls_per_run]).toEqual([0.3, 0]);
   });
 
   it("reads the transcription switch and limits (SPEC008)", () => {
@@ -211,23 +206,13 @@ describe("search settings", () => {
     delete withoutSwitch.transcripts_enabled;
     const off = parseSearchSettings(form(withoutSwitch));
     expect(off.ok && off.value.transcripts_enabled).toBe(false);
-    expect(parseSearchSettings(form({ ...base, transcript_max_embeddings_per_day: "0" })).ok).toBe(true);
   });
 
   it("rejects transcription limits outside the CHECKs", () => {
     expect(err(parseSearchSettings(form({ ...base, transcript_max_minutes_per_day: "0" })))).toMatch(/^Minutos de vídeo al día/);
-    expect(err(parseSearchSettings(form({ ...base, transcript_max_embeddings_per_day: "-1" })))).toMatch(/^Embeddings de transcripción/);
     expect(err(parseSearchSettings(form({ ...base, transcript_max_video_minutes: "0" })))).toMatch(/^Minutos máximos por vídeo/);
     expect(err(parseSearchSettings(form({ ...base, transcript_max_attempts: "0" })))).toMatch(/^Intentos por vídeo/);
     expect(err(parseSearchSettings(form({ ...base, transcript_max_attempts: "2,5" })))).toMatch(/^Intentos por vídeo/);
-  });
-
-  it("tolerates rounding in the weights", () => {
-    expect(parseSearchSettings(form({ ...base, w_text: "0.333", w_vector: "0.667" })).ok).toBe(true);
-  });
-
-  it("rejects weights that do not add up to 1", () => {
-    expect(err(parseSearchSettings(form({ ...base, w_vector: "0.5" })))).toBe("Pesos: deben sumar 1 (ahora suman 1,1)");
   });
 
   it("rejects an overlap not lower than the size", () => {
@@ -235,11 +220,9 @@ describe("search settings", () => {
   });
 
   it("names the wrong field", () => {
-    expect(err(parseSearchSettings(form({ ...base, rrf_k: "0" })))).toMatch(/^Constante RRF/);
     expect(err(parseSearchSettings(form({ ...base, decay_half_life_days: "0" })))).toMatch(/^Vida media/);
     expect(err(parseSearchSettings(form({ ...base, decay_floor: "1.5" })))).toMatch(/^Suelo/);
     expect(err(parseSearchSettings(form({ ...base, max_chunks_per_doc: "0" })))).toMatch(/^Fragmentos por documento/);
-    expect(err(parseSearchSettings(form({ ...base, index_max_calls_per_run: "0" })))).toMatch(/^Llamadas de embeddings/);
     expect(err(parseSearchSettings(form({ ...base, llm_firmware_max_calls_per_run: "-1" })))).toMatch(/^Llamadas de firmware/);
   });
 });

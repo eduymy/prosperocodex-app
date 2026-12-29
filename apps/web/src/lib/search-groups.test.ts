@@ -18,6 +18,7 @@ const r = (source_url: string, score: number, extra: Partial<SearchResult> = {})
   start_seconds: null,
   url_at: null,
   channel_id: null,
+  channel_name: null,
   ...extra,
 });
 

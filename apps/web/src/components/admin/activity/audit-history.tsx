@@ -60,7 +60,7 @@ export async function AuditHistory({ searchParams }: Props) {
           </NativeSelect>
         </div>
         {/* GET form: no server action, so a plain button (SubmitButton is for actions). */}
-        <Button type="submit" variant="outline">
+        <Button type="submit" variant="outline" className="h-10 rounded-full px-4">
           Filtrar
         </Button>
       </form>

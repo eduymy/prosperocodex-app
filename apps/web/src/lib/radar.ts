@@ -1,5 +1,6 @@
 /** SPEC004 — Pure helpers for the firmware radar (no I/O, safe to unit test). */
 import { format, InvalidFirmwareError, parse } from "./firmware";
+import { readFirmwareInput } from "./firmware-input";
 
 export const KIND_LABELS = { exploit: "Exploits", hen: "HEN", payload: "Payloads" } as const;
 export type Kind = keyof typeof KIND_LABELS;
@@ -77,12 +78,12 @@ export type Radar = {
   missingExploit: boolean;
 };
 
-/** "13.6" → "13.60"; anything that is not a firmware version → null. */
+/** "13.6" → "13.60", and the console code too (SPEC027); anything that is not a firmware version → null. */
 export function normalizeVersion(input: string | string[] | null | undefined): string | null {
   const value = Array.isArray(input) ? input[0] : input;
   if (typeof value !== "string") return null;
   try {
-    return format(parse(value));
+    return format(parse(readFirmwareInput(value)));
   } catch (error) {
     if (error instanceof InvalidFirmwareError) return null;
     throw error;

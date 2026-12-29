@@ -2,6 +2,7 @@ import { ExternalLink } from "lucide-react";
 import type { Metadata } from "next";
 import { Suspense, type ReactNode } from "react";
 import { UnrangedWarning } from "@/components/radar/detected-block";
+import { FirmwarePanel } from "@/components/radar/firmware-form";
 import { RadarBlock } from "@/components/radar/radar-block";
 import { overviewNote, RadarOverview } from "@/components/radar/radar-overview";
 import { textLinkClass } from "@/components/radar/radar-row";
@@ -53,12 +54,10 @@ async function MatrixSummary() {
 
 const fallback = (text: string, minHeight: string) => <p className={`${minHeight} text-sm text-muted-foreground`}>{text}</p>;
 
+/** The query and its result; the panel with the field is inside (`FirmwarePanel`, labelled `consola`). */
 function QueryCard({ children }: { children: ReactNode }) {
   return (
-    <section aria-labelledby="consola" className="flex flex-col gap-3 rounded-xl border bg-card p-4 text-card-foreground">
-      <h2 id="consola" className="text-xl font-semibold">
-        Consulta tu versión
-      </h2>
+    <section aria-labelledby="consola" className="flex flex-col gap-4">
       {children}
     </section>
   );
@@ -147,13 +146,15 @@ export default function FirmwareIndexPage({ searchParams }: PageProps<"/firmware
         <Suspense
           fallback={
             <>
-              <QueryCard>{fallback("Cargando radar…", "min-h-22")}</QueryCard>
+              <QueryCard>
+                <FirmwarePanel>{fallback("Cargando radar…", "min-h-40")}</FirmwarePanel>
+              </QueryCard>
               <BelowQuery />
             </>
           }
         >
           <QueryCard>
-            <RadarBlock searchParams={searchParams} action="/firmware" chipHref={firmwarePath} hideLatest />
+            <RadarBlock searchParams={searchParams} action="/firmware" chipHref={firmwarePath} hideLatest hero />
           </QueryCard>
           <BelowQuery />
         </Suspense>

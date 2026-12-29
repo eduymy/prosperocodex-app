@@ -29,7 +29,7 @@ export type PendingCandidate = {
 /** A native radio that looks like a button; the dot keeps the state visible without relying on color. */
 const CHOICE =
   "flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-input px-3 py-1.5 text-sm has-[:checked]:border-foreground has-[:checked]:bg-muted has-[:checked]:font-medium has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring";
-const RADIO = "size-4 shrink-0 accent-primary outline-none";
+const RADIO = "size-4 shrink-0 accent-action outline-none";
 
 /** One click when there is a suggestion: it comes ticked. The suggestion is only asked for the item shown. */
 async function ApproveChoices({ c, ctx }: { c: PendingCandidate; ctx: ReviewContext }) {

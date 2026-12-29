@@ -48,3 +48,34 @@ export function githubRepoOf(url: string): string | null {
   if (owner === "." || owner === ".." || repo === "." || repo === "..") return null;
   return `${owner}/${repo}`;
 }
+
+/** SPEC025 / D4 — Form fields that apply as soon as they are touched; the rest wait for Enter or the button. */
+export const INSTANT_FIELDS = ["orden", "desde", "fuente", "estado"] as const;
+
+/** The URL a submit of the search form leads to, from its field names (empty and default values are left out). */
+export function hrefFromFields(fields: URLSearchParams): string {
+  const applied: AppliedFilter[] = [];
+  for (const type of ["fuente", "desde", "estado", "repo", "canal"] as const) {
+    for (const value of fields.getAll(type)) if (value !== "") applied.push({ type, value, label: "" });
+  }
+  return searchHref({
+    q: fields.get("q") ?? "",
+    fw: fields.get("fw") ?? "",
+    sinfw: fields.get("sinfw"),
+    order: fields.get("orden") === "fecha" ? "fecha" : "relevancia",
+    applied,
+  });
+}
+
+/**
+ * SPEC025 / RF2 — The search of `current` (the URL) with the instant filters of the form. Text typed in the
+ * form and not sent yet is ignored: `q` and `fw` stay as they are in the URL.
+ */
+export function hrefWithFilters(current: URLSearchParams, form: URLSearchParams): string {
+  const fields = new URLSearchParams(current);
+  for (const name of INSTANT_FIELDS) {
+    fields.delete(name);
+    for (const value of form.getAll(name)) fields.append(name, value);
+  }
+  return hrefFromFields(fields);
+}

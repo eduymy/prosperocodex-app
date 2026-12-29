@@ -5,7 +5,6 @@ import { formatDateTime } from "@/lib/admin/format";
 import { getAdminSupabase } from "@/lib/admin/supabase";
 import {
   STATUS_LABEL,
-  USAGE_KIND_EMBEDDINGS,
   USAGE_KIND_MINUTES,
   pacificDay,
   percentOf,
@@ -57,7 +56,7 @@ export async function TranscriptSummary() {
     supabase.from("ai_daily_usage").select("day, kind, amount").eq("day", day),
     supabase
       .from("search_settings")
-      .select("transcripts_enabled, transcript_max_minutes_per_day, transcript_max_embeddings_per_day")
+      .select("transcripts_enabled, transcript_max_minutes_per_day")
       .eq("id", 1)
       .maybeSingle(),
   ]);
@@ -94,11 +93,6 @@ export async function TranscriptSummary() {
             Gastado hoy ({day}; el día cambia a medianoche del Pacífico, como la cuota de la IA)
           </h3>
           <Meter label="Minutos de vídeo" used={usageOf(spent, day, USAGE_KIND_MINUTES)} cap={caps.data.transcript_max_minutes_per_day} />
-          <Meter
-            label="Fragmentos preparados para el buscador"
-            used={usageOf(spent, day, USAGE_KIND_EMBEDDINGS)}
-            cap={caps.data.transcript_max_embeddings_per_day}
-          />
         </section>
 
         {summary.reasons.length > 0 && (

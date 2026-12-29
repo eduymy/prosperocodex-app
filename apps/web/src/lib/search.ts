@@ -1,6 +1,8 @@
 import { youtubeVideoId } from "./alerts-layout";
+import { nameChannelFilters, type ChannelNames } from "./channel-names";
 import { format,InvalidFirmwareError, parse } from "./firmware";
-import { detectFirmware, type FirmwareDetection } from "./firmware-detection";
+import { detectFirmware, searchText, type FirmwareDetection } from "./firmware-detection";
+import { readFirmwareInput } from "./firmware-input";
 import { groupResults, type OlderRelease } from "./search-groups";
 import { cleanMarkup } from "./snippet-text";
 import type { ValidityStatus } from "./status";
@@ -37,7 +39,7 @@ export function parseSearchParams(
   const fwRaw = (fw ?? "").trim();
   if (fwRaw !== "") {
     try {
-      firmware = parse(fwRaw);
+      firmware = parse(readFirmwareInput(fwRaw));
     } catch (error) {
       if (!(error instanceof InvalidFirmwareError)) throw error;
       return { ok: false, error: "Firmware no válido. Usa el formato 13.60." };
@@ -100,6 +102,8 @@ export type SearchResult = {
   url_at: string | null;
   /** SPEC015 (additive): YouTube channel id (`UC…`) of video and transcript results, else null. */
   channel_id: string | null;
+  /** SPEC009 / RF10 (additive): name of that channel, or null if unknown. */
+  channel_name: string | null;
   /** SPEC015 / T6 — only on the main result of a repo's release card that groups several releases. */
   older_releases?: OlderRelease[];
 };
@@ -209,7 +213,7 @@ const fold = (s: string) =>
   });
 
 const terms = (q: string) =>
-  [...new Set(fold(q.normalize("NFC")).split(/[^\p{L}\p{N}.]+/u).map((t) => t.replace(/^\.+|\.+$/g, "")))]
+  [...new Set(fold(searchText(q).normalize("NFC")).split(/[^\p{L}\p{N}.]+/u).map((t) => t.replace(/^\.+|\.+$/g, "")))]
     .filter((t) => t.length >= 2 && !STOPWORDS.has(t))
     .sort((a, b) => b.length - a.length);
 
@@ -310,10 +314,13 @@ export function buildSearchResponse(input: {
   latestFirmware?: number | null;
   /** Text really searched (SPEC009): the rows carry it too, but there may be none. */
   corrected?: string | null;
+  /** SPEC009 / RF10: names of the video channels; absent = unknown. */
+  channelNames?: ChannelNames;
 }): SearchResponse {
   const { params, rows, staleDays, now } = input;
   const corrected = input.corrected ?? rows[0]?.corrected_query ?? null;
   const order = input.order ?? "relevancia";
+  const channelNames = input.channelNames ?? {};
   const results: SearchResult[] = rows.map((r) => ({
     title: r.title,
     snippet: makeSnippet(r.content, corrected ?? params.q),
@@ -330,6 +337,7 @@ export function buildSearchResponse(input: {
     start_seconds: r.start_seconds ?? null,
     url_at: videoUrlAt(r.source_url, r.start_seconds ?? null),
     channel_id: r.channel_id ?? null,
+    channel_name: (r.channel_id && channelNames[r.channel_id]) || null,
   }));
   const grouped = groupResults(results, { order });
   const olderByBest = new Map<SearchResult, OlderRelease[]>();
@@ -345,7 +353,7 @@ export function buildSearchResponse(input: {
       ...(input.filterWarnings ?? []).map((message) => ({ kind: "filter" as const, message })),
     ],
     order,
-    filters: input.applied ?? [],
+    filters: nameChannelFilters(input.applied ?? [], channelNames),
     results: results.map((r) => (olderByBest.has(r) ? { ...r, older_releases: olderByBest.get(r) } : r)),
     groups: grouped.map((g) => ({
       key: g.key,
@@ -500,7 +508,7 @@ export function parseSearchFilters(raw: RawSearchFilters, now: Date): ParsedSear
   if (estadoRaw !== null) {
     if (estadoRaw.toLowerCase() === "activo") {
       statuses = ["active"];
-      applied.push({ type: "estado", value: "activo", label: "Solo vigentes (sin alertas)" });
+      applied.push({ type: "estado", value: "activo", label: "Sin versiones de prueba" });
     } else warnings.push(`Estado «${estadoRaw}» no reconocido: se ha ignorado.`);
   }
 
@@ -555,7 +563,7 @@ export function buildFilteredSearchArgs(
   filters: SearchFilters,
 ): FilteredSearchArgs {
   return {
-    query_text: params.q,
+    query_text: searchText(params.q),
     firmware: params.fw,
     result_limit: params.limit,
     source_kinds: filters.sources.length > 0 ? filters.sources : null,

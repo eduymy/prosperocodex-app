@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 // A jump to a field (`#id`, or focusing it) must leave its label, above it, on screen.
 const ANCHOR = { scrollMarginTop: "5rem" } as const;
 
-const checkbox = "size-5 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2";
+const checkbox = "size-5 accent-action focus-visible:outline-2 focus-visible:outline-offset-2";
 
 export const SUMMARY =
   "flex min-h-11 cursor-pointer flex-wrap items-center gap-2 px-3 py-1.5 text-sm font-medium before:content-['▸'] [details[open]>&]:before:content-['▾'] focus-visible:outline-2 focus-visible:outline-offset-2";

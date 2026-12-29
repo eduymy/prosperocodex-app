@@ -1,3 +1,4 @@
+import type { ChannelNames } from "./channel-names";
 import type { SearchData } from "./get-search";
 import {
   buildSearchResponse,
@@ -20,15 +21,18 @@ export async function searchResponse(
   now: Date = new Date(),
   /** SPEC009: last published firmware. Only asked for without `fw`; a failure never breaks the search. */
   loadLatestFirmware: () => Promise<number | null> = async () => null,
+  /** SPEC009 / RF10: read once for all the results; a failure only leaves them without names. */
+  loadChannelNames: () => Promise<ChannelNames> = async () => ({}),
 ): Promise<SearchApiResponse> {
   const parsed = parseSearchParams(raw.q, raw.fw, raw.limit);
   if (!parsed.ok) return { status: 400, body: { error: parsed.error } };
 
   // SPEC015: an invalid filter is ignored and reported in `warnings`, never a 400.
   const filters = parseSearchFilters(raw.filters ?? {}, now);
-  const [data, latestFirmware] = await Promise.all([
+  const [data, latestFirmware, channelNames] = await Promise.all([
     load(parsed.value, filters),
     parsed.value.fw === null ? loadLatestFirmware().catch(() => null) : null,
+    loadChannelNames().catch((): ChannelNames => ({})),
   ]);
   if (!data.ok) return { status: 503, body: { error: "búsqueda no disponible" } };
 
@@ -44,6 +48,7 @@ export async function searchResponse(
       applied: filters.applied,
       filterWarnings: filters.warnings,
       latestFirmware,
+      channelNames,
     }),
   };
 }

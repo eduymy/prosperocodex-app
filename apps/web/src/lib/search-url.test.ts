@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { AppliedFilter } from "./search";
-import { clearFiltersHref, githubRepoOf, onlyHref, removeFilterHref, searchHref } from "./search-url";
+import {
+  clearFiltersHref,
+  githubRepoOf,
+  hrefFromFields,
+  hrefWithFilters,
+  onlyHref,
+  removeFilterHref,
+  searchHref,
+} from "./search-url";
 
 const applied: AppliedFilter[] = [
   { type: "fuente", value: "release", label: "Fuente: Release" },
@@ -68,5 +76,40 @@ describe("search URLs", () => {
     expect(githubRepoOf("https://example.com/a/b")).toBeNull();
     expect(githubRepoOf("https://github.com/a")).toBeNull();
     expect(githubRepoOf("https://github.com/../x")).toBeNull();
+  });
+});
+
+describe("search form URLs (SPEC025)", () => {
+  const params = (query: string) => new URLSearchParams(query);
+
+  it("drops empty and default fields of a submit", () => {
+    expect(hrefFromFields(params("q=kstuff&fw=&orden=relevancia&desde="))).toBe("/buscar?q=kstuff");
+  });
+
+  it("keeps sinfw, repo and canal of a submit", () => {
+    const sp = new URL(hrefFromFields(params("q=a&sinfw=9.00&repo=a%2Fb&canal=UC1&orden=fecha")), "http://x").searchParams;
+    expect([sp.get("sinfw"), sp.get("repo"), sp.get("canal"), sp.get("orden")]).toEqual(["9.00", "a/b", "UC1", "fecha"]);
+  });
+
+  it("applies the filters of the form without the unsent q and fw", () => {
+    const href = hrefWithFilters(
+      params("q=kstuff&sinfw=9.00&repo=a%2Fb&desde=mes&fuente=video"),
+      params("q=texto+sin+enviar&fw=13.60&orden=fecha&desde=&fuente=readme&fuente=release&estado=activo"),
+    );
+    const sp = new URL(href, "http://x").searchParams;
+    expect(sp.get("q")).toBe("kstuff");
+    expect(sp.has("fw")).toBe(false);
+    expect(sp.get("sinfw")).toBe("9.00");
+    expect(sp.get("repo")).toBe("a/b");
+    expect(sp.getAll("fuente")).toEqual(["readme", "release"]);
+    expect(sp.has("desde")).toBe(false);
+    expect(sp.get("estado")).toBe("activo");
+    expect(sp.get("orden")).toBe("fecha");
+  });
+
+  it("removes a filter that was unchecked", () => {
+    expect(hrefWithFilters(params("q=a&fw=10.01&estado=activo&orden=fecha"), params("orden=relevancia"))).toBe(
+      "/buscar?q=a&fw=10.01",
+    );
   });
 });

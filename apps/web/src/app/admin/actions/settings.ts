@@ -274,7 +274,6 @@ export async function saveSearchSettings(form: FormData) {
   if (!r.ok) return reject(path, key, form, r);
   const { error } = await supabase.from("search_settings").update(r.value).eq("id", 1);
   await finishForm(path, key, form, error, "Ajustes de búsqueda guardados.", [CACHE_TAGS.search], {
-    search_settings_weights_sum: ["w_text"],
     search_settings_overlap_lt_max: ["chunk_overlap_tokens"],
   });
 }

@@ -64,7 +64,7 @@ describe("usage", () => {
   it("reads the amount of a day and kind, 0 if missing", () => {
     const rows = [{ day: "2026-12-18", kind: "transcript_minutes", amount: 42 }];
     expect(usageOf(rows, "2026-12-18", "transcript_minutes")).toBe(42);
-    expect(usageOf(rows, "2026-12-18", "transcript_embeddings")).toBe(0);
+    expect(usageOf(rows, "2026-12-18", "another_kind")).toBe(0);
     expect(usageOf(rows, "2026-12-17", "transcript_minutes")).toBe(0);
   });
 

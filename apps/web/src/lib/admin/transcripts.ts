@@ -10,9 +10,8 @@ export const STATUS_LABEL: Record<TranscriptStatus, string> = {
   failed: "Fallidas",
 };
 
-/** `kind` values written by the worker (workers/index/transcripts.py). */
+/** `kind` value written by the worker (workers/index/transcripts.py). */
 export const USAGE_KIND_MINUTES = "transcript_minutes";
-export const USAGE_KIND_EMBEDDINGS = "transcript_embeddings";
 
 const REASON_LABEL: Record<string, string> = {
   too_long: "Vídeo demasiado largo para los topes",

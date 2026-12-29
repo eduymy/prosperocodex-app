@@ -4,7 +4,7 @@ export type StatusTone = "success" | "warning" | "neutral" | "danger";
 export const VALIDITY_STATUS = {
   active: { label: "Activo", tone: "success" },
   deprecated: { label: "Obsoleto", tone: "neutral" },
-  warning: { label: "Alerta", tone: "warning" },
+  warning: { label: "Versión de prueba", tone: "warning" },
 } as const satisfies Record<string, { label: string; tone: StatusTone }>;
 
 export const MATRIX_STATUS = {

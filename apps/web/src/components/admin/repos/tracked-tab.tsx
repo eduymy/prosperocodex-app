@@ -69,7 +69,7 @@ export async function TrackedTab() {
                     name="repo_id"
                     value={s.repo_id}
                     defaultChecked={s.suggested_category === "store"}
-                    className="mt-0.5 size-5 shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2"
+                    className="mt-0.5 size-5 shrink-0 accent-action focus-visible:outline-2 focus-visible:outline-offset-2"
                   />
                   <label htmlFor={`sug-${s.repo_id}`} className="flex min-h-6 flex-col gap-0.5 text-sm">
                     <span className="font-medium">{s.full_name}</span>

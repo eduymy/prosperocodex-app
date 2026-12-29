@@ -67,12 +67,10 @@ const CASES: [name: string, parse: (form: Form) => Result<unknown>, values: Reco
     "search",
     parseSearchSettings,
     {
-      ...same("1", "stale_warning_days max_chunks_per_doc rrf_k decay_half_life_days decay_floor index_max_calls_per_run"),
-      ...same("1", "llm_firmware_max_calls_per_run transcript_max_minutes_per_day transcript_max_embeddings_per_day"),
+      ...same("1", "stale_warning_days max_chunks_per_doc decay_half_life_days decay_floor"),
+      ...same("1", "llm_firmware_max_calls_per_run transcript_max_minutes_per_day"),
       ...same("1", "transcript_max_video_minutes transcript_max_attempts"),
       transcripts_enabled: "on",
-      w_text: "1",
-      w_vector: "0",
       chunk_max_tokens: "2",
       chunk_overlap_tokens: "1",
     },
@@ -84,7 +82,23 @@ const CASES: [name: string, parse: (form: Form) => Result<unknown>, values: Reco
   ],
 ];
 
+/**
+ * SPEC009 / RF9 — Retired: they only affected the embeddings. Their columns stay in `search_settings`
+ * with their value, but the panel neither shows nor saves them.
+ */
+const RETIRED_SEARCH_SETTINGS = "w_text w_vector rrf_k index_max_calls_per_run transcript_max_embeddings_per_day".split(" ");
+
 describe("settings inventory", () => {
+  it("search does not read nor save the retired settings, even if they are sent", () => {
+    const [, parse, values] = CASES.find(([name]) => name === "search")!;
+    const { result, names } = read(parse, { ...values, ...Object.fromEntries(RETIRED_SEARCH_SETTINGS.map((n) => [n, "1"])) });
+    expect(result.ok).toBe(true);
+    for (const name of RETIRED_SEARCH_SETTINGS) {
+      expect(names).not.toContain(name);
+      if (result.ok) expect(result.value).not.toHaveProperty(name);
+    }
+  });
+
   it.each(CASES)("%s reads exactly its fields", (_, parse, values) => {
     const { result, names } = read(parse, values);
     expect(result).toMatchObject({ ok: true });

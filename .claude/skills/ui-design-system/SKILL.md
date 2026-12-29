@@ -22,6 +22,14 @@ Manda `docs/SPEC012-sistema-diseno/spec.md`: si esta skill la contradice, se cor
 - **Portada**: bloque `bg-brand` a todo el ancho pegado a la cabecera (una sola pieza, con sombra sólida hacia arriba contra la franja de `page-rise`), contenido en `max-w-5xl`, buscador en `bg-card` opaca y el `Logo` como dibujo de fondo en `text-brand-accent` con poca opacidad. El dibujo no pasa por detrás del texto. Desde `2xl` cuelga del borde de la ventana; por debajo, del de la columna. En oscuro, la tarjeta del buscador lleva `dark:border-brand-accent/40` (solo en la portada). Con letra ampliada no hay desbordes: las filas de `AppRow` usan `@container` (por debajo de 16rem se compactan y de 13rem se apilan), y los badges y nombres largos se parten.
 - **Syne**: clase `font-display`, siempre con `font-bold` (solo se carga el 700). Solo el nombre y los `h1` públicos. La carga `app/(public)/layout.tsx` (`components/brand/fonts.ts`); fuera de `(public)` cae en Geist.
 
+## Campos: la "cápsula" (SPEC025 / D6)
+- **Tokens**: `field` (relleno), `field-line` (borde, >= 3:1 sobre `field`, `background`, `field-tint` y `brand`), `field-tint` (tramo con foco y panel de filtros), `field-focus` (foco de campos y tramos) y `action` / `action-foreground` (botón del buscador y del radar, y marca de casillas y radios con `accent-action`). `ring` sigue siendo el foco del resto de la web.
+- **Buscador y radar**: un formulario de una sola pieza con las clases de `components/ui/capsule.ts`. Cada etiqueta va visible dentro de su tramo, y el foco es un anillo interior (`inset-ring-2`). El hueco alrededor de cada tramo (4 px en móvil, 6 a 8 px desde `sm`) separa ese anillo del botón, de la línea divisoria y del borde: no se quita. Son cadenas sin `cn`, así que una misma propiedad no se declara dos veces (el envoltorio, el grosor del borde y el tamaño del texto los pone quien las usa).
+- **Campos sueltos** (`Input`, `NativeSelect`, `Textarea`): píldora (el textarea, `rounded-2xl`), borde `field-line`, `h-10`; en filas estrechas y tablas del panel, la versión compacta (`h-7`, o `size="sm"` en el desplegable). El texto escrito es de 16 px en móvil (`text-base`).
+- **Error**: borde o anillo `destructive`, etiqueta en `destructive` y mensaje con icono que nombra el campo. Con foco, el anillo vuelve a `field-focus`.
+- **Buscando**: `SearchLive` pone `data-busy` en su raíz (`group/live`) y el botón cambia el icono por un spinner; el texto del botón no cambia.
+- **Sugerencias** (SPEC025 / T3): clases en `components/search/suggestion-classes.ts`; la lista se posiciona contra `data-suggestions-anchor` y va bajo la cabecera (`z-30`). La portada recorta el dibujo del ojo en su propia caja, no en la sección. Con la cápsula en dos filas (móvil), la lista cuelga justo del tramo del texto (`data-attached`) y cubre el resto para leerse como una sola pieza; `suggestion-box.ts` calcula su `top`, sube el campo si el teclado deja ver menos de dos opciones y los tramos llevan 6 px de aire sobre la etiqueta. El aspa de `type="search"` se dibuja en `globals.css`.
+
 ## Componentes (`src/components/ui/`)
 `button`, `badge`, `card`, `input`, `label`, `native-select`, `textarea`, `table` (con `regionLabel`: la región con scroll es enfocable y tiene nombre), `sheet` (cajón móvil), `alert-dialog`, `submit-button`, `confirm-dialog` (+ `confirm-dialog-content`) y `chart` (Recharts, ver la skill `data-visualization`). El helper es `cn` de `src/lib/utils.ts` (`clsx` + `tailwind-merge`).
 
@@ -51,13 +59,12 @@ Fuera de `ui/`:
 - Dependencias permitidas (RNF5): `radix-ui`, `class-variance-authority`, `clsx`, `tailwind-merge`, `lucide-react`, `tw-animate-css` y `recharts`. Cualquier otra se anota antes en la spec.
 - Detrás del TLS inspeccionado del equipo, el CLI necesita `NODE_EXTRA_CA_CERTS` con los certificados raíz de Windows exportados. Nunca se desactiva la verificación. Copiar el componente a mano también vale.
 
-## Presupuesto de JS (RNF1)
-- Línea base (antes de SPEC012): 137,6 KB en las públicas y en `/admin/*`, y 134,3 KB en `/admin/login`.
-- Límites: públicas +5 KB, `/admin/*` +20 KB y rutas con gráficos +60 KB, solo de **primera carga**. Recharts va en diferido (D7).
-- **Método (el que manda)**: suma de `firstLoadChunkPaths` de `apps/web/.next/diagnostics/route-bundle-stats.json`, con `zlib.gzipSync` por chunk, ejecutado con node **desde `apps/web`** y, en Git Bash, con `MSYS_NO_PATHCONV=1`. Otras formas de medir dieron ~3–4 KB más.
-- La tabla de rutas del build no cambia: todo `◐` y `/` con revalidación de 1 m.
-- **SPEC013 (D8)**: las públicas pueden crecer como mucho **+40 KB** sobre 137,6 (techo 177,6 KB). Al cerrar SPEC013: `/` 174,5 · `/ranking` 171,7 · `/alertas` 169,2 · `/buscar` 150,8 · `/firmware` 145,7. Lo caro es el núcleo de `motion/react` (~18,8 KB), que solo cargan las rutas con `Stagger` o `HoverLift`. Hay que volver a medir siempre que se añada movimiento a `/`.
-- Lo que pesa: Radix (cajón y diálogos, cargados en diferido) y los iconos de lucide en los componentes de cliente (`ThemeToggle` usa SVG en línea).
+## Presupuesto de JS
+- **Es un presupuesto, no una prohibición** (usuario, 29-12-2026; SPEC025 / D5): se añade JavaScript de cliente si mejora la web de forma clara. No se pide "sin JS nuevo" por defecto.
+- **Tope: 177,6 KB de primera carga** en cada ruta (gzip). Medida del 29-12-2026: `/` 176,0 · `/ranking` 172,3 · `/alertas` 169,8 · `/buscar` 154,0 · `/admin/*` 154–156 · `/firmware` 146,0. A la portada solo le quedan 1,6 KB: lo nuevo ahí va en diferido.
+- **Cómo se ahorra**: `import()` al primer uso (las sugerencias se cargan al entrar en el campo), componentes de servidor, y **sin `cn` en los de cliente** (`tailwind-merge` suma unos 10 KB: se usan cadenas). También pesan Radix (en diferido), `motion/react` (18,8 KB, solo en rutas con `Stagger` o `HoverLift`) y los iconos de lucide en componentes de cliente. Recharts, siempre en diferido.
+- **Medición**: `node scripts/qa/check.mjs --only-build` da la lista por ruta. Suma `firstLoadChunkPaths` de `apps/web/.next/diagnostics/route-bundle-stats.json` con gzip por chunk. Otras formas de medir dan 3 o 4 KB más.
+- Todo lo que envía o navega sigue funcionando sin JavaScript donde ya lo hacía (formularios GET nativos).
 
 ## Movimiento (SPEC013, D4)
 - **Páginas públicas en `src/app/(public)/`** (route group): su `layout.tsx` monta `MotionProvider` (`LazyMotion` con `domAnimation` en diferido y `MotionConfig reducedMotion="user"`), y su `template.tsx` envuelve la página en `<ViewTransition enter="page-enter" exit="page-exit" default="none">` (React 19.3; en Next 16.5 ya no hay `experimental.viewTransition`). Toda página pública nueva va dentro del grupo, y `/admin` no carga Motion.

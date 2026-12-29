@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { getChannelNames } from "@/lib/get-channel-names";
 import { getLatestFirmware } from "@/lib/get-radar";
 import { getSearchData } from "@/lib/get-search";
 import { rawFiltersFromSearchParams } from "@/lib/search";
@@ -14,6 +15,7 @@ export async function GET(request: NextRequest) {
     getSearchData,
     new Date(),
     getLatestFirmware,
+    getChannelNames,
   );
   return Response.json(body, { status });
 }

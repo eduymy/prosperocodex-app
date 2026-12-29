@@ -6,9 +6,13 @@ import {
   type SearchFormFilters,
 } from "@/components/search/search-form";
 import { RadarAnswer } from "@/components/search/radar-answer";
+import { SearchLive } from "@/components/search/search-live";
 import { SearchResults } from "@/components/search/search-results";
 import { SiteHeader } from "@/components/site-header";
+import { nameChannelFilters } from "@/lib/channel-names";
+import { getChannelNames } from "@/lib/get-channel-names";
 import { getLatestFirmware } from "@/lib/get-radar";
+import { readFirmwareInput } from "@/lib/firmware-input";
 import { getSearchData } from "@/lib/get-search";
 import {
   buildSearchResponse,
@@ -41,21 +45,24 @@ async function SearchBlock({
 }) {
   const params = await searchParams;
   const q = first(params.q) ?? "";
-  const fw = first(params.fw) ?? "";
+  // The console code is shown as what was understood ("14.20"); anything else, as typed.
+  const fw = readFirmwareInput(first(params.fw) ?? "");
   const sinfw = first(params.sinfw);
   const parsed = parseSearchParams(q, fw);
   // No query yet: explain, do not complain.
   if (q.trim() === "") {
     return (
-      <div className="flex flex-col gap-4">
-        <SearchForm idPrefix="buscar" fw={fw} withFirmware autoFocus />
+      <SearchLive
+        controls={{ q: "", fw, order: "relevancia", since: "", sources: [], onlyActive: false }}
+        form={<SearchForm idPrefix="buscar" fw={fw} withFirmware autoFocus />}
+      >
         <p className="text-sm text-muted-foreground">
           Escribe una herramienta, un exploit o un firmware. Cada resultado cita
           su fuente con enlace y fecha, y avisa si la fuente es antigua o de
           otro firmware. Solo se buscan homebrew, exploits públicos y
           documentación.
         </p>
-      </div>
+      </SearchLive>
     );
   }
 
@@ -74,23 +81,33 @@ async function SearchBlock({
     },
     now,
   );
-  // Remount the form when the URL changes, so its unchecked/checked state follows the chips and links.
-  const formKey = JSON.stringify([q, fw, sinfw, filters.filters]);
+  // The form is never remounted (focus, open filters and unsent text survive): `SearchLive` keeps its
+  // controls in step with these values.
+  const controls = (query: string) => ({
+    q: query,
+    fw,
+    order: filters.filters.order,
+    since: filters.filters.since ?? "",
+    sources: filters.filters.sources,
+    onlyActive: filters.filters.statuses.length === 1,
+  });
 
   if (!parsed.ok) {
     return (
-      <div className="flex flex-col gap-4">
-        <SearchForm
-          key={formKey}
-          idPrefix="buscar"
-          q={q}
-          fw={fw}
-          sinfw={canonicalFirmware(sinfw)}
-          withFirmware
-          error={parsed.error}
-          filters={formFilters(filters)}
-        />
-      </div>
+      <SearchLive
+        controls={controls(q)}
+        form={
+          <SearchForm
+            idPrefix="buscar"
+            q={q}
+            fw={fw}
+            sinfw={canonicalFirmware(sinfw)}
+            withFirmware
+            error={parsed.error}
+            filters={formFilters(filters)}
+          />
+        }
+      />
     );
   }
 
@@ -103,23 +120,29 @@ async function SearchBlock({
   });
   const searchParamsWithFirmware =
     plan.detected === null ? parsed.value : { ...parsed.value, fw: Number(plan.detected) };
-  const data = await getSearchData(searchParamsWithFirmware, filters);
+  const [data, channelNames] = await Promise.all([
+    getSearchData(searchParamsWithFirmware, filters),
+    getChannelNames(),
+  ]);
 
   return (
-    <div className="flex flex-col gap-4">
-      <SearchForm
-        key={formKey}
-        idPrefix="buscar"
-        q={parsed.value.q}
-        fw={fw}
-        sinfw={plan.discarded}
-        withFirmware
-        filters={formFilters(filters)}
-      />
+    <SearchLive
+      controls={controls(parsed.value.q)}
+      form={
+        <SearchForm
+          idPrefix="buscar"
+          q={parsed.value.q}
+          fw={fw}
+          sinfw={plan.discarded}
+          withFirmware
+          filters={formFilters(filters)}
+        />
+      }
+    >
       {data.ok ? (
         <SearchResults
           order={filters.filters.order}
-          applied={data.applied}
+          applied={nameChannelFilters(data.applied, channelNames)}
           filterWarnings={data.warnings}
           fw={fw}
           sinfw={plan.discarded}
@@ -132,15 +155,16 @@ async function SearchBlock({
             corrected: data.corrected,
             staleDays: data.staleDays,
             now,
+            channelNames,
           })}
         />
       ) : (
-        <p role="status" className="text-sm text-muted-foreground">
+        <p data-results-heading tabIndex={-1} className="text-sm text-muted-foreground">
           La búsqueda no está disponible ahora mismo. Inténtalo de nuevo en unos
           minutos.
         </p>
       )}
-    </div>
+    </SearchLive>
   );
 }
 
@@ -177,7 +201,7 @@ export default function SearchPage({ searchParams }: PageProps<"/buscar">) {
       <main
         id="contenido"
         tabIndex={-1}
-        className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 px-4 py-4 focus:outline-none sm:gap-6 sm:px-8 sm:py-8"
+        className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-3 px-4 py-3 focus:outline-none sm:gap-6 sm:px-8 sm:py-8"
       >
         <header>
           <h1 className="font-display text-2xl font-bold sm:text-3xl">Buscar en las fuentes</h1>

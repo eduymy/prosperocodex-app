@@ -65,6 +65,50 @@ describe("searchResponse", () => {
     expect(res.body).toMatchObject({ results: [], corrected_query: "kstuff" });
   });
 
+  it("adds the channel name to videos and to the channel filter (SPEC009 / RF10)", async () => {
+    const id = "UC1234567890abcdefghijkl";
+    const unknown = "UCzzzzzzzzzzzzzzzzzzzzzz";
+    const data: SearchData = {
+      ok: true,
+      rows: [{ ...row, source_kind: "youtube", channel_id: id }, { ...row, source_kind: "youtube", channel_id: unknown }, row],
+      corrected: null,
+      staleDays: 180,
+      applied: [{ type: "canal", value: id, label: `Canal: ${id}` }],
+      warnings: [],
+    };
+    const names = vi.fn().mockResolvedValue({ [id]: "Modded Warfare" });
+    const res = await searchResponse(
+      { ...raw("kstuff"), filters: { canal: id } },
+      vi.fn().mockResolvedValue(data),
+      now,
+      undefined,
+      names,
+    );
+    const body = res.body as Exclude<typeof res.body, { error: string }>;
+    expect(names).toHaveBeenCalledTimes(1);
+    expect(body.results.map((r) => [r.channel_id, r.channel_name])).toEqual([
+      [id, "Modded Warfare"],
+      [unknown, null],
+      [null, null],
+    ]);
+    expect(body.filters).toEqual([{ type: "canal", value: id, label: "Canal: Modded Warfare" }]);
+  });
+
+  it("still answers when the channel names cannot be read (SPEC009 / RF10)", async () => {
+    const data: SearchData = {
+      ok: true,
+      rows: [{ ...row, source_kind: "youtube", channel_id: "UC1234567890abcdefghijkl" }],
+      corrected: null,
+      staleDays: 180,
+      applied: [],
+      warnings: [],
+    };
+    const failing = vi.fn().mockRejectedValue(new Error("down"));
+    const res = await searchResponse(raw("kstuff"), vi.fn().mockResolvedValue(data), now, undefined, failing);
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ results: [{ channel_name: null }] });
+  });
+
   it("answers 503 when the database fails", async () => {
     const res = await searchResponse(raw("kstuff"), vi.fn().mockResolvedValue({ ok: false }), now);
     expect(res).toEqual({ status: 503, body: { error: "búsqueda no disponible" } });
@@ -126,7 +170,7 @@ describe("searchResponse", () => {
       expect(Object.keys(b.results[0]).sort()).toEqual(
         [
           "firmware_match", "firmware_max", "firmware_min", "firmware_source", "last_verified_at", "published_at", "score",
-          "snippet", "source_kind", "source_url", "start_seconds", "status", "title", "url_at", "channel_id",
+          "snippet", "source_kind", "source_url", "start_seconds", "status", "title", "url_at", "channel_id", "channel_name",
         ].sort(),
       );
       expect(b.groups).toHaveLength(1);

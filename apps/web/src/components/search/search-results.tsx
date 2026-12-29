@@ -8,6 +8,7 @@ import { StatusBadge, TONE_CLASSES } from "@/components/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { youtubeVideoId } from "@/lib/alerts-layout";
+import { channelCredit } from "@/lib/channel-names";
 import { formatDate } from "@/lib/format";
 import {
   firmwareRangeLabel,
@@ -24,6 +25,9 @@ import { fragmentNotes, snippetWithoutTitle } from "@/lib/search-fragment-note";
 import { groupResults, isVideoKind, type ResultGroup } from "@/lib/search-groups";
 import { clearFiltersHref, githubRepoOf, onlyHref, removeFilterHref, searchHref, type SearchHrefInput } from "@/lib/search-url";
 import { cn } from "@/lib/utils";
+
+/** SPEC025 — The results heading receives the focus after a link changes the search. */
+const HEADING = "rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 function Snippet({ text, q, className }: { text: string; q: string; className?: string }) {
   // A fragment that was only images or badges has nothing to show; the card still cites its source.
@@ -172,8 +176,9 @@ function ResultItem({
   const kindLabel = main && transcript.length > 0 ? "YouTube · vídeo y transcripción" : sourceKindLabel(result.source_kind);
   const repo = result.source_kind === "github" ? githubRepoOf(result.source_url) : null;
   const showOnlyRepo = repo !== null && repo.toLowerCase() !== activeRepo?.toLowerCase();
-  const channel = isYoutube ? (group.fragments.find((f) => f.channel_id)?.channel_id ?? null) : null;
-  const showOnlyChannel = channel !== null && channel !== activeChannel;
+  // SPEC009 / RF10: whoever made the video gets the credit.
+  const channel = isYoutube ? channelCredit(group.fragments) : null;
+  const showOnlyChannel = channel !== null && channel.id !== activeChannel;
   return (
     <StaggerItem as="li">
       <Card size="sm" className={cn("gap-2 border-l-4", sourceBarClass(result.source_kind))}>
@@ -209,6 +214,23 @@ function ResultItem({
                 <span className="sr-only">(fuente externa, se abre en otra pestaña)</span>
               </a>
             </h3>
+            {/* SPEC009 / RF10: the credit is a byline under the title, not one tag among others. Inline text, so a
+                long name wraps like a sentence. */}
+            {channel && (
+              <p className="mt-1.5 text-sm leading-6 wrap-anywhere">
+                <span className="text-muted-foreground">Canal:</span>{" "}
+                <a
+                  href={channel.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded-sm py-0.5 font-semibold underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  {channel.name}
+                  <ExternalLink aria-hidden className="ml-1.5 inline size-3.5 align-[-0.15em]" />
+                  <span className="sr-only">(canal de YouTube, se abre en otra pestaña)</span>
+                </a>
+              </p>
+            )}
             <ul aria-label="Etiquetas de la fuente" className="mt-2 flex flex-wrap items-center gap-2">
               <li>
                 <Badge variant="outline" className="h-auto max-w-full shrink whitespace-normal">{kindLabel}</Badge>
@@ -279,10 +301,9 @@ function ResultItem({
             )}
             {showOnlyChannel && (
               <p className="clear-right mt-2">
-                <Link href={onlyHref(href, { type: "canal", value: channel })} className={CARD_LINK}>
-                  <Filter aria-hidden className="size-3.5" />
-                  Solo este canal
-                  <span className="sr-only"> ({channel})</span>
+                <Link href={onlyHref(href, { type: "canal", value: channel.id })} className={cn(CARD_LINK, "max-w-full")}>
+                  <Filter aria-hidden className="size-3.5 shrink-0" />
+                  <span className="min-w-0 wrap-anywhere">{channel.onlyLabel}</span>
                 </Link>
               </p>
             )}
@@ -301,13 +322,13 @@ function FilterChips({ href, applied }: { href: SearchHrefInput; applied: Applie
       <span className="text-sm font-medium">Filtros activos:</span>
       <ul className="flex flex-wrap items-center gap-2">
         {applied.map((f) => (
-          <li key={`${f.type}=${f.value}`}>
+          <li key={`${f.type}=${f.value}`} className="max-w-full min-w-0">
             <Link
               href={removeFilterHref(href, f)}
               className="inline-flex min-h-6 items-center gap-1 rounded-4xl border border-border bg-secondary px-2.5 py-0.5 text-xs font-medium text-secondary-foreground outline-none hover:bg-secondary/80 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
             >
-              <span className="break-all">{f.label}</span>
-              <X aria-hidden className="size-3" />
+              <span className="min-w-0 wrap-anywhere">{f.label}</span>
+              <X aria-hidden className="size-3 shrink-0" />
               <span className="sr-only">: quitar este filtro</span>
             </Link>
           </li>
@@ -448,7 +469,7 @@ export function SearchResults({
       {results.length > 0 ? (
         // The rule above separates the sources from the verified answer.
         <div className={cn("flex flex-col gap-3", radar && "border-t pt-3 sm:pt-4")}>
-          <h2 className="text-base font-semibold wrap-anywhere sm:text-lg">
+          <h2 data-results-heading tabIndex={-1} className={cn(HEADING, "text-base font-semibold wrap-anywhere sm:text-lg")}>
             {groups.length} {groups.length === 1 ? "resultado" : "resultados"} para «{searched}»
             {/* On phones the notes and the radar above already name it: keeps the heading on one line. */}
             {firmware && <span className="max-sm:sr-only"> en el firmware {firmware}</span>}
@@ -467,15 +488,16 @@ export function SearchResults({
               ))}
             </ul>
           )}
-          <Stagger as="ul" interval={0.05} aria-label="Resultados de la búsqueda" className="flex flex-col gap-3">
+          {/* A new search remounts the list: a card kept from the previous one would jump (layout shift, RNF4). */}
+          <Stagger key={searchHref(href)} as="ul" interval={0.05} aria-label="Resultados de la búsqueda" className="flex flex-col gap-3">
             {groups.map((g) => (
               <ResultItem key={g.key} group={g} q={searched} href={href} activeRepo={activeRepo} activeChannel={activeChannel} />
             ))}
           </Stagger>
         </div>
       ) : (
-        <div className="flex flex-col gap-2" role="status">
-          <h2 className="text-lg font-semibold wrap-anywhere">Sin resultados para «{searched}»</h2>
+        <div className="flex flex-col gap-2">
+          <h2 data-results-heading tabIndex={-1} className={cn(HEADING, "text-lg font-semibold wrap-anywhere")}>Sin resultados para «{searched}»</h2>
           <p className="text-sm text-muted-foreground">No hay ninguna fuente indexada que encaje. Prueba a:</p>
           <ul className="list-inside list-disc text-sm text-muted-foreground">
             {applied.length > 0 && <li>quitar los filtros activos (hay {applied.length});</li>}

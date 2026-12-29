@@ -46,7 +46,6 @@ const CHECK_MESSAGES: [constraint: string, message: string][] = [
   ["firmware_info_source_url_legal", "Fuente: apunta a un dominio prohibido (regla legal)."],
   ["firmware_compat_range_check", "Firmware: el mínimo no puede ser mayor que el máximo."],
   ["firmware_compat_bounds_check", "Firmware: indica al menos el mínimo o el máximo."],
-  ["search_settings_weights_sum", "Pesos: deben sumar 1."],
   ["search_settings_overlap_lt_max", "Solape (tokens): debe ser menor que el tamaño del fragmento."],
 ];
 

@@ -13,7 +13,7 @@ import {
   statusMessage,
 } from "@/lib/radar";
 import { countByState } from "@/lib/radar-matrix";
-import { FirmwareForm } from "./firmware-form";
+import { FirmwareForm, FirmwarePanel } from "./firmware-form";
 import { LatestRelease } from "./latest-release";
 import { textLinkClass } from "./radar-row";
 
@@ -25,10 +25,12 @@ type Props = {
   chipHref?: (version: string) => string;
   /** The page shows the latest firmware by itself (`/firmware`). */
   hideLatest?: boolean;
+  /** `/firmware`: the version in large, centred over the mark (SPEC025 / D6). */
+  hero?: boolean;
 };
 
 /** SPEC004 / RF6 — Compact "Radar de firmware" block (`?fw=`): the home page and `/firmware`. */
-export async function RadarBlock({ searchParams, action, chipHref, hideLatest = false }: Props) {
+export async function RadarBlock({ searchParams, action, chipHref, hideLatest = false, hero = false }: Props) {
   const raw = (await searchParams).fw;
   const input = Array.isArray(raw) ? raw[0] : raw;
   const fw = normalizeVersion(input);
@@ -36,11 +38,12 @@ export async function RadarBlock({ searchParams, action, chipHref, hideLatest = 
 
   const data = await getRadarData(fw);
   if (!data.ok || data.info === null) {
-    return (
+    const unavailable = (
       <p role="status" className="text-sm text-muted-foreground">
         El radar de firmware no está disponible ahora mismo.
       </p>
     );
+    return hero ? <FirmwarePanel>{unavailable}</FirmwarePanel> : unavailable;
   }
 
   const radar = fw ? buildRadar(fw, data.info, data.entries, data.signals) : null;
@@ -56,6 +59,8 @@ export async function RadarBlock({ searchParams, action, chipHref, hideLatest = 
         error={error}
         action={action}
         chipHref={chipHref}
+        hero={hero}
+        latest={data.info.latest_firmware.toFixed(2)}
       />
       {radar && (
         <div className="flex flex-col gap-3" aria-live="polite">

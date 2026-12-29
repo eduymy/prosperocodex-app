@@ -18,6 +18,7 @@ const card: SearchResult = {
   start_seconds: null,
   url_at: null,
   channel_id: null,
+  channel_name: null,
 };
 
 describe("fragmentNotes (SPEC009 / D4)", () => {
@@ -32,7 +33,7 @@ describe("fragmentNotes (SPEC009 / D4)", () => {
     );
     expect(notes).toHaveLength(3);
     expect(notes[0]).toBe("Firmware de este fragmento: solo 10.01, estimado por IA");
-    expect(notes[1]).toBe("Estado de este fragmento: Alerta");
+    expect(notes[1]).toBe("Estado de este fragmento: Versión de prueba");
     expect(notes[2]).toMatch(/^Verificado: /);
   });
 

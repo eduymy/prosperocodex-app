@@ -6,7 +6,7 @@ describe("status labels", () => {
     expect(Object.entries(VALIDITY_STATUS).map(([k, v]) => [k, v.label])).toEqual([
       ["active", "Activo"],
       ["deprecated", "Obsoleto"],
-      ["warning", "Alerta"],
+      ["warning", "Versión de prueba"],
     ]);
   });
 

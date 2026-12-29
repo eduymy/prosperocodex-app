@@ -6,6 +6,7 @@
 
 import { format, InvalidFirmwareError, parse } from "./firmware";
 import { detectFirmware } from "./firmware-detection";
+import { readFirmwareInput } from "./firmware-input";
 
 export const MAX_FIRMWARE_SUGGESTIONS = 4;
 
@@ -23,7 +24,7 @@ export type FirmwarePlan = {
 /** Canonical version, or null for anything that is not a firmware (never throws). */
 export function canonicalFirmware(raw: string | null | undefined): string | null {
   try {
-    return format(parse(raw ?? ""));
+    return format(parse(readFirmwareInput(raw ?? "")));
   } catch (error) {
     if (error instanceof InvalidFirmwareError) return null;
     throw error;

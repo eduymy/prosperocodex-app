@@ -19,7 +19,7 @@ const form = (entries: [string, string][]) => {
   return f;
 };
 
-const draft: Draft = { nonce: "abc", form: "search", field: "w_text", error: "Peso del texto: debe ser un número", values: { w_text: ["x"] } };
+const draft: Draft = { nonce: "abc", form: "search", field: "decay_floor", error: "Suelo de la antigüedad: debe ser un número", values: { decay_floor: ["x"] } };
 
 describe("draft cookie", () => {
   it("keeps what was typed, repeated names included, without React's own fields", () => {
@@ -42,8 +42,8 @@ describe("draft cookie", () => {
     expect(raw.length).toBeLessThanOrEqual(3800);
     const read = decodeDraft(raw, "abc");
     expect(read?.values).toBeNull();
-    expect(read?.field).toBe("w_text");
-    expect(read?.error).toMatch(/^Peso del texto.*conservar/);
+    expect(read?.field).toBe("decay_floor");
+    expect(read?.error).toMatch(/^Suelo de la antigüedad.*conservar/);
   });
 });
 
@@ -52,14 +52,14 @@ describe("form state", () => {
 
   it("applies the draft to its own form only", () => {
     expect(formState(draft, "ranking").draft).toBeNull();
-    expect(valueOf(formState(draft, "ranking"), "w_text", 0.5)).toBe(0.5);
-    expect(valueOf(state, "w_text", 0.5)).toBe("x");
+    expect(valueOf(formState(draft, "ranking"), "decay_floor", 0.5)).toBe(0.5);
+    expect(valueOf(state, "decay_floor", 0.5)).toBe("x");
     // A field that was not sent stays empty, it does not go back to the saved value.
     expect(valueOf(state, "other", 3)).toBe("");
-    expect(errorOf(state, "w_text")).toMatch(/^Peso/);
-    expect(errorOf(state, "rrf_k")).toBeUndefined();
-    expect(hasError(state, ["rrf_k", "w_text"])).toBe(true);
-    expect(hasError(state, ["rrf_k"])).toBe(false);
+    expect(errorOf(state, "decay_floor")).toMatch(/^Suelo/);
+    expect(errorOf(state, "stale_warning_days")).toBeUndefined();
+    expect(hasError(state, ["stale_warning_days", "decay_floor"])).toBe(true);
+    expect(hasError(state, ["stale_warning_days"])).toBe(false);
   });
 
   it("reads checkboxes: absent means unticked", () => {
