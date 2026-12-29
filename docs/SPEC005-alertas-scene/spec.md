@@ -157,7 +157,7 @@ catalog_sources:
   - las 5 primeras por `alert_score` y "Ver todas" → `/alertas`;
   - cada alerta muestra la etiqueta del tipo **en texto**, el título, la fuente (repo, catálogo o canal), "hace X horas" con `<time datetime>`, el enlace a `source_url` (`rel="noopener noreferrer"`) y el rango de firmware con enlace a `/firmware/<version>` si lo tiene;
   - sin alertas: "Sin alertas en los últimos N días" y la hora de la última ejecución correcta de `alerts-build`;
-  - si esa ejecución tiene más de 3 h, el aviso "Las alertas pueden no estar al día".
+  - ~~si esa ejecución tiene más de 3 h, el aviso "Las alertas pueden no estar al día"~~ (cambiado el 29-12-2026 por una línea que dice que se revisan varias veces al día y cuándo fue la última revisión; ver `docs/README.md`).
 - **`/alertas`**: todas, filtrables por `?tipo=` (sin JS). Un tipo desconocido muestra el listado completo con un aviso.
 - Lectura con `"use cache"` + `cacheLife("minutes")`.
 

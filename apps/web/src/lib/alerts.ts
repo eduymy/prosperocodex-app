@@ -49,8 +49,6 @@ export type Alert = {
   imageUrl: string | null;
 };
 
-/** Hours after which the last alerts-build run is considered late (RF12). */
-export const STALE_AFTER_HOURS = 3;
 /** Number of alerts in the dashboard block (RF12). */
 export const HOME_LIMIT = 5;
 
@@ -105,12 +103,6 @@ export function formatAge(date: string, now: Date = new Date()): string {
   return days === 1 ? "hace 1 día" : `hace ${days} días`;
 }
 
-/** True when there is no successful alerts-build run or it is older than STALE_AFTER_HOURS. */
-export function isStale(lastBuildAt: string | null, now: Date = new Date()): boolean {
-  if (lastBuildAt === null) return true;
-  return now.getTime() - new Date(lastBuildAt).getTime() > STALE_AFTER_HOURS * 3600_000;
-}
-
 /** "14.42", "4.03–13.60" or "13.60 en adelante"; null without firmware. */
 export function alertFirmware(a: Pick<Alert, "firmwareMin" | "firmwareMax">): { text: string; href: string } | null {
   const { firmwareMin: min, firmwareMax: max } = a;
@@ -126,4 +118,5 @@ export function alertFirmware(a: Pick<Alert, "firmwareMin" | "firmwareMax">): { 
 }
 
 export const emptyMessage = (ttlDays: number) => `Sin alertas en los últimos ${ttlDays} días.`;
-export const STALE_MESSAGE = "Las alertas pueden no estar al día.";
+/** The cron is hourly, but GitHub skips many runs: in practice, every 5–8 h. Do not promise "cada hora". */
+export const REFRESH_MESSAGE = "Las alertas se revisan varias veces al día.";

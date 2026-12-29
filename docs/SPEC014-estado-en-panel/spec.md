@@ -10,7 +10,7 @@ Hoy `/estado` muestra a cualquier visitante si la base de datos responde y cuál
 
 El usuario (18-12-2026) no quiere que un visitante cualquiera vea el estado interno. Ese estado es información de operación y su sitio es el panel.
 
-Los avisos públicos de datos desfasados no cambian. Por ejemplo, "Las alertas pueden no estar al día" en `/alertas`: es información para el lector, no estado interno.
+Los avisos públicos de datos desfasados no cambian. Por ejemplo, "Las alertas pueden no estar al día" en `/alertas`: es información para el lector, no estado interno. (Ese aviso se retiró el 29-12-2026; ver `docs/README.md`.)
 
 ## Objetivo
 Que el estado del sistema solo lo vea el administrador, dentro del inicio del panel. La web pública no lo enlaza ni lo muestra, y `/api/health` solo dice si el servicio funciona.

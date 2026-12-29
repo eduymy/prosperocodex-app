@@ -4,7 +4,6 @@ import {
   buildAlerts,
   emptyMessage,
   formatAge,
-  isStale,
   parseAlertType,
   presentTypes,
   type AlertRow,
@@ -81,14 +80,6 @@ describe("parseAlertType", () => {
     ["NEW_APP", "invalid"],
   ])("%j → %j", (param, expected) => {
     expect(parseAlertType(param as string | string[] | undefined)).toBe(expected);
-  });
-});
-
-describe("isStale", () => {
-  it("warns without a run or when the last run is older than 3 h", () => {
-    expect(isStale(null, NOW)).toBe(true);
-    expect(isStale("2026-12-16T08:59:00Z", NOW)).toBe(true);
-    expect(isStale("2026-12-16T09:30:00Z", NOW)).toBe(false);
   });
 });
 
