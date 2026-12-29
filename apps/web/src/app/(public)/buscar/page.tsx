@@ -5,8 +5,10 @@ import {
   SearchForm,
   type SearchFormFilters,
 } from "@/components/search/search-form";
+import { RadarAnswer } from "@/components/search/radar-answer";
 import { SearchResults } from "@/components/search/search-results";
 import { SiteHeader } from "@/components/site-header";
+import { getLatestFirmware } from "@/lib/get-radar";
 import { getSearchData } from "@/lib/get-search";
 import {
   buildSearchResponse,
@@ -14,6 +16,7 @@ import {
   parseSearchParams,
   type ParsedSearchFilters,
 } from "@/lib/search";
+import { canonicalFirmware, planFirmware } from "@/lib/search-firmware";
 
 export const metadata: Metadata = { title: "Buscar · Prospero Codex" };
 
@@ -39,6 +42,7 @@ async function SearchBlock({
   const params = await searchParams;
   const q = first(params.q) ?? "";
   const fw = first(params.fw) ?? "";
+  const sinfw = first(params.sinfw);
   const parsed = parseSearchParams(q, fw);
   // No query yet: explain, do not complain.
   if (q.trim() === "") {
@@ -71,7 +75,7 @@ async function SearchBlock({
     now,
   );
   // Remount the form when the URL changes, so its unchecked/checked state follows the chips and links.
-  const formKey = JSON.stringify([q, fw, filters.filters]);
+  const formKey = JSON.stringify([q, fw, sinfw, filters.filters]);
 
   if (!parsed.ok) {
     return (
@@ -81,6 +85,7 @@ async function SearchBlock({
           idPrefix="buscar"
           q={q}
           fw={fw}
+          sinfw={canonicalFirmware(sinfw)}
           withFirmware
           error={parsed.error}
           filters={formFilters(filters)}
@@ -89,7 +94,16 @@ async function SearchBlock({
     );
   }
 
-  const data = await getSearchData(parsed.value, filters);
+  // SPEC009 / D2: the firmware chosen in the form, else the one written in the question.
+  const plan = planFirmware({
+    q: parsed.value.q,
+    fw,
+    sinfw,
+    latest: fw.trim() === "" ? await getLatestFirmware() : null,
+  });
+  const searchParamsWithFirmware =
+    plan.detected === null ? parsed.value : { ...parsed.value, fw: Number(plan.detected) };
+  const data = await getSearchData(searchParamsWithFirmware, filters);
 
   return (
     <div className="flex flex-col gap-4">
@@ -98,6 +112,7 @@ async function SearchBlock({
         idPrefix="buscar"
         q={parsed.value.q}
         fw={fw}
+        sinfw={plan.discarded}
         withFirmware
         filters={formFilters(filters)}
       />
@@ -107,10 +122,14 @@ async function SearchBlock({
           applied={data.applied}
           filterWarnings={data.warnings}
           fw={fw}
+          sinfw={plan.discarded}
+          detectedFirmware={plan.detected}
+          firmwareSuggestions={plan.suggestions}
+          radar={plan.firmware && <RadarAnswer firmware={plan.firmware} query={data.corrected ?? parsed.value.q} />}
           response={buildSearchResponse({
-            params: parsed.value,
+            params: searchParamsWithFirmware,
             rows: data.rows,
-            degraded: data.degraded,
+            corrected: data.corrected,
             staleDays: data.staleDays,
             now,
           })}
@@ -125,6 +144,31 @@ async function SearchBlock({
   );
 }
 
+/**
+ * SPEC009 / RF7 — What the prerendered page holds while the search streams in, and all there is without
+ * JavaScript (the streamed part needs a script to appear). With JavaScript the form is `invisible`: it
+ * only reserves its space, so nothing typed in it can be lost when the real one replaces it. Without it,
+ * the `<noscript>` style shows the form, which is a plain GET.
+ */
+function SearchFallback() {
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="relative">
+        <p className="search-loading absolute inset-x-0 top-0 text-sm text-muted-foreground">Cargando el buscador…</p>
+        <div className="search-static invisible">
+          <SearchForm idPrefix="buscar-estatico" withFirmware />
+        </div>
+      </div>
+      <noscript>
+        <style>{".search-static{visibility:visible}.search-loading{display:none}"}</style>
+        <p className="text-sm text-muted-foreground">
+          Puedes enviar la búsqueda, pero para ver los resultados hay que activar JavaScript.
+        </p>
+      </noscript>
+    </div>
+  );
+}
+
 /** SPEC007 / RF7 — Public source search: `/buscar?q=…&fw=…`, a native GET form with the URL as state. */
 export default function SearchPage({ searchParams }: PageProps<"/buscar">) {
   return (
@@ -133,30 +177,16 @@ export default function SearchPage({ searchParams }: PageProps<"/buscar">) {
       <main
         id="contenido"
         tabIndex={-1}
-        className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 py-8 focus:outline-none sm:px-8"
+        className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 px-4 py-4 focus:outline-none sm:gap-6 sm:px-8 sm:py-8"
       >
         <header>
-          <h1 className="font-display text-3xl font-bold">Buscar en las fuentes</h1>
-          <p className="text-muted-foreground">
+          <h1 className="font-display text-2xl font-bold sm:text-3xl">Buscar en las fuentes</h1>
+          <p className="text-muted-foreground max-sm:sr-only">
             README, releases y vídeos de la scene de PS5, ordenados por
             relevancia y vigencia.
           </p>
         </header>
-        <Suspense
-          fallback={
-            <>
-              <p className="text-sm text-muted-foreground">
-                Cargando el buscador…
-              </p>
-              <noscript>
-                <p className="text-sm text-muted-foreground">
-                  El buscador necesita JavaScript para mostrar el formulario y
-                  los resultados.
-                </p>
-              </noscript>
-            </>
-          }
-        >
+        <Suspense fallback={<SearchFallback />}>
           <SearchBlock searchParams={searchParams} />
         </Suspense>
       </main>

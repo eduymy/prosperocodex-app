@@ -18,6 +18,8 @@ type Props = {
   idPrefix: string;
   q?: string;
   fw?: string;
+  /** SPEC009: discarded detected firmware; travels as a hidden field while `fw` is empty. */
+  sinfw?: string | null;
   /** Adds the optional firmware field (the home box only asks for the query). */
   withFirmware?: boolean;
   error?: string | null;
@@ -52,6 +54,7 @@ export function SearchForm({
   idPrefix,
   q,
   fw,
+  sinfw,
   withFirmware = false,
   error,
   autoFocus,
@@ -60,7 +63,8 @@ export function SearchForm({
   const errorId = `${idPrefix}-error`;
   // The firmware message is the only one about the second field; any other error is about the query.
   const fwError = Boolean(error?.startsWith("Firmware"));
-  // Folded in a native <details> (open when something is set), so the filters do not push the results down on mobile.
+  // Folded in a native <details>, so the filters do not push the results down on mobile. It stays closed with
+  // filters set: the count here and the chips above the results say which ones.
   const activeCount = filters
     ? (filters.order !== "relevancia" ? 1 : 0) +
       filters.sources.length +
@@ -75,7 +79,7 @@ export function SearchForm({
         action="/buscar"
         method="get"
         role="search"
-        className="flex flex-wrap items-end gap-3"
+        className="flex flex-wrap items-end gap-2 sm:gap-3"
       >
         <div className="flex min-w-[min(14rem,100%)] flex-1 flex-col gap-1.5">
           <Label htmlFor={`${idPrefix}-q`}>
@@ -97,7 +101,8 @@ export function SearchForm({
           />
         </div>
         {withFirmware && (
-          <div className="flex flex-col gap-1.5">
+          // Label beside the field on phones, to save a line.
+          <div className="flex flex-wrap items-center gap-2 sm:flex-col sm:items-stretch sm:gap-1.5">
             <Label htmlFor={`${idPrefix}-fw`}>Firmware (opcional)</Label>
             <Input
               id={`${idPrefix}-fw`}
@@ -108,18 +113,17 @@ export function SearchForm({
               autoComplete="off"
               aria-invalid={fwError ? true : undefined}
               aria-describedby={error ? errorId : undefined}
-              className="w-28 font-mono"
+              className="w-20 font-mono sm:w-28"
             />
           </div>
         )}
+        {sinfw && !fw && <input type="hidden" name="sinfw" value={sinfw} />}
         <Button type="submit">
           <Search aria-hidden />
           Buscar
         </Button>
         {filters && (
-          <details
-            open={activeCount > 0}
-            className="group w-full border-t border-border pt-3"
+          <details className="group w-full sm:border-t sm:border-border sm:pt-3"
           >
             <summary className="flex min-h-6 w-fit cursor-pointer items-center gap-2 rounded-sm text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background">
               <ChevronDown

@@ -7,7 +7,6 @@ import {
   videoUrlAt,
   highlightParts,
   makeSnippet,
-  normalizeQuery,
   parseSearchParams,
   sourceKindLabel,
   type SearchRow,
@@ -36,6 +35,7 @@ const row = (over: Partial<SearchRow> = {}): SearchRow => ({
 
 describe("parseSearchParams", () => {
   it("accepts a valid query and defaults", () => {
+    expect(parseSearchParams("\0kstuff\u0007", null)).toMatchObject({ ok: true, value: { q: "kstuff" } });
     expect(parseSearchParams("  kstuff   10.01 ", null)).toEqual({
       ok: true,
       value: { q: "kstuff 10.01", fw: null, limit: 10 },
@@ -83,12 +83,6 @@ describe("parseSearchParams", () => {
   });
 });
 
-describe("normalizeQuery", () => {
-  it("lowercases and collapses spaces", () => {
-    expect(normalizeQuery("  KStuff   10.01 ")).toBe("kstuff 10.01");
-  });
-});
-
 describe("firmwareRangeLabel", () => {
   it("covers every shape", () => {
     expect(firmwareRangeLabel(null, null)).toBe("no depende del firmware");
@@ -100,7 +94,7 @@ describe("firmwareRangeLabel", () => {
 });
 
 describe("buildWarnings", () => {
-  const opts = { staleDays: 180, degraded: false, now };
+  const opts = { staleDays: 180, now };
 
   it("has no warnings for a fresh, matching result", () => {
     expect(buildWarnings([row()], opts)).toEqual([]);
@@ -125,11 +119,6 @@ describe("buildWarnings", () => {
   it("warns when some result is for another firmware", () => {
     const w = buildWarnings([row(), row({ firmware_match: false })], opts);
     expect(w.map((x) => x.kind)).toEqual(["other_firmware"]);
-  });
-
-  it("warns when degraded, first", () => {
-    const w = buildWarnings([row({ firmware_match: false })], { ...opts, degraded: true });
-    expect(w.map((x) => x.kind)).toEqual(["degraded", "other_firmware"]);
   });
 
   it("has no stale warning without results", () => {
@@ -158,6 +147,32 @@ describe("makeSnippet", () => {
   });
 });
 
+describe("highlightParts (SPEC009 / T10b)", () => {
+  const marked = (text: string, q: string) => highlightParts(text, q).filter((p) => p.match).map((p) => p.text);
+
+  it("skips stopwords and never matches inside a word", () => {
+    expect(marked("Today: how to enjoy it en la PS5", "how to en la")).toEqual([]);
+    expect(marked("akstuff kstuff", "kstuff")).toEqual(["kstuff"]);
+    expect(marked("psn ps", "ps")).toEqual(["ps"]);
+  });
+
+  it("matches the start of a word, ignoring accents and capitals", () => {
+    expect(marked("Jailbreaks and INSTALACIÓN", "jailbreak instalacion")).toEqual(["Jailbreak", "INSTALACIÓN"]);
+    expect(marked("versión", "VERSION")).toEqual(["versión"]);
+  });
+
+  it("matches versions whole", () => {
+    expect(marked("19.00 9.001 1.9.00 v9.00 9.00.", "9.00?")).toEqual(["9.00", "9.00"]);
+  });
+
+  it("does not center the snippet on a stopword, and cuts the cleaned text", () => {
+    const content = `how to ${"word ".repeat(200)}**kstuff** here ${"tail ".repeat(100)}`;
+    const snippet = makeSnippet(content, "how to kstuff");
+    expect(snippet).toContain("kstuff here");
+    expect(snippet).not.toContain("*");
+  });
+});
+
 describe("highlightParts", () => {
   it("flags the matching terms, case-insensitively", () => {
     expect(highlightParts("Run KStuff on 10.01", "kstuff 10.01")).toEqual([
@@ -182,7 +197,6 @@ describe("buildSearchResponse", () => {
     const body = buildSearchResponse({
       params: { q: "kstuff", fw: 10.1, limit: 10 },
       rows: [row({ firmware_min: 4.3, firmware_max: null })],
-      degraded: false,
       staleDays: 180,
       now,
     });
@@ -209,13 +223,29 @@ describe("buildSearchResponse", () => {
     const body = buildSearchResponse({
       params: { q: "kstuff", fw: null, limit: 10 },
       rows: [],
-      degraded: true,
       staleDays: 180,
       now,
     });
     expect(body.firmware).toBeNull();
     expect(body.results).toEqual([]);
-    expect(body.warnings.map((w) => w.kind)).toEqual(["degraded"]);
+    expect(body.warnings).toEqual([]);
+    expect(body.degraded).toBe(false);
+    expect(body.corrected_query).toBeNull();
+  });
+});
+
+describe("corrected_query (SPEC009)", () => {
+  it("reports the corrected text and cuts the snippet around it", () => {
+    const content = `${"word ".repeat(200)}kstuff here ${"tail ".repeat(100)}`;
+    const body = buildSearchResponse({
+      params: { q: "kstuf", fw: null, limit: 10 },
+      rows: [row({ content, corrected_query: "kstuff" })],
+      staleDays: 180,
+      now,
+    });
+    expect(body.query).toBe("kstuf");
+    expect(body.corrected_query).toBe("kstuff");
+    expect(body.results[0].snippet).toContain("kstuff here");
   });
 });
 
@@ -267,7 +297,6 @@ describe("buildSearchResponse with transcripts (SPEC008)", () => {
         row({ source_kind: "youtube_transcript", source_url: "https://www.youtube.com/watch?v=abcdefghijk", start_seconds: 90 }),
         row(),
       ],
-      degraded: false,
       staleDays: 180,
       now,
     });

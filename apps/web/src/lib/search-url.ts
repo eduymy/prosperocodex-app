@@ -6,15 +6,18 @@ export type SearchHrefInput = {
   q: string;
   /** Raw firmware text as typed (kept as is). */
   fw?: string;
+  /** SPEC009: detected version the user discarded; dropped once `fw` is chosen. */
+  sinfw?: string | null;
   order?: SearchOrder;
   applied?: readonly AppliedFilter[];
 };
 
 /** `/buscar?q=…&fw=…&orden=fecha&fuente=…`. `orden` is omitted when it is the default. */
-export function searchHref({ q, fw, order, applied = [] }: SearchHrefInput): string {
+export function searchHref({ q, fw, sinfw, order, applied = [] }: SearchHrefInput): string {
   const sp = new URLSearchParams();
   sp.set("q", q);
   if (fw && fw.trim() !== "") sp.set("fw", fw.trim());
+  else if (sinfw) sp.set("sinfw", sinfw);
   if (order && order !== "relevancia") sp.set("orden", order);
   for (const f of applied) sp.append(f.type, f.value);
   return `/buscar?${sp.toString()}`;

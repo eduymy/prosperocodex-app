@@ -25,6 +25,21 @@ describe("search URLs", () => {
     expect(searchHref({ q: "kstuff", fw: " ", order: "relevancia" })).toBe("/buscar?q=kstuff");
   });
 
+  it("keeps sinfw through every link, and drops it once a firmware is chosen (SPEC009)", () => {
+    const input = { q: "jailbreak 9.00", sinfw: "9.00", applied };
+    for (const href of [
+      searchHref(input),
+      removeFilterHref(input, { type: "desde", value: "mes" }),
+      clearFiltersHref(input),
+      onlyHref(input, { type: "canal", value: "UC1" }),
+    ]) {
+      const sp = new URL(href, "http://x").searchParams;
+      expect(sp.get("sinfw")).toBe("9.00");
+      expect(sp.has("fw")).toBe(false);
+    }
+    expect(searchHref({ ...input, fw: "10.01" })).not.toContain("sinfw");
+  });
+
   it("removes only the chosen pair (one source of several)", () => {
     const sp = new URL(removeFilterHref(base, { type: "fuente", value: "release" }), "http://x").searchParams;
     expect(sp.getAll("fuente")).toEqual(["video"]);

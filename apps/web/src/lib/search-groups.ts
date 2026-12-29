@@ -1,13 +1,16 @@
 import type { SearchOrder, SearchResult } from "./search";
 
-/** SPEC013 / RF4 — Fragments of the same document grouped in one card. Pure, the API contract is untouched. */
+/** SPEC013 / RF4 — Fragments of the same source grouped in one card. Pure. */
 
 export type ResultGroup = {
-  /** Identity of the document: its source URL (every chunk of a document shares it). */
+  /** Identity of the source: its URL (shared by every chunk of a document, and by a video and its transcript). */
   key: string;
   /** Best fragment: the card's title, citation, dates, status and firmware come from it. */
   best: SearchResult;
-  /** All fragments of the document, best score first (includes `best`). */
+  /**
+   * All fragments of the card (includes `best`): best score first, except the transcript ones, which
+   * come last and by minute (SPEC009 / RF6). `best` need not be the first one.
+   */
   fragments: SearchResult[];
   /** True only if every fragment matches the requested firmware. */
   firmwareMatch: boolean;
@@ -26,12 +29,6 @@ export type OlderRelease = {
   firmware_min: string | null;
   firmware_max: string | null;
 };
-
-/**
- * SPEC008 — A video and its transcript share `source_url`, but they are two documents: the video card
- * (title and description) and a transcript card (timestamped fragments) stay apart.
- */
-const groupKey = (r: SearchResult) => (r.source_kind === "youtube_transcript" ? `${r.source_url}#transcript` : r.source_url);
 
 /**
  * SPEC015 / T4 — `external_id` does not reach the result, so the repo is deduced from the source URL:
@@ -114,19 +111,25 @@ export function groupResults(results: SearchResult[], options: { order?: SearchO
     .map((x) => x.c.g);
 }
 
-/** Groups results by document. Documents ordered by their best fragment, fragments by score (stable on ties). */
+const isTranscript = (r: SearchResult) => r.source_kind === "youtube_transcript";
+
+/**
+ * Groups results by source URL, so a video and its transcript are one card (SPEC009 / D4, the same as
+ * `search_sources` counts them). Cards ordered by their best fragment (stable on ties).
+ */
 function groupDocuments(results: SearchResult[]): ResultGroup[] {
   const byKey = new Map<string, SearchResult[]>();
   for (const r of results) {
-    const key = groupKey(r);
-    const list = byKey.get(key);
+    const list = byKey.get(r.source_url);
     if (list) list.push(r);
-    else byKey.set(key, [r]);
+    else byKey.set(r.source_url, [r]);
   }
   const groups: ResultGroup[] = [];
   for (const [key, list] of byKey) {
-    const fragments = list.map((r, i) => ({ r, i })).sort((a, b) => b.r.score - a.r.score || a.i - b.i).map((x) => x.r);
-    groups.push({ key, best: fragments[0], fragments, firmwareMatch: fragments.every((f) => f.firmware_match) });
+    const byScore = list.map((r, i) => ({ r, i })).sort((a, b) => b.r.score - a.r.score || a.i - b.i).map((x) => x.r);
+    const byMinute = byScore.filter(isTranscript).sort((a, b) => (a.start_seconds ?? Infinity) - (b.start_seconds ?? Infinity));
+    const fragments = [...byScore.filter((r) => !isTranscript(r)), ...byMinute];
+    groups.push({ key, best: byScore[0], fragments, firmwareMatch: list.every((f) => f.firmware_match) });
   }
   return groups
     .map((g, i) => ({ g, i }))

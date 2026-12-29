@@ -58,6 +58,15 @@ export async function getRadarData(fw: string | null): Promise<RadarData> {
   }
 }
 
+/**
+ * SPEC009 — Last published firmware (`firmware_info`), from the radar loader and its cache. Null when
+ * there is no data or it fails.
+ */
+export async function getLatestFirmware(): Promise<number | null> {
+  const data = await getRadarData(null);
+  return data.ok && data.info ? Number(data.info.latest_firmware) : null;
+}
+
 export type RadarOverviewData =
   | { ok: true; info: FirmwareInfo; overview: Overview }
   | { ok: false };

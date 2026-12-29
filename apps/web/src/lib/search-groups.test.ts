@@ -50,16 +50,39 @@ describe("groupResults", () => {
     expect(groupResults([r("b", 1)])[0].firmwareMatch).toBe(true);
   });
 
-  it("keeps a video and its transcript in separate cards, transcript fragments together", () => {
+  describe("a video and its transcript (SPEC009 / CA9, CA13)", () => {
     const url = "https://www.youtube.com/watch?v=abcdefghijk";
-    const groups = groupResults([
-      r(url, 0.9, { source_kind: "youtube" }),
-      r(url, 0.8, { source_kind: "youtube_transcript", start_seconds: 60 }),
-      r(url, 0.7, { source_kind: "youtube_transcript", start_seconds: 120 }),
-    ]);
-    expect(groups).toHaveLength(2);
-    expect(groups[0].best.source_kind).toBe("youtube");
-    expect(groups[1].fragments.map((f) => f.start_seconds)).toEqual([60, 120]);
+    const video = (score: number) => r(url, score, { source_kind: "youtube" });
+    const part = (score: number, start_seconds: number) => r(url, score, { source_kind: "youtube_transcript", start_seconds });
+
+    it("are one card: the description first, then the fragments by minute", () => {
+      const groups = groupResults([part(0.9, 1290), video(0.5), part(0.7, 754)]);
+      expect(groups).toHaveLength(1);
+      expect(groups[0].best.start_seconds).toBe(1290);
+      expect(groups[0].fragments.map((f) => f.start_seconds)).toEqual([null, 754, 1290]);
+    });
+
+    it("work with only one of the two", () => {
+      expect(groupResults([video(0.5)])[0].fragments).toHaveLength(1);
+      expect(groupResults([part(0.9, 120), part(0.8, 60)])[0].fragments.map((f) => f.start_seconds)).toEqual([60, 120]);
+    });
+
+    it("keeps the order between cards by their best fragment", () => {
+      const groups = groupResults([part(0.9, 500), r("a", 0.8), part(0.1, 10), r("b", 0.95)]);
+      expect(groups.map((g) => g.key)).toEqual(["b", url, "a"]);
+    });
+
+    it("counts sources as search_sources does: releases of a repo, README and video", () => {
+      const repo = "https://github.com/o/r";
+      const groups = groupResults([
+        r(`${repo}/releases/tag/v1`, 0.9),
+        r(`${repo}/releases/tag/v2`, 0.8),
+        r(repo, 0.7),
+        video(0.6),
+        part(0.5, 5),
+      ]);
+      expect(groups).toHaveLength(3);
+    });
   });
 
   it("does not lose any fragment", () => {
@@ -107,7 +130,7 @@ describe("groupResults: releases per repo (kstuff)", () => {
       firmware_max: "9.60",
     });
     expect(groups.find((g) => g.key === base)!.older_releases).toBeUndefined();
-    expect(groups).toHaveLength(4); // releases card, README, other repo, transcript
+    expect(groups).toHaveLength(4); // releases card, README, other repo, video
   });
 
   it("with firmware: the newest release valid for it is the main one", () => {
@@ -144,7 +167,7 @@ describe("groupResults: releases per repo (kstuff)", () => {
     expect([...published].sort((a, b) => b - a)).toEqual(published);
   });
 
-  it("keeps the transcript apart and does not lose fragments", () => {
+  it("keeps the video card and does not lose fragments", () => {
     const groups = groupResults(input());
     expect(groups.some((g) => g.best.source_kind === "youtube_transcript")).toBe(true);
     // Fragments of the other releases are summarised in older_releases; the card keeps the main release's fragments.

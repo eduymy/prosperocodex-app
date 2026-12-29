@@ -1,6 +1,8 @@
 import { youtubeVideoId } from "./alerts-layout";
 import { format,InvalidFirmwareError, parse } from "./firmware";
+import { detectFirmware, type FirmwareDetection } from "./firmware-detection";
 import { groupResults, type OlderRelease } from "./search-groups";
+import { cleanMarkup } from "./snippet-text";
 import type { ValidityStatus } from "./status";
 
 /** SPEC007 / RF6, RF7 — Pure logic of the search: validation, warnings, snippets and response shape. */
@@ -22,7 +24,8 @@ export function parseSearchParams(
   fw: string | null | undefined,
   limit?: string | null,
 ): ParsedSearchParams {
-  const query = (q ?? "").trim().replace(/\s+/g, " ");
+  // Control characters too: PostgreSQL rejects a null one.
+  const query = (q ?? "").replace(/[\s\p{Cc}]+/gu, " ").trim();
   if (query.length < MIN_QUERY_LENGTH) {
     return { ok: false, error: `La consulta debe tener al menos ${MIN_QUERY_LENGTH} caracteres.` };
   }
@@ -52,10 +55,7 @@ export function parseSearchParams(
   return { ok: true, value: { q: query, fw: firmware, limit: max } };
 }
 
-/** Key of the embedding cache: lowercase with collapsed spaces. */
-export const normalizeQuery = (q: string) => q.trim().toLowerCase().replace(/\s+/g, " ");
-
-/** One row of `public.search_chunks` (numerics arrive as numbers from PostgREST). */
+/** One row of `public.search_sources` (numerics arrive as numbers from PostgREST). */
 export type SearchRow = {
   chunk_id: string;
   document_id: string;
@@ -75,12 +75,15 @@ export type SearchRow = {
   start_seconds: number | null;
   /** SPEC015 / T1b: YouTube channel id (`UC…`) on video and transcript rows, else null. */
   channel_id?: string | null;
+  /** SPEC009: the text really searched when a mistyped name was corrected, else null. */
+  corrected_query?: string | null;
 };
 
-export type SearchWarning = { kind: "stale" | "other_firmware" | "degraded" | "filter"; message: string };
+export type SearchWarning = { kind: "stale" | "other_firmware" | "filter"; message: string };
 
 export type SearchResult = {
   title: string;
+  /** Plain text: Markdown and HTML are stripped (SPEC009); empty when the fragment has no text. */
   snippet: string;
   source_url: string;
   source_kind: string;
@@ -116,7 +119,12 @@ export type SearchGroup = {
 export type SearchResponse = {
   query: string;
   firmware: string | null;
+  /** SPEC009 / RF5: firmware written in the question, never applied here; `none` when `fw` was sent. */
+  detected_firmware: FirmwareDetection;
+  /** Always false since SPEC009 (no provider to fail); kept for the contract. */
   degraded: boolean;
+  /** SPEC009 (additive): what was searched instead of `query`, or null. */
+  corrected_query: string | null;
   warnings: SearchWarning[];
   results: SearchResult[];
   /** SPEC015 */
@@ -148,20 +156,14 @@ export function firmwareRangeLabel(min: string | null, max: string | null): stri
 }
 
 /**
- * Warnings shown above the results (rule 2): the best source is older than `staleDays`, some results
- * are for another firmware, or the search ran without the vector part.
+ * Warnings shown above the results (rule 2): the best source is older than `staleDays`, or some
+ * results are for another firmware.
  */
 export function buildWarnings(
   rows: Pick<SearchRow, "published_at" | "firmware_match">[],
-  options: { staleDays: number; degraded: boolean; now: Date },
+  options: { staleDays: number; now: Date },
 ): SearchWarning[] {
   const warnings: SearchWarning[] = [];
-  if (options.degraded) {
-    warnings.push({
-      kind: "degraded",
-      message: "Búsqueda simplificada: solo se ha buscado por palabras, así que puede faltar algún resultado relevante.",
-    });
-  }
   const best = rows[0];
   if (best) {
     const days = ageInDays(best.published_at, options.now);
@@ -182,21 +184,62 @@ export function buildWarnings(
   return warnings;
 }
 
+/**
+ * Words that neither highlight nor decide where a snippet is cut. Same list as `stopwords` in
+ * `public.search_concepts` (supabase/migrations/20261229000300_search_sources.sql), without accents.
+ */
+const STOPWORDS = new Set(
+  (
+    "a al algo como con cual cuales cuando de del desde donde el ella en entre era es esa ese eso esta " +
+    "este esto estan hace hacer hago hacemos hay la las le les lo los mas me mi mis muy necesito necesita " +
+    "no o para pero por porque puede puedo pueden puedes que quien quiero quisiera se ser si sin sirve " +
+    "sobre son su sus tambien te tengo tiene tu un una uno unos unas usar uso y ya yo " +
+    "about an and any are as at be been but by can could do does for from get has have how i if in into " +
+    "is it its my need needs of on or should so that the their them there these this to us use using " +
+    "want was we what when where which who why will with would you your " +
+    "diferencia diferencias difference differences entre between vs versus"
+  ).split(" "),
+);
+
+/** Lowercase without accents, one character for each one of the input so positions still match. */
+const fold = (s: string) =>
+  s.replace(/[\s\S]/g, (c) => {
+    const plain = c.normalize("NFD")[0].toLowerCase();
+    return plain.length === 1 ? plain : c;
+  });
+
 const terms = (q: string) =>
-  [...new Set(q.toLowerCase().split(/[^\p{L}\p{N}.]+/u).filter((t) => t.length >= 2))].sort((a, b) => b.length - a.length);
+  [...new Set(fold(q.normalize("NFC")).split(/[^\p{L}\p{N}.]+/u).map((t) => t.replace(/^\.+|\.+$/g, "")))]
+    .filter((t) => t.length >= 2 && !STOPWORDS.has(t))
+    .sort((a, b) => b.length - a.length);
 
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-/** Collapses whitespace and cuts about `length` characters around the first match of the query. */
+/**
+ * A term matches at the start of a word ("jailbreak" in "Jailbreaks"), never inside one; a short one
+ * only as a whole word, and a version neither inside a longer number nor missing its "v".
+ */
+function termPattern(list: string[]): RegExp {
+  const each = list.map((t) => {
+    const end = /\p{N}$/u.test(t) ? "(?!\\p{N})" : t.length < 3 ? "(?![\\p{L}\\p{N}])" : "";
+    const start = /^\p{N}/u.test(t)
+      ? "(?:(?<![\\p{L}\\p{N}]|\\p{N}\\.)|(?<=(?<![\\p{L}\\p{N}])v))"
+      : "(?<![\\p{L}\\p{N}])";
+    return `${start}${escapeRegExp(t)}${end}`;
+  });
+  return new RegExp(each.join("|"), "gu");
+}
+
+/**
+ * Plain text of the fragment (no Markdown or HTML), cut to about `length` characters around the first
+ * match of the query. Cleaned before cutting.
+ */
 export function makeSnippet(content: string, q: string, length = SNIPPET_LENGTH): string {
-  const text = content.replace(/\s+/g, " ").trim();
+  const text = cleanMarkup(content);
   if (text.length <= length) return text;
-  const lower = text.toLowerCase();
-  const first = terms(q)
-    .map((t) => lower.indexOf(t))
-    .filter((i) => i >= 0)
-    .sort((a, b) => a - b)[0];
-  let start = first === undefined ? 0 : Math.max(0, first - Math.floor(length / 4));
+  const list = terms(q);
+  const found = list.length === 0 ? -1 : fold(text).search(termPattern(list));
+  let start = found < 0 ? 0 : Math.max(0, found - Math.floor(length / 4));
   let end = Math.min(text.length, start + length);
   start = Math.max(0, end - length);
   // Cut at word boundaries when it is cheap to do so.
@@ -215,11 +258,15 @@ export function makeSnippet(content: string, q: string, length = SNIPPET_LENGTH)
 export function highlightParts(snippet: string, q: string): { text: string; match: boolean }[] {
   const list = terms(q);
   if (list.length === 0) return [{ text: snippet, match: false }];
-  const pattern = new RegExp(`(${list.map(escapeRegExp).join("|")})`, "giu");
-  return snippet
-    .split(pattern)
-    .filter((text) => text !== "")
-    .map((text) => ({ text, match: list.includes(text.toLowerCase()) }));
+  const parts: { text: string; match: boolean }[] = [];
+  let done = 0;
+  for (const m of fold(snippet).matchAll(termPattern(list))) {
+    if (m.index > done) parts.push({ text: snippet.slice(done, m.index), match: false });
+    done = m.index + m[0].length;
+    parts.push({ text: snippet.slice(m.index, done), match: true });
+  }
+  if (done < snippet.length) parts.push({ text: snippet.slice(done), match: false });
+  return parts;
 }
 
 /**
@@ -253,19 +300,23 @@ const fwText =(v: number | null) => (v === null ? null : format(Number(v)));
 export function buildSearchResponse(input: {
   params: SearchParams;
   rows: SearchRow[];
-  degraded: boolean;
   staleDays: number;
   now: Date;
   order?: SearchOrder;
   applied?: AppliedFilter[];
   /** Messages for ignored filter values (from `parseSearchFilters`). */
   filterWarnings?: string[];
+  /** Last published firmware, for the detection (SPEC009); null or absent = unknown. */
+  latestFirmware?: number | null;
+  /** Text really searched (SPEC009): the rows carry it too, but there may be none. */
+  corrected?: string | null;
 }): SearchResponse {
-  const { params, rows, degraded, staleDays, now } = input;
+  const { params, rows, staleDays, now } = input;
+  const corrected = input.corrected ?? rows[0]?.corrected_query ?? null;
   const order = input.order ?? "relevancia";
   const results: SearchResult[] = rows.map((r) => ({
     title: r.title,
-    snippet: makeSnippet(r.content, params.q),
+    snippet: makeSnippet(r.content, corrected ?? params.q),
     source_url: r.source_url,
     source_kind: r.source_kind,
     published_at: r.published_at,
@@ -286,9 +337,11 @@ export function buildSearchResponse(input: {
   return {
     query: params.q,
     firmware: fwText(params.fw),
-    degraded,
+    detected_firmware: params.fw === null ? detectFirmware(params.q, input.latestFirmware ?? null) : { action: "none" },
+    degraded: false,
+    corrected_query: corrected,
     warnings: [
-      ...buildWarnings(rows, { staleDays, degraded, now }),
+      ...buildWarnings(rows, { staleDays, now }),
       ...(input.filterWarnings ?? []).map((message) => ({ kind: "filter" as const, message })),
     ],
     order,
@@ -314,7 +367,7 @@ export function buildSearchResponse(input: {
 export const SEARCH_ORDERS = ["relevancia", "fecha"] as const;
 export type SearchOrder = (typeof SEARCH_ORDERS)[number];
 
-/** Exactly the values `search_chunks_filtered(source_kinds)` understands. */
+/** Exactly the values `search_sources(source_kinds)` understands. */
 export const SEARCH_SOURCES = ["readme", "release", "video", "transcripcion", "manual"] as const;
 export type SearchSource = (typeof SEARCH_SOURCES)[number];
 
@@ -485,10 +538,9 @@ export function parseSearchFilters(raw: RawSearchFilters, now: Date): ParsedSear
   };
 }
 
-/** Arguments of `public.search_chunks_filtered` (same names as the SQL parameters; null = no filter). */
+/** Arguments of `public.search_sources` (same names as the SQL parameters; null = no filter). */
 export type FilteredSearchArgs = {
   query_text: string;
-  query_embedding: number[] | string | null;
   firmware: number | null;
   result_limit: number;
   source_kinds: SearchSource[] | null;
@@ -501,11 +553,9 @@ export type FilteredSearchArgs = {
 export function buildFilteredSearchArgs(
   params: SearchParams,
   filters: SearchFilters,
-  embedding: number[] | string | null,
 ): FilteredSearchArgs {
   return {
     query_text: params.q,
-    query_embedding: embedding,
     firmware: params.fw,
     result_limit: params.limit,
     source_kinds: filters.sources.length > 0 ? filters.sources : null,

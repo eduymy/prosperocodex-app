@@ -107,8 +107,8 @@ describe("buildFilteredSearchArgs", () => {
   const params = { q: "kstuff", fw: 10.01, limit: 10 };
   it("maps no filters to nulls and the default statuses", () => {
     const { filters } = parseSearchFilters({}, NOW);
-    expect(buildFilteredSearchArgs(params, filters, null)).toEqual({
-      query_text: "kstuff", query_embedding: null, firmware: 10.01, result_limit: 10,
+    expect(buildFilteredSearchArgs(params, filters)).toEqual({
+      query_text: "kstuff", firmware: 10.01, result_limit: 10,
       source_kinds: null, published_after: null, statuses: ["active", "warning"], repo: null, channel: null,
     });
   });
@@ -116,8 +116,8 @@ describe("buildFilteredSearchArgs", () => {
     const { filters } = parseSearchFilters(
       { fuente: "readme,video", desde: "semana", estado: "activo", repo: "o/r", canal: CH }, NOW,
     );
-    expect(buildFilteredSearchArgs({ ...params, fw: null }, filters, [0.1])).toEqual({
-      query_text: "kstuff", query_embedding: [0.1], firmware: null, result_limit: 10,
+    expect(buildFilteredSearchArgs({ ...params, fw: null }, filters)).toEqual({
+      query_text: "kstuff", firmware: null, result_limit: 10,
       source_kinds: ["readme", "video"], published_after: "2026-12-21T12:00:00.000Z",
       statuses: ["active"], repo: "o/r", channel: CH,
     });

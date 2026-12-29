@@ -39,7 +39,7 @@ describe("searchResponse", () => {
   });
 
   it("passes the parsed params to the loader and shapes the contract", async () => {
-    const data: SearchData = { ok: true, rows: [row], degraded: false, staleDays: 180, applied: [], warnings: [] };
+    const data: SearchData = { ok: true, rows: [row], corrected: null, staleDays: 180, applied: [], warnings: [] };
     const load = vi.fn().mockResolvedValue(data);
     const res = await searchResponse(raw(" kstuff ", "10.01", "5"), load, now);
     expect(load).toHaveBeenCalledWith({ q: "kstuff", fw: 10.01, limit: 5 }, expect.objectContaining({ applied: [] }));
@@ -50,13 +50,19 @@ describe("searchResponse", () => {
     expect(body.warnings).toEqual([]);
   });
 
-  it("answers 200 with degraded: true when the provider failed", async () => {
-    const data: SearchData = { ok: true, rows: [], degraded: true, staleDays: 180, applied: [], warnings: [] };
-    const res = await searchResponse(raw("kstuff"), vi.fn().mockResolvedValue(data), now);
-    expect(res.status).toBe(200);
+  it("keeps degraded as false and adds the corrected query (SPEC009)", async () => {
+    const data: SearchData = { ok: true, rows: [{ ...row, corrected_query: "kstuff" }], corrected: null, staleDays: 180, applied: [], warnings: [] };
+    const res = await searchResponse(raw("kstuf"), vi.fn().mockResolvedValue(data), now);
     const body = res.body as Exclude<typeof res.body, { error: string }>;
-    expect(body.degraded).toBe(true);
-    expect(body.warnings.map((w) => w.kind)).toEqual(["degraded"]);
+    expect(body.degraded).toBe(false);
+    expect(body.query).toBe("kstuf");
+    expect(body.corrected_query).toBe("kstuff");
+  });
+
+  it("says what was searched even without results (SPEC009)", async () => {
+    const data: SearchData = { ok: true, rows: [], corrected: "kstuff", staleDays: 180, applied: [], warnings: [] };
+    const res = await searchResponse(raw("kstuf"), vi.fn().mockResolvedValue(data), now);
+    expect(res.body).toMatchObject({ results: [], corrected_query: "kstuff" });
   });
 
   it("answers 503 when the database fails", async () => {
@@ -64,8 +70,40 @@ describe("searchResponse", () => {
     expect(res).toEqual({ status: 503, body: { error: "búsqueda no disponible" } });
   });
 
+  describe("SPEC009 detected_firmware", () => {
+    const ok: SearchData = { ok: true, rows: [], corrected: null, staleDays: 180, applied: [], warnings: [] };
+    const run = async (q: string, fw: string | null, latest: () => Promise<number | null>) => {
+      const load = vi.fn().mockResolvedValue(ok);
+      const res = await searchResponse(raw(q, fw), load, now, latest);
+      return { load, status: res.status, body: res.body as Exclude<typeof res.body, { error: string }> };
+    };
+
+    it("reports the detected firmware without applying it", async () => {
+      const { load, body } = await run("jailbreak 9.00", null, async () => 14.42);
+      expect(load.mock.calls[0][0].fw).toBeNull();
+      expect(body.firmware).toBeNull();
+      expect(body.detected_firmware).toEqual({ action: "apply", firmware: "9.00" });
+    });
+
+    it("says none and does not ask for the latest firmware when fw is sent", async () => {
+      const latest = vi.fn().mockResolvedValue(14.42);
+      const { body } = await run("jailbreak 9.00", "10.01", latest);
+      expect(body.firmware).toBe("10.01");
+      expect(body.detected_firmware).toEqual({ action: "none" });
+      expect(latest).not.toHaveBeenCalled();
+    });
+
+    it("keeps searching when the latest firmware cannot be read", async () => {
+      const { status, body } = await run("jailbreak 9.00", null, async () => {
+        throw new Error("down");
+      });
+      expect(status).toBe(200);
+      expect(body.detected_firmware).toEqual({ action: "suggest", firmwares: ["9.00"] });
+    });
+  });
+
   describe("SPEC015 contract", () => {
-    const ok = (rows: SearchRow[]): SearchData => ({ ok: true, rows, degraded: false, staleDays: 180, applied: [], warnings: [] });
+    const ok = (rows: SearchRow[]): SearchData => ({ ok: true, rows, corrected: null, staleDays: 180, applied: [], warnings: [] });
     const body = async (r: ReturnType<typeof raw> & { filters?: Record<string, string | string[]> }, rows = [row]) => {
       const load = vi.fn().mockResolvedValue(ok(rows));
       const res = await searchResponse(r, load, now);
@@ -82,7 +120,7 @@ describe("searchResponse", () => {
 
     it("keeps the old fields and adds only order, filters and groups without parameters", async () => {
       const { body: b } = await body(raw("kstuff"));
-      expect(Object.keys(b).sort()).toEqual(["degraded", "filters", "firmware", "groups", "order", "query", "results", "warnings"]);
+      expect(Object.keys(b).sort()).toEqual(["corrected_query", "degraded", "detected_firmware", "filters", "firmware", "groups", "order", "query", "results", "warnings"]);
       expect(b.order).toBe("relevancia");
       expect(b.filters).toEqual([]);
       expect(Object.keys(b.results[0]).sort()).toEqual(
