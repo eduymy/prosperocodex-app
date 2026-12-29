@@ -3,7 +3,7 @@
 Se empieza cuando SPEC022 esté cerrada. La migración va antes que la web, en su propio commit.
 
 - [x] **T1 — Punto de partida** (orquestador; CA5): once preguntas en `referencia-antes.json`, dos de ellas también con filtro de firmware, tomadas de producción el 28-12-2026.
-- [ ] **T2 — Función de búsqueda** (`backend`; RF8, D6, RNF1, RNF2; CA11): migración con la función nueva y sus índices, vocabulario de equivalencias y tests pgTAP. Mide el tiempo con un volumen de datos como el de producción.
+- [x] **T2 — Función de búsqueda** (`backend`; RF8, D6, RNF1, RNF2; CA11): migración con la función nueva y sus índices, vocabulario de equivalencias y tests pgTAP. Mide el tiempo con un volumen de datos como el de producción.
 - [ ] **T3 — Prueba de calidad** (orquestador; D8, CA5): tras aplicar la migración en producción, comparar las once preguntas llamando a la función nueva, antes de tocar la web. Si no llega al listón, se para y se consulta.
 - [ ] **T4 — Detección del firmware** (`frontend`; RF1, RF5, D1; CA1, CA6): función pura con sus tests, que distingue entre aplicar, sugerir y no hacer nada. El último firmware conocido sale de la BD.
 - [ ] **T5 — `/buscar` y API con la búsqueda nueva** (`frontend`, después de T3; RF5, RF8, D5; CA6): cargador sin Gemini y sin el aviso de búsqueda simplificada.

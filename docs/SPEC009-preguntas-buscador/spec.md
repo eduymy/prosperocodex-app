@@ -1,5 +1,5 @@
 # SPEC009 — Preguntas en el buscador
-Estado: approved   ·   Depende de: SPEC007, SPEC011, SPEC015, SPEC017, SPEC022
+Estado: in-progress   ·   Depende de: SPEC007, SPEC011, SPEC015, SPEC017, SPEC022
 
 ## Contexto
 Esta spec iba a ser un chat a dos columnas, con respuesta generada y vídeos relacionados. El 28-12-2026 el usuario decidió sustituirlo por mejoras en el buscador: los vídeos y sus transcripciones ya salen en `/buscar`, el radar ya responde qué funciona en cada firmware, y un texto generado podía sonar seguro partiendo de fuentes de otro firmware y gastaba cuota de Gemini.
@@ -29,6 +29,8 @@ Que el buscador funcione bien sin IA ni servicios de pago, y que quien escriba u
   - va detrás de "fw", "firmware" o "versión", o
   - está entre 3.00 y el último firmware conocido y no lleva una "v" delante.
 
+  Si "versión" acompaña al nombre de un programa, es la versión de ese programa y no se aplica: "versión 1.05" es un firmware, pero "kstuff versión 1.05" y "versión de kstuff 1.05" no (usuario, 29-12-2026). Se toma por programa cualquier palabra que no sea común ni general de la scene ("ps5", "jailbreak", "homebrew"…).
+
   En los demás casos (menor de 3.00, varias versiones o mención de PS4) no se aplica: se ofrece como sugerencia de un clic, salvo si se menciona PS4.
 - **D2 — Siempre a la vista y reversible.** Un aviso dice "Buscando para el firmware 9.00, que has escrito en la pregunta", con un enlace para buscar sin él. El firmware elegido en el formulario manda sobre el detectado.
 - **D3 — Lo verificado, encima.** Con firmware, sea detectado o elegido, un bloque breve muestra lo que funciona según el radar, con estado, fecha y fuente, y enlaza a `/firmware/[version]`. Solo entra la matriz verificada, no lo detectado sin revisar.
@@ -38,7 +40,7 @@ Que el buscador funcione bien sin IA ni servicios de pago, y que quien escriba u
   - se ignoran las palabras vacías en español y en inglés, y no hace falta que aparezcan todas las demás: cuantas más y más raras, más arriba;
   - vocabulario de equivalencias de la scene en los dos idiomas ("instalar" e "install", "partidas" y "saves"), corto y versionado en el repositorio;
   - las coincidencias en el título o en el nombre del proyecto pesan más;
-  - si no hay resultados, se prueba con nombres parecidos ("kstuf") y se avisa de qué se ha buscado.
+  - si una palabra no aparece en ninguna fuente, se busca con el nombre más parecido y se avisa de qué se ha buscado, aunque el resto de la pregunta sí dé resultados: "kstuf ps5" busca "kstuff ps5" (ampliado por el usuario, 29-12-2026). Una palabra que sí aparece no se corrige nunca.
 - **D7 — Los embeddings se retiran después.** Primero se despliega y se comprueba la búsqueda nueva. Luego `index` deja de calcularlos y se quita la clave de Gemini de Vercel. La columna y los datos se conservan, por si se quiere volver atrás.
 - **D8 — Listón de calidad.** Se compara con `referencia-antes.json`, tomada en producción con embeddings. Si en más de tres de las once preguntas las fuentes son claramente peores, se para y se decide con el usuario, sin desplegar.
 
@@ -67,7 +69,7 @@ Que el buscador funcione bien sin IA ni servicios de pago, y que quien escriba u
 Una función de búsqueda nueva, con los mismos filtros y columnas que `search_chunks_filtered`, que no se modifica. Puede necesitar un índice nuevo para el título y otro para los nombres parecidos. La API gana un campo aditivo.
 
 ## Criterios de aceptación
-- **CA1** — Tests de la detección: "jailbreak 9.00", "fw 2.50" y "10.01 homebrew" se aplican; "kstuff 1.05", "kstuff v4.10", "de 9.00 a 10.01" y "PS4 9.00" no (vitest).
+- **CA1** — Tests de la detección: "jailbreak 9.00", "fw 2.50", "versión 1.05" y "10.01 homebrew" se aplican; "kstuff 1.05", "kstuff versión 1.05", "kstuff versión 4.10", "kstuff v4.10", "de 9.00 a 10.01" y "PS4 9.00" no (vitest).
 - **CA2** — "how to jailbreak 9.00" muestra el aviso, los proyectos verificados para 9.00 y ningún resultado que solo valga para otro firmware, salvo que no haya fuentes para el suyo (navegador).
 - **CA3** — "Buscar sin este firmware" devuelve lo mismo que hoy y se mantiene al cambiar de filtro o de orden (navegador).
 - **CA4** — Con un firmware elegido en el formulario y otro en la pregunta manda el del formulario (navegador).
@@ -75,7 +77,7 @@ Una función de búsqueda nueva, con los mismos filtros y columnas que `search_c
 - **CA6** — `/api/search` conserva sus campos y sus filtros (vitest y `next start`).
 - **CA9** — Los fragmentos de un vídeo salen por minuto, y las tarjetas mantienen su orden (vitest y navegador).
 - **CA10** — Con JavaScript desactivado, el formulario de `/buscar` se ve y se envía, y con él activado no hay saltos al cargar (navegador).
-- **CA11** — Tests de la función: palabras vacías, pregunta larga, equivalencias en los dos idiomas, nombre con errata, título por delante, filtros, firmware y antigüedad (pgTAP).
+- **CA11** — Tests de la función: palabras vacías, pregunta larga, equivalencias en los dos idiomas, nombre con errata (solo y junto a otras palabras), título por delante, filtros, firmware y antigüedad (pgTAP).
 - **CA12** — En producción, sin `GEMINI_API_KEY` en Vercel, el buscador funciona con normalidad, y `index` termina en verde sin calcular embeddings.
 - **CA7** — RNF1 y RNF2 comprobados, revisión de `ux-design` y verificación completa en verde.
 - **CA8** — Producción y prueba del usuario.
