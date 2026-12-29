@@ -403,7 +403,7 @@ select pg_temp.repo(601, 'zqled-ng', 'zqled patches');
 select pg_temp.doc(602, 'github', 'zz/zqled-ng:release:1', 'https://github.com/zz/zqled-ng/releases/tag/v1',
                    'zz/zqled-ng v1', 'zqled release 1.05');
 select pg_temp.repo(603, 'zqother', 'zqled zqled zqled 1.05 among many other words of this long readme');
-select pg_temp.video(610, 'zqled 1.05 zqled 1.05 zqled 1.05');
+select pg_temp.video(610, 'zqled 1.05 zqled 1.05 zqled 1.05 zqled zqled');  -- more often than zqother: no tie
 create function pg_temp.order_of(q text) returns text language sql as $$
   select string_agg(regexp_replace(regexp_replace(source_url, '/releases/.*$', '#rel'), '^.*(/|=)', ''), ','
                     order by score desc, text_rank)
