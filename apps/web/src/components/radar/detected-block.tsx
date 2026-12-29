@@ -106,7 +106,7 @@ export async function DetectedBlock({ fw, compact = false }: { fw: string; compa
 }
 
 /**
- * SPEC017 / D7 — Prominent warning about the followed projects with no known firmware range, at the end
+ * SPEC017 / D7 — Warning (neutral card, colour only in the icon and the count) about the followed projects with no known firmware range, at the end
  * of `/firmware` and `/firmware/[version]`. The warning is always visible; the list (a dozen or more)
  * is folded in a `<details>`, without JavaScript. Renders nothing when there are none or on failure.
  */
@@ -117,25 +117,28 @@ export async function UnrangedWarning() {
   return (
     <section
       aria-labelledby="unranged"
-      className="flex flex-col gap-3 rounded-xl border-2 border-warning-foreground bg-warning p-4 text-warning-foreground sm:p-5"
+      className="flex flex-col gap-3 rounded-xl border bg-card p-4 text-card-foreground sm:p-5"
     >
-      <h2 id="unranged" className="flex items-start gap-2 text-lg font-semibold">
-        <TriangleAlert aria-hidden className="mt-0.5 size-5 shrink-0" />
-        Firmware sin confirmar: no sabemos en qué versiones funciona
-      </h2>
-      <p className="text-sm">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <h2 id="unranged" className="flex items-start gap-2 text-lg font-semibold">
+          <TriangleAlert aria-hidden className="mt-1 size-5 shrink-0 text-warning-foreground" />
+          Firmware sin confirmar
+        </h2>
+        <Badge className={TONE_CLASSES.warning}>{count === 1 ? "1 proyecto" : `${count} proyectos`}</Badge>
+      </div>
+      <p className="text-sm text-muted-foreground">
+        <strong className="font-medium text-foreground">No sabemos en qué versiones funciona{count === 1 ? "" : "n"}.</strong>{" "}
         No hemos encontrado un rango de firmware claro en las releases estables ni en el README de{" "}
-        {count === 1 ? "este proyecto" : "estos proyectos"}, y nadie lo ha verificado. No los des por compatibles con
-        ninguna versión.
+        {count === 1 ? "este proyecto" : "estos proyectos"}, y nadie lo ha verificado. No {count === 1 ? "lo des por compatible" : "los des por compatibles"} con ninguna versión.
       </p>
       <details className="text-sm [&[open]>summary]:mb-3">
-        <summary className="cursor-pointer rounded-sm py-2.5 font-semibold underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <summary className="cursor-pointer rounded-sm py-2.5 font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring">
           {count === 1 ? "Ver el proyecto sin confirmar" : `Ver los ${count} proyectos sin confirmar`}
         </summary>
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-4 border-t pt-4">
           {groupByKind(data.entries).map((group) => (
             <div key={group.kind} className="flex flex-col gap-1">
-              <h3 className="font-semibold">{group.label}</h3>
+              <h3 className="text-muted-foreground">{group.label}</h3>
               <ul className="grid gap-x-4 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
                 {group.items.map((e) => (
                   <li key={e.repo_full_name} className="min-w-0">
@@ -152,8 +155,7 @@ export async function UnrangedWarning() {
                       name={e.name}
                       tag={e.latest_release_tag}
                       at={e.latest_release_at}
-                      className="text-xs"
-                      tone="inherit"
+                      className="text-xs text-muted-foreground"
                     />
                   </li>
                 ))}
