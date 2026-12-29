@@ -114,7 +114,7 @@ export function AppRow({ app, position, trendWindowDays, now, activity, category
           )}
         </div>
 
-        <div className="col-start-2 text-sm lg:col-start-auto">
+        <div className="col-start-2 text-sm wrap-anywhere lg:col-start-auto">
           {app.latest_release_at ? (
             <p>
               <span className="font-mono">{app.latest_release_tag}</span>{" "}
