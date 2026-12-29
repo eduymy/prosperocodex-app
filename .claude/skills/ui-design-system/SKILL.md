@@ -19,6 +19,7 @@ Manda `docs/SPEC012-sistema-diseno/spec.md`: si esta skill la contradice, se cor
 ## Marca (SPEC022)
 - **Logo**: `Logo` (`src/components/brand/logo.tsx`, servidor): `currentColor`, decorativo salvo que reciba `label`, tamaño con `size-*`. La geometría está en `logo-geometry.ts`; `src/app/icon.svg` la repite (test `logo.test.ts`), y `favicon.ico` y `apple-icon.png` se generan desde ese SVG. Sin símbolos de Sony o PlayStation.
 - **Colores**: `bg-brand` + `text-brand-foreground` (franja o bloque índigo), `bg-brand-accent` + `text-brand-accent-foreground` (lavanda de la sección actual, con algo más que color: peso), `bg-brand-surface` (píldora del menú) y `ring-brand-ring` con `ring-offset-brand` (foco sobre índigo; `ring-ring` no llega a 3:1 ahí). Dentro de una `card` sobre el índigo se usan los tokens normales. No sirven para estados de vigencia ni para el panel.
+- **Portada**: bloque `bg-brand` a todo el ancho pegado a la cabecera (una sola pieza, con sombra sólida hacia arriba contra la franja de `page-rise`), contenido en `max-w-5xl`, buscador en `bg-card` opaca y el `Logo` como dibujo de fondo en `text-brand-accent` con poca opacidad. El dibujo no pasa por detrás del texto.
 - **Syne**: clase `font-display`, siempre con `font-bold` (solo se carga el 700). Solo el nombre y los `h1` públicos. La carga `app/(public)/layout.tsx` (`components/brand/fonts.ts`); fuera de `(public)` cae en Geist.
 
 ## Componentes (`src/components/ui/`)
@@ -61,8 +62,8 @@ Fuera de `ui/`:
 - **Páginas públicas en `src/app/(public)/`** (route group): su `layout.tsx` monta `MotionProvider` (`LazyMotion` con `domAnimation` en diferido y `MotionConfig reducedMotion="user"`), y su `template.tsx` envuelve la página en `<ViewTransition enter="page-enter" exit="page-exit" default="none">` (React 19.3; en Next 16.5 ya no hay `experimental.viewTransition`). Toda página pública nueva va dentro del grupo, y `/admin` no carga Motion.
 - **Primitivas** en `src/components/motion/`: `Reveal`, `Stagger`/`StaggerItem`, `HoverLift`, `AnimatedNumber` (tween propio con rAF, copia `sr-only` con el valor final y formato de `src/lib/number-format.ts`), `DrawPath` y `GrowBar`. Usan `animate` de `motion/mini` (WAAPI) y `m` de `motion/react-m`; nada del `animate` numérico ni de `useScroll` en la primera carga.
 - **Nada se oculta sin JS**: `MotionScript` (en `<head>`) pone `html[data-motion="on"]` solo si hay JS y no hay movimiento reducido, y el CSS solo oculta `[data-reveal]` bajo ese atributo; si la página no hidrata, todo aparece a los 4 s.
-- **Movimiento reducido**: sin reveal, contadores, dibujado ni elevación; las transiciones de página quedan en fundidos (80 + 120 ms). Sin parallax. El fondo del hero es CSS, se puede pausar (`aria-pressed`) y queda quieto con movimiento reducido.
-- Transición de página normal: 90 + 160 ms (`--vt-out`, `--vt-in`). La cabecera lleva `viewTransitionName: "site-header"` para no moverse.
+- **Movimiento reducido**: sin reveal, contadores, dibujado ni elevación; las transiciones de página quedan en fundidos (80 + 120 ms). Sin parallax. El ojo de la tormenta de la portada (`.hero-eye`) gira solo con CSS (90 s por vuelta, con `data-motion="on"`), se pausa con su botón (`aria-pressed`) y queda quieto con movimiento reducido.
+- Transición de página normal: 90 + 160 ms (`--vt-out`, `--vt-in`). La cabecera lleva `viewTransitionName: "site-header"` para no moverse, y necesita su contenedor `<div className="contents">`: sin él es raíz de la página y `<ViewTransition>` le pisa el nombre con uno propio.
 - Con medida: `HoverLift` no se anida (salta), y `Stagger` limita el retraso a 12 elementos.
 
 ## Imágenes (SPEC013, D3 y D7)

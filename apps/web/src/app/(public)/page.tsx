@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { Logo } from "@/components/brand/logo";
 import { Features } from "@/components/home/features";
 import { HeroMotionToggle } from "@/components/home/hero-motion-toggle";
 import { HomeCard } from "@/components/home/home-card";
@@ -14,69 +15,88 @@ const fallback = (text: string) => <p className="text-sm text-muted-foreground">
 // The radar card sends the form to `/firmware`, so it never reads this page's query string.
 const NO_PARAMS = Promise.resolve({});
 
-/** SPEC013 / D1 — Home: hero with the search box, a preview card per section, and "Qué ofrece". */
+/** SPEC013 / D1, SPEC022 / D2 — Home: full-width indigo block with the search box, a preview card per section, and "Qué ofrece". */
 export default function Home() {
   return (
     <>
       <SiteHeader current="/" />
-      <main id="contenido" tabIndex={-1} className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-10 px-4 py-8 focus:outline-none sm:px-8">
-        <section aria-labelledby="titulo" className="hero relative isolate flex flex-col gap-5 overflow-hidden rounded-2xl border p-6 sm:p-10">
-          <div aria-hidden className="hero-bg absolute inset-0 -z-10" />
-          <div className="flex max-w-2xl flex-col gap-2">
-            <h1 id="titulo" className="text-3xl font-semibold sm:text-4xl">
-              Prospero Codex
-            </h1>
-            <p className="text-lg text-muted-foreground">
-              La base de conocimiento viva de la scene de PS5: cada dato con su fuente y su fecha, y filtrado por tu firmware.
-            </p>
-          </div>
-          <div className="max-w-3xl rounded-xl border bg-card/90 p-4 text-card-foreground backdrop-blur-sm">
-            <SearchForm idPrefix="home" />
+      <main id="contenido" tabIndex={-1} className="flex w-full flex-1 flex-col focus:outline-none">
+        {/* SPEC022 / D2: one indigo piece with the header. The solid shadow covers the 10px that `page-rise`
+            would leave light between both while entering. */}
+        <section
+          aria-labelledby="titulo"
+          className="hero relative overflow-hidden bg-brand text-brand-foreground shadow-[0_-10px_0_var(--brand)]"
+        >
+          <div className="relative mx-auto flex w-full max-w-5xl flex-col gap-5 px-4 pt-8 pb-24 sm:px-8 md:gap-6 md:pt-12 md:pb-16">
+            {/* Eye of the storm (SPEC022 / D5). Its drawn circle (0.93 of the box) never passes behind the text:
+                under `md` it starts below the paragraph; from `md` it stays right of the 30rem text column. */}
+            <div
+              aria-hidden
+              className="hero-eye pointer-events-none absolute -right-24 -bottom-[110px] size-[300px] text-brand-accent opacity-25 md:top-2 md:-right-36 md:bottom-auto md:size-[360px] md:opacity-[0.32]"
+            >
+              <Logo className="size-full" />
+            </div>
+            <div className="relative flex max-w-[30rem] flex-col gap-3">
+              <h1
+                id="titulo"
+                className="font-display text-3xl leading-[1.1] font-bold text-balance md:text-[2.75rem] md:text-wrap"
+              >
+                La scene de PS5, <span className="md:block">con fuente y fecha</span>
+              </h1>
+              <p className="text-base md:text-lg">
+                Busca por tu firmware y mira qué funciona hoy, qué ha cambiado y quién lo ha publicado.
+              </p>
+            </div>
+            <div className="relative max-w-3xl rounded-xl border bg-card p-4 text-card-foreground">
+              <SearchForm idPrefix="home" />
+            </div>
           </div>
           <HeroMotionToggle />
         </section>
 
-        <Stagger className="grid gap-4 lg:grid-cols-2">
-          <StaggerItem>
-            <HoverLift className="h-full rounded-xl">
-              <HomeCard id="card-buscar" title="Buscar" href="/buscar" linkLabel="Ir al buscador">
-                <p className="text-sm text-muted-foreground">
-                  Resultados con fuente, fecha y rango de firmware. Prueba con:
-                </p>
-                <SearchExamples />
-              </HomeCard>
-            </HoverLift>
-          </StaggerItem>
-          <StaggerItem>
-            <HoverLift className="h-full rounded-xl">
-              <HomeCard id="card-radar" title="Radar de firmware" href="/firmware" linkLabel="Ver el radar">
-                <Suspense fallback={fallback("Cargando radar…")}>
-                  <RadarBlock searchParams={NO_PARAMS} action="/firmware" chipHref={firmwarePath} />
+        <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-10 px-4 py-8 sm:px-8">
+          <Stagger className="grid gap-4 lg:grid-cols-2">
+            <StaggerItem>
+              <HoverLift className="h-full rounded-xl">
+                <HomeCard id="card-buscar" title="Buscar" href="/buscar" linkLabel="Ir al buscador">
+                  <p className="text-sm text-muted-foreground">
+                    Resultados con fuente, fecha y rango de firmware. Prueba con:
+                  </p>
+                  <SearchExamples />
+                </HomeCard>
+              </HoverLift>
+            </StaggerItem>
+            <StaggerItem>
+              <HoverLift className="h-full rounded-xl">
+                <HomeCard id="card-radar" title="Radar de firmware" href="/firmware" linkLabel="Ver el radar">
+                  <Suspense fallback={fallback("Cargando radar…")}>
+                    <RadarBlock searchParams={NO_PARAMS} action="/firmware" chipHref={firmwarePath} />
+                  </Suspense>
+                </HomeCard>
+              </HoverLift>
+            </StaggerItem>
+            <StaggerItem className="lg:col-span-2">
+              <HomeCard id="card-alertas" title="Alertas recientes" href="/alertas" linkLabel="Ver todas">
+                <Suspense fallback={fallback("Cargando alertas…")}>
+                  <AlertsPreview />
                 </Suspense>
               </HomeCard>
-            </HoverLift>
-          </StaggerItem>
-          <StaggerItem className="lg:col-span-2">
-            <HomeCard id="card-alertas" title="Alertas recientes" href="/alertas" linkLabel="Ver todas">
-              <Suspense fallback={fallback("Cargando alertas…")}>
-                <AlertsPreview />
-              </Suspense>
-            </HomeCard>
-          </StaggerItem>
-          <StaggerItem className="lg:col-span-2">
-            <HomeCard id="card-ranking" title="Top 3 apps activas" href="/ranking" linkLabel="Ver el ranking completo">
-              <Suspense fallback={fallback("Cargando ranking…")}>
-                <RankingPreview />
-              </Suspense>
-            </HomeCard>
-          </StaggerItem>
-        </Stagger>
+            </StaggerItem>
+            <StaggerItem className="lg:col-span-2">
+              <HomeCard id="card-ranking" title="Top 3 apps activas" href="/ranking" linkLabel="Ver el ranking completo">
+                <Suspense fallback={fallback("Cargando ranking…")}>
+                  <RankingPreview />
+                </Suspense>
+              </HomeCard>
+            </StaggerItem>
+          </Stagger>
 
-        <Features />
+          <Features />
 
-        <footer className="border-t pt-4 text-sm text-muted-foreground">
-          Solo homebrew y proyectos públicos
-        </footer>
+          <footer className="border-t pt-4 text-sm text-muted-foreground">
+            Solo homebrew y proyectos públicos
+          </footer>
+        </div>
       </main>
     </>
   );
