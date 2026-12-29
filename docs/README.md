@@ -30,9 +30,11 @@ Estados: `planned` (prevista, sin redactar) · `draft` · `approved` · `in-prog
 | [SPEC023](SPEC023-radar-categorias/spec.md) | Radar con todas las categorías | done | SPEC002, SPEC011, SPEC016, SPEC017, SPEC020 | Todos los repos seguidos entran en el radar con su categoría, sin "tipo de radar". El firmware se busca en todas las releases, y cuentan también los rangos con solo máximo. |
 | [SPEC024](SPEC024-lanzador-ingestas/spec.md) | Ingestas puntuales, lanzadas desde Supabase | in-progress | SPEC002, SPEC005, SPEC014 | Supabase lanza las ingestas a su hora (alertas cada hora, GitHub cada 6 h), porque el programador de GitHub Actions retrasa y se salta ejecuciones. El panel avisa si el lanzador falla. |
 | [SPEC009](SPEC009-preguntas-buscador/spec.md) | Preguntas en el buscador | in-progress | SPEC007, SPEC011, SPEC015, SPEC017, SPEC022 | Buscador sin IA: búsqueda por palabras mejorada en Postgres, sin Gemini. Además, `/buscar` aplica a la vista el firmware escrito en la pregunta, muestra encima lo verificado en el radar y da fuentes más variadas. Sustituye al chat con respuesta generada (decisión del usuario, 28-12-2026). Va antes de SPEC018. |
-| [SPEC025](SPEC025-buscador-agil/spec.md) | Buscador más ágil | approved | SPEC009, SPEC015 | Sugerencias de nombres al escribir, filtros que se aplican al pulsarlos e indicador mientras busca. Sigue funcionando sin JavaScript. |
+| [SPEC025](SPEC025-buscador-agil/spec.md) | Buscador más ágil | in-progress | SPEC009, SPEC015 | Sugerencias de nombres al escribir, filtros que se aplican al pulsarlos e indicador mientras busca. Sigue funcionando sin JavaScript. |
+| [SPEC026](SPEC026-alertas-agrupadas/spec.md) | Alertas agrupadas | approved | SPEC005, SPEC013 | Apps nuevas y releases de un mismo proyecto agrupadas, hasta 8 alertas destacadas y el resto en filas por día. |
+| [SPEC027](SPEC027-guia-de-uso/spec.md) | Guía de uso | in-progress | SPEC009, SPEC023, SPEC025, SPEC026 | Página `/guia` que enseña a buscar por firmware y a leer la vigencia, el radar, las alertas y el ranking. Va antes del lanzamiento. |
 | SPEC010 | Fuente X | discarded | SPEC005, SPEC006 | Conector de la API de X (de pago por uso) para cuentas curadas. Descartada por el usuario el 28-12-2026. |
-| [SPEC018](SPEC018-lanzamiento/spec.md) | Lanzamiento público | draft | SPEC007, SPEC014, SPEC015, SPEC017, SPEC022 | Preparar la web para anunciarla: proteger la cuota de Gemini, dominio propio, buscadores e imagen para compartir, página "Acerca de", guía de uso, analítica sin cookies, cabeceras de seguridad y segundo factor en el panel. El coste se mantiene en 0 € más el dominio (~10–15 €/año). Va después de SPEC022. |
+| [SPEC018](SPEC018-lanzamiento/spec.md) | Lanzamiento público | draft | SPEC007, SPEC014, SPEC015, SPEC017, SPEC022, SPEC027 | Preparar la web para anunciarla: límite de uso, dominio propio, buscadores e imagen para compartir, página "Acerca de", analítica sin cookies, cabeceras de seguridad y segundo factor en el panel. El coste se mantiene en 0 € más el dominio (~10–15 €/año). Va después de SPEC027. |
 
 ## Pendientes y mantenimiento
 
@@ -50,6 +52,8 @@ Estados: `planned` (prevista, sin redactar) · `draft` · `approved` · `in-prog
 ## Ideas sin spec
 
 - Panel: recuperación de contraseña por email (requiere SMTP; ver D7 de SPEC006). El MFA está en SPEC018.
+- Panel, defectos menores vistos el 29-12-2026: `/admin/actividad` salta al cargar (el estado del sistema no reserva su altura) y en `/admin/repos` los nombres largos no se parten en el móvil.
+- Con la letra al 200 %, el menú de la cabecera desborda a 768 px.
 - Firmware: detectar automáticamente la última versión publicada por Sony y proponerla en el panel (ver D3 de SPEC011). Lo detectado desde los repos seguidos es SPEC017.
 - Monetización (29-12-2026), después del lanzamiento (SPEC018) y con datos de uso. Orden propuesto: donaciones, canal gratuito de alertas en Telegram o Discord para medir el interés y, si se usa, alertas personalizadas de pago por firmware. Otras vías: API de pago, patrocinio señalado de hardware y afiliación en guías.
   - Descartado: cobrar por la información básica de firmware o por el puesto en el ranking, los anuncios automáticos y los acuerdos con vendedores de juegos, cuentas o consolas modificadas.

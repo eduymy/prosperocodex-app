@@ -62,6 +62,7 @@ Que el buscador funcione bien sin IA ni servicios de pago, y que quien escriba u
 - **RF2 — Aviso y marcha atrás.** Según D2. Buscar sin el firmware detectado queda en la URL, de modo que se puede compartir y no se vuelve a aplicar solo. El formulario ya envía `fw` vacío cuando no se rellena, así que ese valor no puede significar "sin firmware".
 - **RF3 — Bloque del radar.** Según D3. Hasta cuatro proyectos, y los que se nombran en la pregunta van primero. Sin datos para ese firmware se dice claramente. Si el radar falla, los resultados se muestran igual.
 - **RF4 — Variedad.** Según D4. La tarjeta de un vídeo muestra su miniatura y su título y, si los hay, los fragmentos de la transcripción con su minuto. Con el filtro de fuente "vídeo" o "transcripción" solo entra lo de ese tipo. Se conservan la agrupación, el orden y los filtros de SPEC015.
+- **RF10 — Autoría de los vídeos** (usuario, 29-12-2026). La tarjeta de un vídeo dice de qué canal es, con enlace al canal en YouTube, igual que en Alertas: hay que dar crédito a quien lo ha hecho. También en el enlace "Solo este canal" y en su filtro activo, que hoy no dicen el nombre. La API añade el nombre del canal en un campo nuevo.
 - **RF5 — API.** `/api/search` mantiene sus campos y no aplica firmware por su cuenta: añade uno con el que ha detectado. Sus resultados cambian, porque usa la búsqueda nueva. `degraded` se conserva y pasa a ser siempre `false`.
 - **RF6 — Orden dentro del vídeo.** En una tarjeta con varios fragmentos de una transcripción, se ordenan por minuto. El orden entre tarjetas no cambia.
 - **RF7 — Sin JavaScript.** El formulario se ve y se puede enviar. Si los resultados no se pueden mostrar sin JavaScript, la página lo dice.
@@ -88,6 +89,7 @@ Una función de búsqueda nueva, con los mismos filtros y columnas que `search_c
 - **CA10** — Con JavaScript desactivado, el formulario de `/buscar` se ve y se envía, y con él activado no hay saltos al cargar (navegador).
 - **CA11** — Tests de la función: palabras vacías, pregunta larga, equivalencias en los dos idiomas, nombre con errata (solo y junto a otras palabras), título por delante, filtros, firmware y antigüedad (pgTAP).
 - **CA14** — "prospero store", "ps5 upload", "onion hen", "shadow mount" y "kstuff ng" dan primero su repositorio, igual que escritos juntos, y con preguntas generales los repositorios que encajan van antes que los vídeos sin dejarlos fuera (pgTAP y producción).
+- **CA15** — Toda tarjeta de vídeo o transcripción muestra el nombre de su canal y enlaza a él; el filtro por canal muestra el nombre y no el identificador (vitest y navegador).
 - **CA12** — En producción, sin `GEMINI_API_KEY` en Vercel, el buscador funciona con normalidad, y `index` termina en verde sin calcular embeddings.
 - **CA7** — RNF1 y RNF2 comprobados, revisión de `ux-design` y verificación completa en verde.
 - **CA8** — Producción y prueba del usuario.
