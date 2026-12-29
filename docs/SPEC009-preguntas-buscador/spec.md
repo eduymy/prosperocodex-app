@@ -43,6 +43,14 @@ Que el buscador funcione bien sin IA ni servicios de pago, y que quien escriba u
   - si una palabra no aparece en ninguna fuente, se busca con el nombre más parecido y se avisa de qué se ha buscado, aunque el resto de la pregunta sí dé resultados: "kstuf ps5" busca "kstuff ps5" (ampliado por el usuario, 29-12-2026). Una palabra que sí aparece no se corrige nunca.
 - **D7 — Los embeddings se retiran después.** Primero se despliega y se comprueba la búsqueda nueva. Luego `index` deja de calcularlos y se quita la clave de Gemini de Vercel. La columna y los datos se conservan, por si se quiere volver atrás.
 - **D8 — Listón de calidad.** Se compara con `referencia-antes.json`, tomada en producción con embeddings. Si en más de tres de las once preguntas las fuentes son claramente peores, se para y se decide con el usuario, sin desplegar.
+- **D9 — Nombres separados o juntos** (usuario, 29-12-2026, al probarlo en producción). Un proyecto se encuentra aunque se escriba con otros espacios o guiones: "prospero store" es ProsperoStore, "ps5 upload" es ps5upload y "shadow mount" es ShadowMountPlus. Las palabras seguidas que juntas forman el nombre de un proyecto cuentan como ese nombre.
+- **D10 — Repositorios antes que vídeos** (usuario, 29-12-2026). En un vídeo se nombran muchas cosas, y el buscador se usa sobre todo para encontrar repos. En el orden por relevancia:
+  - primero, el proyecto que se nombra en la pregunta;
+  - después, los demás repositorios que de verdad encajan, y luego los vídeos;
+  - si se escribe una pregunta («cómo…», «error…», «what is…»), el proyecto nombrado va primero y el resto se ordena solo por relevancia y antigüedad: en las pruebas, poner los repositorios delante empeoraba esas respuestas. Lo mismo si solo hay palabras generales de la scene («ps5 jailbreak») o si se nombra un proyecto («kstuff», que es kstuff-ng);
+  - un repositorio que apenas coincide no pasa por delante de los vídeos, y los repositorios no ocupan todas las tarjetas si hay vídeos que encajan.
+
+  El orden por fecha y los filtros no cambian. Los límites son ajustes de la BD.
 
 ## Alcance
 **Dentro**: `/buscar`, la interpretación de la consulta, la función de búsqueda de la BD y la retirada de los embeddings de la web y de `index`.
@@ -79,6 +87,7 @@ Una función de búsqueda nueva, con los mismos filtros y columnas que `search_c
 - **CA9** — Los fragmentos de un vídeo salen por minuto, y las tarjetas mantienen su orden (vitest y navegador).
 - **CA10** — Con JavaScript desactivado, el formulario de `/buscar` se ve y se envía, y con él activado no hay saltos al cargar (navegador).
 - **CA11** — Tests de la función: palabras vacías, pregunta larga, equivalencias en los dos idiomas, nombre con errata (solo y junto a otras palabras), título por delante, filtros, firmware y antigüedad (pgTAP).
+- **CA14** — "prospero store", "ps5 upload", "onion hen", "shadow mount" y "kstuff ng" dan primero su repositorio, igual que escritos juntos, y con preguntas generales los repositorios que encajan van antes que los vídeos sin dejarlos fuera (pgTAP y producción).
 - **CA12** — En producción, sin `GEMINI_API_KEY` en Vercel, el buscador funciona con normalidad, y `index` termina en verde sin calcular embeddings.
 - **CA7** — RNF1 y RNF2 comprobados, revisión de `ux-design` y verificación completa en verde.
 - **CA8** — Producción y prueba del usuario.

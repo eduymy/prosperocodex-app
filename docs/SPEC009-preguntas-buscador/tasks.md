@@ -15,4 +15,5 @@ Se empieza cuando SPEC022 esté cerrada. La migración va antes que la web, en s
 - [x] **T10 — Revisión de diseño** (`ux-design`; RNF3, CA7): aviso, sugerencia y bloque del radar a 375 y 1280 px, en claro y oscuro, con teclado.
 - [x] **T10b — Fragmentos limpios** (`frontend`; salió en T10): sin HTML ni Markdown en crudo, y sin resaltar palabras vacías ni trozos de palabra.
 - [ ] **T11 — Web en producción** (orquestador y usuario; CA5, CA7, CA8): verificación completa, `/code-review`, commit y push con permiso, y revisión de las once preguntas con el usuario.
+- [x] **T11b — Repositorios primero** (`backend`; salió de la prueba del usuario; D9, D10, CA14, RNF1): nombres separados o juntos y repositorios antes que vídeos, en una migración nueva compatible con la web publicada.
 - [ ] **T12 — Retirada de los embeddings** (`backend` y `frontend`, después de T11; RF9, D7; CA12): `index` deja de calcularlos, fuera los ajustes sobrantes del panel y skill `hybrid-rag` al día. El usuario borra `GEMINI_API_KEY` de Vercel. Cierre de la spec.

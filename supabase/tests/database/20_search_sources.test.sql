@@ -1,6 +1,7 @@
--- SPEC009 / T2, T3b (CA11, CA13) — search_sources: word search without AI. search_chunks_filtered is untouched.
+-- SPEC009 / T2, T3b, T11b (CA11, CA13, CA14) — search_sources: word search without AI.
+-- search_chunks_filtered is untouched.
 begin;
-select plan(75);
+select plan(128);
 
 update public.search_settings
    set decay_half_life_days = 180, decay_floor = 0.3, max_chunks_per_doc = 2, transcripts_enabled = true,
@@ -234,6 +235,198 @@ select is((select count(*)::int from public.search_sources('zqmu', null, 10, arr
 -- The function the deployed web uses still needs every word ----------------------------------------------
 select is((select count(*)::int from public.search_chunks_filtered('como zqbeta', null, null)), 0,
   'search_chunks_filtered unchanged');
+
+-- Project names written apart or together (D9, CA14) -----------------------------------------------------
+delete from public.documents;
+delete from public.firmware_compat;
+update public.search_settings
+   set transcripts_enabled = true, max_chunks_per_source = 3, source_relevance_ratio = 0.5,
+       repo_fit_ratio = 0.65, repo_fit_share = 0.6, min_video_sources = 3, max_repo_sources_first = 5;
+
+create function pg_temp.repo(n int, name text, body text, fmin numeric default null, fmax numeric default null)
+returns void language sql as $$
+  select pg_temp.doc(n, 'github', 'zz/' || name || ':readme', 'https://github.com/zz/' || name,
+                     'zz/' || name || ' — README', body, 3, fmin, fmax);
+$$;
+create function pg_temp.video(n int, body text) returns void language sql as $$
+  select pg_temp.doc(n, 'youtube', 'zzvid' || n, 'https://www.youtube.com/watch?v=zzvid' || n, 'Video' || n, body);
+$$;
+-- The URL of the first result, without its host.
+create function pg_temp.first(q text) returns text language sql as $$
+  select regexp_replace(source_url, '^https://(github\.com/zz/|www\.youtube\.com/)', '')
+    from public.search_sources(q, null, 10) order by score desc, text_rank limit 1;
+$$;
+create function pg_temp.named(q text) returns text language sql as $$
+  select coalesce(string_agg(name, ',' order by first_word), '') from public.search_named(q);
+$$;
+
+select is(public.search_parts('ShadowMountPlus') || public.search_parts('PS5_MihawkOS') || public.search_parts('kstuff-ng'),
+  array['shadow', 'mount', 'plus', 'ps5', 'mihawk', 'os', 'kstuff', 'ng'], 'parts of a name');
+
+select pg_temp.repo(201, 'ProsperoStore', 'ProsperoStore is a catalog');
+select pg_temp.repo(202, 'ps5upload', 'ps5upload sends files');
+select pg_temp.repo(203, 'onionHEN', 'onionHEN enabler');
+select pg_temp.repo(204, 'ShadowMountPlus', 'ShadowMountPlus mounts images');
+select pg_temp.repo(205, 'kstuff-ng', 'kstuff-ng patches');
+select pg_temp.repo(206, 'homebrew-store', 'homebrew-store for anyone');
+select pg_temp.repo(207, 'ps5-jailbreak', 'ps5-jailbreak steps');
+-- Videos that say the loose words far more often than the repositories do.
+select pg_temp.video(210, 'prospero store upload ps5 onion hen shadow mount kstuff ng prospero store onion');
+select pg_temp.video(211, 'kstuff ng kstuff ng release news for the homebrew store on ps5');
+select pg_temp.doc(212, 'manual', 'ss/tienda', 'https://example.org/212', 'Tienda', 'una tienda cualquiera');
+
+select is(pg_temp.first('prospero store'), 'ProsperoStore', '"prospero store" is ProsperoStore');
+select is(pg_temp.first('prosperostore'), 'ProsperoStore', 'written together');
+select is(pg_temp.first('ps5 upload'), 'ps5upload', '"ps5 upload" is ps5upload');
+select is(pg_temp.first('ps5-upload'), 'ps5upload', 'with a hyphen');
+select is(pg_temp.first('ps5upload'), 'ps5upload', 'ps5upload together');
+select is(pg_temp.first('onion hen'), 'onionHEN', '"onion hen" is onionHEN');
+select is(pg_temp.first('onionhen'), 'onionHEN', 'onionhen together');
+select is(pg_temp.first('shadow mount'), 'ShadowMountPlus', 'the start of a name');
+select is(pg_temp.first('shadowmount'), 'ShadowMountPlus', 'the start of a name, together');
+select is(pg_temp.first('kstuff ng'), 'kstuff-ng', '"kstuff ng" before the videos about it');
+select is(pg_temp.first('kstuffng'), 'kstuff-ng', 'kstuffng together');
+select is((select count(*)::int from public.search_sources('prospero store') where title = 'Tienda'), 0,
+  'the words of a name are not searched one by one ("store" is not "tienda")');
+select is((select string_agg(distinct corrected_query, ',') from public.search_sources('prospro store')),
+  'prosperostore', 'a name written apart with a mistake');
+select is(pg_temp.first('prospro store'), 'ProsperoStore', 'and its repository comes first');
+
+-- General words do not name a project by chance.
+select is(pg_temp.named('homebrew store ps5'), '', '"homebrew store" is not a project name here');
+select is(pg_temp.named('ps5 jailbreak'), '', 'neither is "ps5 jailbreak"');
+select is(pg_temp.named('como hacer backup'), '', 'nor a plain question');
+select is(pg_temp.named('homebrew-store'), 'homebrewstore', 'typed with a hyphen, it is');
+select is(pg_temp.named('ps5jailbreak'), 'ps5jailbreak', 'written together, it is');
+select is(pg_temp.named('shadow of mount'), '', 'only words in a row');
+
+-- The matrix and the mixed-case words of the texts.
+insert into public.github_repos (full_name, category) values ('zz/zqchain', 'tools') on conflict do nothing;
+insert into public.firmware_compat (id, name, kind, repo_full_name, firmware_max, state, source_url, verified_at)
+values ('zq-relapse', 'Zqrelapse Exploit', 'exploit', 'zz/zqchain', 13.60, 'works', 'https://github.com/zz/zqchain', current_date),
+       ('zq-ghost', 'Zqghost Thing', 'tools', null, 13.60, 'works', 'https://github.com/zz/zqghost', current_date);
+select pg_temp.repo(220, 'zqchain', 'a webkit chain called Zqrelapse Exploit');
+select pg_temp.video(221, 'exploit exploit zqrelapse news exploit');
+select is(pg_temp.first('zqrelapse exploit'), 'zqchain', 'a matrix name of several words leads to its repository');
+select is(pg_temp.named('zqghost thing'), '', 'a matrix name that no text has does not swallow its words');
+select pg_temp.video(222, 'load zqmegaHEN today');
+select is(pg_temp.first('zqmega hen'), 'watch?v=zzvid222', 'a mixed-case word of the texts, written apart');
+
+-- The named project and the filters.
+select is((select count(*)::int from public.search_sources('prospero store', null, 10, array['video'])
+            where source_kind <> 'youtube'), 0, 'source filter: only videos');
+select is((select count(distinct document_id)::int from public.search_sources('prospero store', null, 10, null, null, null, 'zz/ProsperoStore')),
+  1, 'repo filter');
+update public.chunks set firmware_min = null, firmware_max = 5.00
+ where document_id = 'a9000000-0000-0000-0000-000000000201';
+select is((select count(*)::int from public.search_sources('prospero store', 9.00)
+            where source_url = 'https://github.com/zz/ProsperoStore'), 0, 'the named project obeys the firmware');
+
+-- Repositories before videos (D10) -----------------------------------------------------------------------
+delete from public.documents;
+select pg_temp.doc(300 + g, 'manual', 'ss/f' || g, 'https://example.org/f' || g, 'F' || g, 'zqcommon')
+  from generate_series(1, 30) g;
+select pg_temp.repo(401, 'aaa', 'zqalfa zqbravo');
+select pg_temp.repo(402, 'bbb', 'zqalfa among many other words');
+select pg_temp.video(410, 'zqalfa zqbravo zqalfa zqbravo');
+select is((select string_agg(regexp_replace(source_url, '^.*(/|=)', ''), ',' order by score desc)
+             from public.search_sources('zqalfa zqbravo')), 'aaa,zzvid410,bbb',
+  'a repository that fits, then the videos, then one that barely matches');
+select is((select string_agg(regexp_replace(source_url, '^.*(/|=)', ''), ',' order by text_rank)
+             from public.search_sources('zqalfa zqbravo')), 'aaa,zzvid410,bbb', 'text_rank says the same');
+select ok((select max(score) filter (where source_url like '%/aaa') > max(score) filter (where source_kind = 'youtube')
+             from public.search_sources('zqalfa zqbravo')), 'the order is in score, which the web sorts by');
+update public.search_settings set repo_fit_share = 0;
+update public.search_settings set repo_fit_ratio = 0;
+select is((select string_agg(regexp_replace(source_url, '^.*(/|=)', ''), ',' order by score desc)
+             from public.search_sources('zqalfa zqbravo')), 'aaa,bbb,zzvid410', 'the limits come from search_settings');
+update public.search_settings set max_repo_sources_first = 1;
+select is((select string_agg(regexp_replace(source_url, '^.*(/|=)', ''), ',' order by score desc)
+             from public.search_sources('zqalfa zqbravo')), 'aaa,zzvid410,bbb', 'max_repo_sources_first');
+update public.search_settings set max_repo_sources_first = 50;
+
+select pg_temp.repo(420 + g, 'many' || g, 'zqalfa zqbravo zqalfa zqbravo') from generate_series(1, 12) g;
+select pg_temp.video(411, 'zqalfa zqbravo');
+select pg_temp.video(412, 'zqalfa zqbravo');
+select pg_temp.video(413, 'zqalfa zqbravo');
+select is((select count(*) filter (where source_kind = 'youtube') || ' of ' || count(*)
+             from public.search_sources('zqalfa zqbravo', null, 10)), '3 of 10',
+  'repositories do not take every card: min_video_sources');
+update public.search_settings set min_video_sources = 0;
+select is((select count(*)::int from public.search_sources('zqalfa zqbravo', null, 10) where source_kind = 'youtube'),
+  0, 'min_video_sources = 0');
+update public.search_settings set min_video_sources = 3;
+
+-- Both cards of a repository move together.
+delete from public.documents where external_id like 'zz/many%';
+select pg_temp.doc(440, 'github', 'zz/aaa:release:1', 'https://github.com/zz/aaa/releases/tag/v1', 'zz/aaa v1',
+                   'zqalfa');
+update public.search_settings set repo_fit_ratio = 0.65, repo_fit_share = 0.6, max_repo_sources_first = 5,
+       source_relevance_ratio = 0;
+select ok((select min(score) filter (where source_url like '%/aaa%') > max(score) filter (where source_kind = 'youtube')
+             from public.search_sources('zqalfa zqbravo')), 'if one card of a repository fits, its releases go with it');
+
+-- The index, permissions and settings -----------------------------------------------------------------
+select is((select project from public.document_search where document_id = 'a9000000-0000-0000-0000-000000000440'),
+  array['aaa'], 'the project name follows the document');
+update public.documents set external_id = 'zz/ZqRenamed:release:1' where id = 'a9000000-0000-0000-0000-000000000440';
+select is((select project from public.document_search where document_id = 'a9000000-0000-0000-0000-000000000440'),
+  array['zq', 'renamed'], 'also when it changes');
+set local role anon;
+select is(pg_temp.named('zq renamed'), 'zqrenamed', 'anon can use search_named');
+reset role;
+select is((select prosecdef from pg_proc where oid = 'public.search_named(text)'::regprocedure), false,
+  'search_named is security invoker');
+select throws_ok($$update public.search_settings set repo_fit_ratio = 1.5$$, '23514', null, 'repo_fit_ratio check');
+select throws_ok($$update public.search_settings set max_repo_sources_first = -1$$, '23514', null, 'repos first check');
+select ok(not has_column_privilege('authenticated', 'public.search_settings', 'repo_fit_ratio', 'update'),
+  'the panel does not edit the new limits');
+
+-- Questions, scene words and the first word of a project keep the natural order (D10) ------------------
+select is((select string_agg(q, ',' order by n) from unnest(array[
+    '¿kstuff', 'Cómo instalar kstuff', 'que es kstuff', 'qué es un hen', 'error 0x80b10001', 'what is a hen',
+    'kstuff vs etahen', 'se puede hacer jailbreak', 'ftp not working', 'is there a ftp server']) with ordinality u(q, n)
+  where not public.search_is_question(q)), null, 'questions, in both languages');
+select is((select string_agg(q, ',' order by n) from unnest(array[
+    'ftp server ps5', 'best payload loader for ps5', 'homebrew store', 'kstuff 1.05', 'prospero store',
+    'whatsapp', 'quest tools', 'canary']) with ordinality u(q, n)
+  where public.search_is_question(q)), null, 'names and topics are not questions');
+select ok(public.search_is_broad('ps5 jailbreak') and public.search_is_broad('jailbreak 9.00 para PS5'),
+  'only scene words');
+select ok(not public.search_is_broad('homebrew store') and not public.search_is_broad('ftp server ps5')
+          and not public.search_is_broad(''), 'a subject is not broad');
+
+delete from public.documents;
+select pg_temp.doc(500 + g, 'manual', 'ss/q' || g, 'https://example.org/q' || g, 'Q' || g, 'zqcommon')
+  from generate_series(1, 30) g;
+select pg_temp.repo(601, 'zqled-ng', 'zqled patches');
+select pg_temp.doc(602, 'github', 'zz/zqled-ng:release:1', 'https://github.com/zz/zqled-ng/releases/tag/v1',
+                   'zz/zqled-ng v1', 'zqled release 1.05');
+select pg_temp.repo(603, 'zqother', 'zqled zqled zqled 1.05 among many other words of this long readme');
+select pg_temp.video(610, 'zqled 1.05 zqled 1.05 zqled 1.05');
+create function pg_temp.order_of(q text) returns text language sql as $$
+  select string_agg(regexp_replace(regexp_replace(source_url, '/releases/.*$', '#rel'), '^.*(/|=)', ''), ','
+                    order by score desc, text_rank)
+    from public.search_sources(q, null, 10);
+$$;
+update public.search_settings set repo_fit_ratio = 0, repo_fit_share = 0;
+
+select ok(pg_temp.order_of('zqled 1.05') ~ '^zqled-ng(#rel)?,zqled-ng(#rel)?,zzvid610,zqother$',
+  'the first word of a project: its cards first, then the natural order');
+select ok(pg_temp.order_of('que es zqled') ~ '^zqled-ng(#rel)?,zqled-ng(#rel)?,zzvid610,zqother$',
+  'the same in a question');
+select is((select max(score) < 10000 from public.search_sources('how about 1.05')), true,
+  'in a question without a project, no tier is added');
+select pg_temp.repo(604, 'zqftpd', 'zqftpx transfer');
+select pg_temp.video(611, 'zqftpx zqftpx transfer zqftpx');
+select is(pg_temp.order_of('zqftpx transfer'), 'zqftpd,zzvid611', 'a topic: the repository first');
+select is(pg_temp.order_of('how to zqftpx transfer'), 'zzvid611,zqftpd', 'a question: relevance decides');
+update public.search_settings set question_natural_order = false;
+select is(pg_temp.order_of('how to zqftpx transfer'), 'zqftpd,zzvid611', 'question_natural_order = false');
+update public.search_settings set question_natural_order = true;
+set local role anon;
+select is(pg_temp.order_of('how to zqftpx transfer'), 'zzvid611,zqftpd', 'anon gets the same');
+reset role;
 
 select * from finish();
 rollback;
