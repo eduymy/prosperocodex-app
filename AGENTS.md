@@ -64,6 +64,9 @@ La sesión principal (Opus) **orquesta**: redacta y mantiene las specs y los `ta
 - Las tareas que cruzan capas se dividen: primero `backend` (migración), después `frontend` sobre esa migración. El diseño (`ux-design`) va sobre una pantalla que ya funciona, o en paralelo si no toca la misma.
 - Se pueden lanzar a la vez agentes con tareas independientes que no toquen los mismos ficheros.
 - **`qa` prueba por tandas** (decisión del humano, 28-12-2026). Los `frontend` que trabajan en paralelo entregan con vitest, lint y typecheck en verde, y **no compilan ni levantan el servidor**, porque `.next` es compartida. Al terminar la tanda, `qa` compila y prueba una vez. Los fallos vuelven al `frontend` de esa tarea a través del orquestador.
+  - **Una sola pasada completa por spec** (decisión del humano, 29-12-2026), después del diseño y de `/code-review`. Antes, solo una comprobación rápida con los scripts. Los repasos se limitan a lo que ha cambiado.
+  - **Scripts comunes** en `scripts/qa/` (ver su `README.md`): datos, comprobaciones y build, servidor, HTTP y recorrido de páginas. No se reescriben en cada tanda.
+  - **Dos `qa` a la vez** si la spec toca la web pública y el panel. El orquestador siembra un prefijo para cada uno, compila y levanta el servidor una vez; al final lo para y limpia. El de la web pública usa Playwright MCP y el del panel, `scripts/qa/lib.mjs`.
 - **Colaboración directa**:
   - El diseño se revisa **una vez por spec**, en una pasada final de `ux-design` con el navegador (Playwright MCP; ver "Navegador y plugins") (la última tarea visible de la spec). `frontend` solo lanza a `ux-design` en una tarea si el encargo lo pide (pantallas con mucha interacción nueva), y en una sola ronda.
   - `backend` y `frontend`, si trabajan a la vez y el encargo da el nombre del otro, pueden consultarse el contrato de datos con `SendMessage`.
@@ -75,7 +78,7 @@ La sesión principal (Opus) **orquesta**: redacta y mantiene las specs y los `ta
 
 **Navegador y plugins**
 - **Navegador**: Playwright MCP (`.mcp.json`, con versión fija en el `package.json` de la raíz; Edge headless con perfil aislado). Solo contra `next start` en local, nunca contra producción. Los agentes comparten ese navegador, así que **solo uno lo usa a la vez**.
-- `scripts/browser.mjs` queda de respaldo para el login de admin por cookie, las pasadas largas (varios anchos y temas) y cuando dos agentes necesitan navegador a la vez.
+- `scripts/browser.mjs` (y `scripts/qa/`, que lo usa) queda de respaldo para el login de admin por cookie, las pasadas largas (varios anchos y temas) y cuando dos agentes necesitan navegador a la vez.
 - **Datos temporales** en la BD local: cada agente usa un prefijo propio (`spec017-ux/…`) y borra solo lo suyo.
 - **Plugins**: son apoyo. Si uno choca con este fichero, con una spec o con una skill de `.claude/skills/`, mandan estos.
   - `/code-review` (integrada en Claude Code, no el plugin de PRs): sobre el diff local antes de un commit grande. Los niveles `max` y `ultra`, solo si los pide el humano.
