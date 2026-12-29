@@ -10,4 +10,4 @@ Se empieza cuando SPEC021 esté cerrada. No hay migración: la web se despliega 
 - [x] **T5 — Revisión de diseño** (`ux-design`; RNF3, CA3, CA6): una pasada final con el navegador, con contraste medido durante el giro, foco sobre la franja y comparación con la maqueta.
 - [x] **T5b — Propuestas de la revisión de diseño** (`ux-design`; D8; CA9): ojo hasta el borde en pantallas muy anchas, borde de la tarjeta del buscador en oscuro, y portada sin desbordes con la letra ampliada.
 - [x] **T5c — Píldora del menú con transición** (`frontend`; D9; CA10): la píldora se desliza entre secciones con la transición de página. Lo prueba el orquestador en el navegador.
-- [ ] **T6 — Verificación, producción y cierre** (orquestador y usuario; CA6, CA7): verificación completa, `/code-review` del diff, commit y push con permiso, CI, Vercel y producción, y prueba del usuario en el ordenador y en el móvil.
+- [x] **T6 — Verificación, producción y cierre** (orquestador y usuario; CA6, CA7): verificación completa, `/code-review` del diff, commit y push con permiso, CI, Vercel y producción, y prueba del usuario en el ordenador y en el móvil.
