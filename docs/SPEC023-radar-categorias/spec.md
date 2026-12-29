@@ -57,6 +57,7 @@ Que todos los repos seguidos estén en el radar, con su categoría y sin configu
   - Se ignoran las marcas de Markdown (negrita y código) alrededor de las versiones.
   - Una lista de versiones tras "firmware" da un rango del mínimo al máximo.
   - Los documentos ya guardados se vuelven a analizar una vez, sin tocar lo estimado por el LLM si la regla nueva no encuentra nada.
+  - **Insignias de shields.io** (ampliación pedida por el usuario el 29-12-2026, con la spec ya cerrada): el texto va en la dirección de la imagen y se lee de ahí, solo si la propia insignia habla de firmware o de PS5. No se leen otras imágenes.
 - **RF5 — Web pública.** `/firmware`, `/firmware/[version]` y la portada agrupan por categoría, con su etiqueta. Cada proyecto muestra su última release y, aparte, el firmware con su fuente (D4 y D5). La gráfica de la matriz dibuja los rangos sin mínimo desde el principio del eje. Los textos dejan de hablar solo de exploits, HEN y payloads.
 - **RF6 — Panel.**
   - "Tipo de radar" desaparece de Ajustes → Categorías.

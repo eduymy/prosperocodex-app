@@ -276,6 +276,17 @@
     {"name": "list item that is a percentage", "text": "firmware 9.00 and 12.50% faster", "result": {"min": "9.00", "max": "9.00"}},
     {"name": "list keeps the items before the odd one", "text": "firmware 9.00, 10.01 and 2.15 released", "result": {"min": "9.00", "max": "10.01"}},
     {"name": "list followed by support", "text": "FW 14.40 / 14.42 compatibility", "result": {"min": "14.40", "max": "14.42"}},
-    {"name": "list followed by parenthesis", "text": "firmware 8.00 / 8.03 (PoC only)", "result": {"min": "8.00", "max": "8.03"}}
+    {"name": "list followed by parenthesis", "text": "firmware 8.00 / 8.03 (PoC only)", "result": {"min": "8.00", "max": "8.03"}},
+    {"name": "badge with underscores and a tested list", "text": "![PS5 firmware](https://img.shields.io/badge/PS5_firmware-1.00_–_14.42_supported_•_5.10,_9.60_&_13.60_tested-brightgreen)", "result": {"min": "1.00", "max": "14.42"}},
+    {"name": "badge percent-encoded with style", "text": "<img src=\"https://img.shields.io/badge/FW-4.00%E2%80%9314.42-007BFF?style=for-the-badge\" alt=\"FW\">", "result": {"min": "4.00", "max": "14.42"}},
+    {"name": "badge with an escaped dash", "text": "[![fw](https://img.shields.io/badge/firmware-14.00--14.23-00439C.svg)](https://example.com)", "result": {"min": "14.00", "max": "14.23"}},
+    {"name": "badge with only a maximum", "text": "![](https://img.shields.io/badge/firmware-up%20to%2013.60-blue)", "result": {"min": null, "max": "13.60"}},
+    {"name": "badge with a version in the label", "text": "![](https://img.shields.io/badge/FW%2011.60-verified-22c55e)", "result": {"min": "11.60", "max": "11.60"}},
+    {"name": "badge with a list in bars", "text": "![](https://img.shields.io/badge/PS5%20FW-9.00%20%7C%2011.60%20%7C%2012.00-blue)", "result": {"min": "9.00", "max": "12.00"}},
+    {"name": "static badge", "text": "![](https://img.shields.io/static/v1?label=PS5%20FW&amp;message=4.03%20-%2010.01&amp;color=blue)", "result": {"min": "4.03", "max": "10.01"}},
+    {"name": "badge of a tool next to a PS5 badge", "text": "![](https://img.shields.io/badge/platform-PS5-blue) ![](https://img.shields.io/badge/python-3.12+-blue)", "result": null},
+    {"name": "badge of a tool next to a firmware badge", "text": "![](https://img.shields.io/badge/python-3.12+-blue)![](https://img.shields.io/badge/FW-7.00--12.00-blue)![](https://img.shields.io/badge/node-20.10+-green)", "result": {"min": "7.00", "max": "12.00"}},
+    {"name": "badge of another platform", "text": "![](https://img.shields.io/badge/PS4%20firmware-9.00-blue)", "result": null},
+    {"name": "badge with a tool version", "text": "![](https://img.shields.io/badge/version-2.15-blue)", "result": null}
   ]
 }

@@ -6,19 +6,22 @@ v2.15 or 1.2.3 are ignored. Every signal needs a firmware cue
 If signals contradict each other or there is none, returns None (NULL/NULL range).
 Markdown emphasis and code marks are ignored, and a list after a firmware cue ("firmware
 14.42, 14.40 and 14.00") counts every version in it (SPEC023 / RF4).
+A shields.io badge carries its text in the URL: it is read when the badge itself has a cue.
 Versions right after another platform ("PS4 firmware 14.05") are ignored (SPEC005 / RF14).
 """
 
 import re
 from dataclasses import dataclass
 from decimal import Decimal
+from html import unescape
+from urllib.parse import parse_qs, unquote
 
 from workers.firmware import InvalidFirmwareError, parse
 from workers.platform import DEFAULT_OTHER_PLATFORM_TERMS, DEFAULT_PS5_TERMS, term_pattern
 
 # Bump it whenever a change here can give a different result for an already stored text:
 # github-sync analyses again the documents with an older version (SPEC023 / RF4).
-FIRMWARE_RULES_VERSION = 1
+FIRMWARE_RULES_VERSION = 2
 
 PLAUSIBLE_MIN = Decimal("1.00")
 PLAUSIBLE_MAX = Decimal("30.00")
@@ -67,6 +70,13 @@ _MD_BULLET = re.compile(r"^[ \t]*[-*+](?=[ \t])", re.M)
 # Markdown marks. Underscores only when they wrap a span: "PS5-1.00_to_13.60" stays as is.
 _MD_MARKS = re.compile(r"[*`]+")
 _MD_UNDERSCORES = re.compile(r"(?<!\w)(_{1,3})(?=[^\s_])([^\n]*?[^\s_])\1(?!\w)")
+# shields.io badges: ".../badge/<label>-<message>-<color>" and ".../static/v1?label=&message=".
+_BADGE = re.compile(
+    r"https?://(?:img\.)?shields\.io/(?:badge/(?P<path>[^\s)\"'<>?]+)(?:\?[^\s)\"'<>]*)?"
+    r"|static/v1/?\?(?P<query>[^\s)\"'<>]+))",
+    re.I,
+)
+_BADGE_LIST = re.compile(r"(?<=\d)\s*[|•·]\s*(?=\d)")  # "9.00 | 11.60"
 _PLATFORM_WINDOW = 20  # "PS4 system software 14.05"
 
 
@@ -94,6 +104,24 @@ def _consume(pattern: re.Pattern, text: str) -> tuple[list[re.Match], str]:
 
 def _has_cue(text: str, m: re.Match) -> bool:
     return bool(_CUE.search(text[max(0, m.start() - _CUE_WINDOW) : m.end()]))
+
+
+def _badge_text(m: re.Match) -> str:
+    """The text a badge shows, or the URL as it was if the badge has no firmware cue."""
+    if m["path"]:
+        # In the path "--" is a dash, "__" an underscore and "_" a space; "-" splits the fields.
+        path = unquote(re.sub(r"\.(?:svg|png)$", "", m["path"], flags=re.I))
+        fields = [f.replace("\0", "-") for f in path.replace("--", "\0").split("-")]
+        shown = fields[:-1] if len(fields) > 1 else fields  # the last one is the color
+        shown = [re.sub("_+", lambda u: "_" * (len(u[0]) // 2) or " ", f) for f in shown]
+    else:
+        query = parse_qs(unescape(m["query"]))
+        shown = [query[k][0] for k in ("label", "message") if k in query]
+    text = _BADGE_LIST.sub(", ", ": ".join(f.strip() for f in shown if f.strip()))
+    if not _CUE.search(text):
+        return m[0]
+    # Isolated: its cue must not reach the next badge ("PS5" followed by "python 3.12+").
+    return f" | {text} | {' ' * _CUE_WINDOW}"
 
 
 def _strip_markdown(text: str) -> str:
@@ -130,7 +158,9 @@ def extract_firmware_range(
     if not text:
         return None
     text = _mask_other_platforms(
-        _strip_markdown(text), tuple(other_platform_terms), tuple(ps5_terms)
+        _strip_markdown(_BADGE.sub(_badge_text, text)),
+        tuple(other_platform_terms),
+        tuple(ps5_terms),
     )
 
     lows: list[Decimal] = []
