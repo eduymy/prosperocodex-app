@@ -57,3 +57,4 @@ Estados: `planned` (prevista, sin redactar) · `draft` · `approved` · `in-prog
 Fuera de specs (cambios directos acordados): aplicación de migraciones a producción desde GitHub Actions con aprobación manual (job `migrate`).
 
 - Ranking (28-12-2026, a petición del usuario): las sparklines ya no usan la animación de línea de Recharts, que pintaba la línea terminada durante un fotograma antes de dibujarla. Ahora se revelan con un barrido CSS (`.spark-wipe`), que no se aplica con movimiento reducido.
+- Ranking (29-12-2026, a petición del usuario): "Cómo se calcula el score" va plegado, porque en el móvil obligaba a hacer mucho scroll antes de ver la lista. La fecha de actualización de los datos queda siempre visible.
