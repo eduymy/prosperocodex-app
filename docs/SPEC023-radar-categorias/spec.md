@@ -1,5 +1,5 @@
 # SPEC023 — Radar con todas las categorías
-Estado: in-progress   ·   Depende de: SPEC002, SPEC011, SPEC016, SPEC017, SPEC020
+Estado: done   ·   Depende de: SPEC002, SPEC011, SPEC016, SPEC017, SPEC020
 
 ## Contexto
 El radar automático (SPEC017) solo admite los repos cuya categoría tiene un "tipo de radar": exploit, HEN o payload. En producción quedan fuera 44 de los 56 repos seguidos (emuladores, herramientas, red, temas, gestores de juegos y Store).

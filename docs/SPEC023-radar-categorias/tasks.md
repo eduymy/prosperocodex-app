@@ -21,4 +21,4 @@ Orden: BD e ingesta (T1–T3) → despliegue 1 (T4) → web y panel (T5–T7) �
 - [x] **T7 — Skills y docs** (orquestador; RF7): `ps5-scene-domain` y nota en SPEC017.
 - [x] **T8 — Pruebas** (`qa`; CA5, CA6, RNF3).
 - [x] **T9 — Revisión de diseño** (`ux-design`; CA7).
-- [ ] **T10 — Despliegue 2 y cierre** (orquestador y usuario; CA7, CA8).
+- [x] **T10 — Despliegue 2 y cierre** (orquestador y usuario; CA7, CA8).
