@@ -283,6 +283,110 @@ html[data-motion="on"]:not([data-hydrated]) [data-stagger] > [data-reveal-item] 
 ::view-transition-new(site-header) {
   animation: none;
 }
+/* SPEC022 / D9: the pill of the current section slides over the header and under the menu texts. It is a
+   flat colour, so only its box is animated (no cross-fade), stretched to the group.
+   The texts neither slide nor stretch, and swap at once (a cross-fade would leave them greyish) at two
+   moments, T1 (42 %) and T2 (58 %). The current link is `nav-label` (dark); each other one has its own name
+   with the class `nav-text` (light). A `nav-text` on both pages shows only its new snapshot, in place from the
+   start, because the bolder current link shifts its neighbours and two copies would look doubled. The origin
+   (new only) is dark until T1 (old label) and light from T1; the destination (old only) is light until T2 and
+   dark from T2 (new label). The `nav-label` group holds the old box until T1 and then jumps to the new one.
+   With `html[data-nav-jump]` (old page scrolled, or reduced motion; set by `focus-main.tsx`) there is no
+   animation: pill and texts are in their final place from the first frame. */
+:root {
+  --vt-pill: 260ms;
+}
+::view-transition-group(nav-pill) {
+  animation-duration: var(--vt-pill);
+  animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+  z-index: 101;
+}
+::view-transition-old(nav-pill) {
+  display: none;
+}
+::view-transition-new(nav-pill) {
+  width: 100%;
+  height: 100%;
+  animation: none;
+}
+::view-transition-group(.nav-text) {
+  animation: none;
+  z-index: 102;
+}
+::view-transition-group(nav-label) {
+  animation-duration: calc(var(--vt-pill) * 0.42);
+  animation-timing-function: step-end;
+  z-index: 103;
+}
+::view-transition-old(nav-label) {
+  animation: var(--vt-pill) step-end both nav-until-t1;
+  mix-blend-mode: normal;
+}
+::view-transition-old(.nav-text) {
+  display: none;
+}
+::view-transition-new(.nav-text) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-new(.nav-text):only-child {
+  animation: var(--vt-pill) step-end both nav-from-t1;
+}
+::view-transition-old(.nav-text):only-child {
+  display: block;
+  animation: var(--vt-pill) step-end both nav-until-t2;
+  mix-blend-mode: normal;
+}
+::view-transition-new(nav-label) {
+  animation: var(--vt-pill) step-end both nav-from-t2;
+  mix-blend-mode: normal;
+}
+html[data-nav-jump]::view-transition-group(nav-pill),
+html[data-nav-jump]::view-transition-group(nav-label),
+html[data-nav-jump]::view-transition-new(nav-label),
+html[data-nav-jump]::view-transition-new(.nav-text):only-child {
+  animation: none;
+}
+html[data-nav-jump]::view-transition-old(nav-label),
+html[data-nav-jump]::view-transition-old(.nav-text):only-child {
+  display: none;
+}
+@keyframes nav-until-t1 {
+  0% {
+    opacity: 1;
+  }
+  42%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes nav-from-t1 {
+  0% {
+    opacity: 0;
+  }
+  42%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes nav-until-t2 {
+  0% {
+    opacity: 1;
+  }
+  58%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes nav-from-t2 {
+  0% {
+    opacity: 0;
+  }
+  58%,
+  100% {
+    opacity: 1;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   :root {
     --vt-out: 80ms;

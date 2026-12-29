@@ -22,6 +22,7 @@ Que Prospero Codex se reconozca de un vistazo y que la primera pantalla invite a
 - **D6 — Panel.** Solo recibe el logo junto al nombre y el icono de la pestaña. Su diseño no cambia.
 - **D7 — Volver atrás tras un enlace interno** (añadida por el usuario el 29-12-2026). Se corrige aquí un fallo anterior a esta spec: tras usar "Saltar al contenido" e ir a otra página, "atrás" cambiaba la dirección pero no el contenido.
 - **D8 — Propuestas de la revisión de diseño** (aprobadas por el usuario el 29-12-2026). En pantallas muy anchas, el ojo de la tormenta sale por el borde de la ventana, como en la maqueta. En oscuro, la tarjeta del buscador de la portada lleva un borde lavanda suave. El contenido de la portada aguanta la letra al 200 % en el móvil.
+- **D9 — La marca de la sección actual se desliza** (pedida por el usuario el 29-12-2026). Al cambiar de página, la píldora lavanda del menú se mueve de una sección a otra. Va con la transición de página, en CSS; el único JS nuevo son unas líneas en `FocusMain` que miran si la página estaba desplazada. Con movimiento reducido, o si el navegador no admite estas transiciones, cambia de sitio sin animación. Tampoco se anima si la página estaba desplazada hacia abajo: la píldora no debe entrar desde arriba.
 
 ## Alcance
 **Dentro**: logo e icono de la pestaña, cabecera de todas las páginas públicas, bloque principal de la portada, color de marca y letra de los títulos.
@@ -54,6 +55,7 @@ Que Prospero Codex se reconozca de un vistazo y que la primera pantalla invite a
 - **CA7** — Producción: web desplegada y prueba del usuario en el ordenador y en el móvil.
 - **CA8** — Tras usar "Saltar al contenido" o un índice del panel e ir a otra página, "atrás" muestra la página de la dirección (navegador).
 - **CA9** — D8: a 1536 px o más, el ojo queda recortado por el borde de la ventana; en oscuro, el borde de la tarjeta se distingue del índigo; y la portada no desborda a 320 y 375 px con la letra al 200 % ni, a 320 px, con el espaciado de texto de WCAG 1.4.12 (navegador).
+- **CA10** — D9: al navegar entre secciones, la píldora se desliza de la anterior a la nueva, los textos del menú se leen durante el recorrido y la cabecera sigue fija, en el ordenador y en el móvil, en claro y en oscuro. Con movimiento reducido, o si se navega con la página desplazada, aparece directamente en su sitio (navegador).
 
 ## Preguntas abiertas
 Ninguna.
