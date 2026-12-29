@@ -34,7 +34,7 @@ Que el buscador funcione bien sin IA ni servicios de pago, y que quien escriba u
   En los demás casos (menor de 3.00, varias versiones o mención de PS4) no se aplica: se ofrece como sugerencia de un clic, salvo si se menciona PS4.
 - **D2 — Siempre a la vista y reversible.** Un aviso dice "Buscando para el firmware 9.00, que has escrito en la pregunta", con un enlace para buscar sin él. El firmware elegido en el formulario manda sobre el detectado.
 - **D3 — Lo verificado, encima.** Con firmware, sea detectado o elegido, un bloque breve muestra lo que funciona según el radar, con estado, fecha y fuente, y enlaza a `/firmware/[version]`. Solo entra la matriz verificada, no lo detectado sin revisar.
-- **D4 — Variedad.** `/buscar` pasa a contar tarjetas y no fragmentos: hasta 10 fuentes distintas. 
+- **D4 — Variedad.** `/buscar` pasa a contar tarjetas y no fragmentos: hasta 10 fuentes distintas. Un vídeo y su transcripción son la misma fuente y van en una sola tarjeta (usuario, 29-12-2026; cambia lo decidido en SPEC008).
 - **D5 — Buscador sin IA.** Las búsquedas de los visitantes no llaman a ningún modelo ni servicio externo.
 - **D6 — Búsqueda por palabras mejorada**, toda en Postgres:
   - se ignoran las palabras vacías en español y en inglés, y no hace falta que aparezcan todas las demás: cuantas más y más raras, más arriba;
@@ -53,7 +53,7 @@ Que el buscador funcione bien sin IA ni servicios de pago, y que quien escriba u
 - **RF1 — Detección.** Según D1, en el servidor, con una función pura. La pregunta se busca tal como se escribió.
 - **RF2 — Aviso y marcha atrás.** Según D2. Buscar sin el firmware detectado queda en la URL, de modo que se puede compartir y no se vuelve a aplicar solo. El formulario ya envía `fw` vacío cuando no se rellena, así que ese valor no puede significar "sin firmware".
 - **RF3 — Bloque del radar.** Según D3. Hasta cuatro proyectos, y los que se nombran en la pregunta van primero. Sin datos para ese firmware se dice claramente. Si el radar falla, los resultados se muestran igual.
-- **RF4 — Variedad.** Según D4. Se conservan la agrupación, el orden y los filtros de SPEC015.
+- **RF4 — Variedad.** Según D4. La tarjeta de un vídeo muestra su miniatura y su título y, si los hay, los fragmentos de la transcripción con su minuto. Con el filtro de fuente "vídeo" o "transcripción" solo entra lo de ese tipo. Se conservan la agrupación, el orden y los filtros de SPEC015.
 - **RF5 — API.** `/api/search` mantiene sus campos y no aplica firmware por su cuenta: añade uno con el que ha detectado. Sus resultados cambian, porque usa la búsqueda nueva. `degraded` se conserva y pasa a ser siempre `false`.
 - **RF6 — Orden dentro del vídeo.** En una tarjeta con varios fragmentos de una transcripción, se ordenan por minuto. El orden entre tarjetas no cambia.
 - **RF7 — Sin JavaScript.** El formulario se ve y se puede enviar. Si los resultados no se pueden mostrar sin JavaScript, la página lo dice.
@@ -75,6 +75,7 @@ Una función de búsqueda nueva, con los mismos filtros y columnas que `search_c
 - **CA4** — Con un firmware elegido en el formulario y otro en la pregunta manda el del formulario (navegador).
 - **CA5** — Las once preguntas de `referencia-antes.json`, comparadas antes y después, cumplen D8 y ninguna se queda sin resultados (revisión con el usuario).
 - **CA6** — `/api/search` conserva sus campos y sus filtros (vitest y `next start`).
+- **CA13** — Un vídeo que coincide por su descripción y por su transcripción sale una vez y cuenta como una fuente (pgTAP, vitest y navegador).
 - **CA9** — Los fragmentos de un vídeo salen por minuto, y las tarjetas mantienen su orden (vitest y navegador).
 - **CA10** — Con JavaScript desactivado, el formulario de `/buscar` se ve y se envía, y con él activado no hay saltos al cargar (navegador).
 - **CA11** — Tests de la función: palabras vacías, pregunta larga, equivalencias en los dos idiomas, nombre con errata (solo y junto a otras palabras), título por delante, filtros, firmware y antigüedad (pgTAP).

@@ -1,6 +1,6 @@
--- SPEC009 / T2 (CA11) — search_sources: word search without AI. search_chunks_filtered is untouched.
+-- SPEC009 / T2, T3b (CA11, CA13) — search_sources: word search without AI. search_chunks_filtered is untouched.
 begin;
-select plan(65);
+select plan(75);
 
 update public.search_settings
    set decay_half_life_days = 180, decay_floor = 0.3, max_chunks_per_doc = 2, transcripts_enabled = true,
@@ -171,12 +171,48 @@ select ok((select max(decay) filter (where title = 'Old') = 0.3 from public.sear
 
 -- Sources ------------------------------------------------------------------------------------------------
 select is((select count(*)::int from public.search_sources('zqmu', null, 10)), 6,
-  'releases capped per source (3) + readme + video + transcript');
+  'releases capped per source (3) + readme + video and transcript');
 select is((select string_agg(title, ',' order by title) from public.search_sources('zqmu') where title like 'Rel_'),
   'Rel4,Rel5,Rel6', 'the newest releases are kept');
-select is((select count(distinct case when source_url like '%/releases/%' then 'r' else source_kind::text || source_url end)::int
+select is((select count(distinct case when source_url like '%/releases/%' then 'r' else source_url end)::int
              from public.search_sources('zqmu', null, 2)), 2, 'result_limit counts sources, not fragments');
 select ok((select count(*) from public.search_sources('zqmu', null, 1)) between 1 and 3, 'one source');
+
+-- A video and its transcript are one source (CA13) -------------------------------------------------------
+select is((select string_agg(title, ',' order by title) from public.search_sources('zqmu', null, 10)
+            where source_url = 'https://www.youtube.com/watch?v=ssvid'), 'Transcript,Video', 'both documents enter');
+select is((select count(distinct case when source_url like '%/releases/%' then 'r' else source_url end)::int
+             from public.search_sources('zqmu', null, 10)), 3, 'releases, readme and video: three sources');
+-- A video whose transcript scores far higher than its description, and three chunks of it.
+select pg_temp.doc(50, 'youtube', 'ssvid2', 'https://www.youtube.com/watch?v=ssvid2', 'Far', 'zqnu');
+select pg_temp.doc(51, 'youtube_transcript', 'ssvid2', 'https://www.youtube.com/watch?v=ssvid2', 'FarSpoken',
+                   'zqnu zqxi zqpi');
+insert into public.chunks (document_id, ordinal, content)
+select 'a9000000-0000-0000-0000-000000000051', g, 'zqnu zqxi zqpi' from generate_series(1, 2) g;
+select pg_temp.doc(52, 'manual', 'ss/other', 'https://example.org/52', 'Other', 'zqnu zqxi');
+update public.search_settings set source_relevance_ratio = 0.9;
+select is((select string_agg(title, ',' order by score desc) from public.search_sources('zqnu zqxi zqpi')
+            where source_url like '%ssvid2'), 'FarSpoken,FarSpoken,Far',
+  'the weaker half stays, and max_chunks_per_doc holds');
+select is((select count(distinct source_url)::int from public.search_sources('zqnu zqxi zqpi', null, 2)), 2,
+  'the two documents take one place of result_limit');
+select is((select max(score) from public.search_sources('zqnu zqxi zqpi') where source_url like '%ssvid2'),
+  (select max(score) from public.search_sources('zqnu zqxi zqpi', null, 50, array['transcripcion'])),
+  'the source scores as its best fragment, not a sum');
+update public.search_settings set max_chunks_per_source = 2;
+select is((select string_agg(title, ',' order by score desc) from public.search_sources('zqnu zqxi zqpi')
+            where source_url like '%ssvid2'), 'FarSpoken,Far', 'max_chunks_per_source: one of each');
+update public.search_settings set max_chunks_per_source = 3, source_relevance_ratio = 0.5;
+select is((select string_agg(title, ',') from public.search_sources('zqnu', null, 10, array['video'])),
+  'Far', 'source_kinds video: only the video');
+select is((select string_agg(distinct title, ',') from public.search_sources('zqnu', null, 10, array['transcripcion'])),
+  'FarSpoken', 'source_kinds transcripcion: only the transcript');
+update public.search_settings set transcripts_enabled = false;
+select is((select string_agg(title, ',' order by title) from public.search_sources('zqnu')), 'Far,Other',
+  'transcripts disabled: the video alone');
+update public.search_settings set transcripts_enabled = true;
+select is((select proconfig from pg_proc where oid = 'public.search_sources(text,numeric,int,text[],timestamptz,public.content_status[],text,text)'::regprocedure),
+  array['search_path=""', 'plan_cache_mode=force_custom_plan'], 'the replaced function keeps its settings');
 
 -- Filters ------------------------------------------------------------------------------------------------
 select is((select string_agg(title, ',' order by title)
