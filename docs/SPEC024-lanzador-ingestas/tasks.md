@@ -11,7 +11,7 @@ Va después de cerrar SPEC023.
 - [x] **T2 — Lanzador, horarios y pgTAP** (`backend`; RF1, RF2, RNF1; CA1, CA2): `pg_cron`, `pg_net`, token en Vault, tabla de lanzamientos con su resultado y su limpieza, y función de estado para el administrador. En la BD local y en la CI no se envía nada. Incluye la espera entre intentos de las transcripciones (D6, `workers/`).
 - [x] **T3 — Workflows de respaldo** (`backend`; RF3): horarios de D3, sin duplicar el descubrimiento diario.
 - [x] **T4 — Guía del token** (orquestador; RF6): crear, guardar y renovar.
-- [ ] **T5 — Estado en el panel** (`frontend`; RF4; CA3): último lanzamiento en el inicio de `/admin`, con aviso si falla o falta el token. Lo prueba `qa` y lo revisa `ux-design`.
+- [x] **T5 — Estado en el panel** (`frontend`; RF4; CA3): último lanzamiento en el inicio de `/admin`, con aviso si falla o falta el token. Lo prueba `qa` y lo revisa `ux-design`.
 - [ ] **T6 — Despliegue 1** (orquestador y usuario; CA4): verificación completa, `/code-review`, commit y push con permiso, `migrate` (lo aprueba el usuario), token guardado por el usuario y primer lanzamiento comprobado. La web del panel sale después de la migración.
 - [ ] **T7 — Comprobación de 24 h** (orquestador; CA5).
 - [ ] **T8 — Texto "cada hora", despliegue 2 y cierre** (orquestador y usuario; RF5; CA6).

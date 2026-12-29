@@ -1,20 +1,12 @@
 import { cache, Suspense, type ReactNode } from "react";
 import { AdminGate } from "@/components/admin/gate";
 import { StatusLine } from "@/components/admin/inbox/status-line";
+import { LauncherLine } from "@/components/admin/inbox/launcher-line";
 import { InboxTasks } from "@/components/admin/inbox/tasks";
 import { InboxWarnings } from "@/components/admin/inbox/warnings";
 import { getAdminAccess } from "@/lib/admin/auth";
 
 const adminAccess = cache(getAdminAccess);
-
-/** A block with its own loading state; nothing is queried for someone who is not an admin. */
-function Block({ children, fallback = <p className="text-sm text-muted-foreground">Cargando…</p> }: { children: ReactNode; fallback?: ReactNode }) {
-  return (
-    <Suspense fallback={fallback}>
-      <AdminOnly>{children}</AdminOnly>
-    </Suspense>
-  );
-}
 
 async function AdminOnly({ children }: { children: ReactNode }) {
   return (await adminAccess()).status === "admin" ? children : null;
@@ -29,20 +21,23 @@ export default function AdminHome() {
       <Suspense fallback={null}>
         <AdminGate>{() => null}</AdminGate>
       </Suspense>
-      <Block>
-        <StatusLine />
-      </Block>
-      <section aria-labelledby="pendiente" className="flex flex-col gap-3">
-        <h2 id="pendiente" className="text-lg font-semibold">
-          Pendiente
-        </h2>
-        <Block>
-          <InboxTasks />
-        </Block>
-      </section>
-      <Block fallback={null}>
-        <InboxWarnings />
-      </Block>
+      {/* One boundary for the whole inbox: the status block has no fixed height, so showing it on its own
+          would push "Pendiente" down. Everything is inserted at once and nothing moves. */}
+      <Suspense fallback={<p className="text-sm text-muted-foreground">Cargando…</p>}>
+        <AdminOnly>
+          <div className="flex flex-col gap-2">
+            <StatusLine />
+            <LauncherLine />
+          </div>
+          <section aria-labelledby="pendiente" className="flex flex-col gap-3">
+            <h2 id="pendiente" className="text-lg font-semibold">
+              Pendiente
+            </h2>
+            <InboxTasks />
+          </section>
+          <InboxWarnings />
+        </AdminOnly>
+      </Suspense>
     </>
   );
 }
