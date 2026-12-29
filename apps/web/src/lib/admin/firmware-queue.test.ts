@@ -28,6 +28,7 @@ import { UNDO_WINDOW_MS } from "./review";
 import { parseFirmwareEntry } from "./validation";
 
 const TODAY = "2026-12-28";
+const KINDS = ["exploit", "hen", "payload", "emuladores"];
 
 const detected: Detected = {
   repo_full_name: "Owner/My_HEN",
@@ -40,6 +41,11 @@ const detected: Detected = {
   firmware_source: null,
   document_id: "3f2b1c9e-1111-4222-8333-444455556666",
   origin: "release",
+  kind_label: "HEN",
+  kind_order: 2,
+  latest_release_tag: "v1",
+  latest_release_at: "2026-12-01T00:00:00+00:00",
+  from_latest_release: true,
 };
 
 const entry: MatrixRow = {
@@ -64,7 +70,7 @@ describe("detectedEntryFields", () => {
     expect([fields.id, fields.name, fields.kind, fields.repo_full_name, fields.source_url, fields.firmware_min, fields.firmware_max]).toEqual(
       ["nuevo", "nombre", "tipo", "repo", "fuente", "min", "max"].map((p) => prefill.get(p)),
     );
-    expect(parseFirmwareEntry(fieldsForm(fields), TODAY)).toEqual({
+    expect(parseFirmwareEntry(fieldsForm(fields), TODAY, KINDS)).toEqual({
       ok: true,
       value: {
         id: "my-hen",
@@ -85,10 +91,18 @@ describe("detectedEntryFields", () => {
     expect(fields.id).toBe("owner-my-hen");
     expect(fields.firmware_max).toBe("");
   });
+  it('saves an "up to" range as shown, without a minimum', () => {
+    const upTo: Detected = { ...detected, kind: "emuladores", firmware_min: null, firmware_max: 13.6 };
+    const fields = detectedEntryFields(upTo, [], TODAY);
+    expect(params(confirmHref(upTo)).get("min")).toBe("");
+    expect(params(confirmHref(upTo)).get("max")).toBe("13.60");
+    expect(parseFirmwareEntry(fieldsForm(fields), TODAY, KINDS)).toMatchObject({ ok: true, value: { kind: "emuladores", firmware_min: null, firmware_max: 13.6 } });
+    expect(confirmedMessage("x", null, 13.6)).toBe("Confirmado: x (hasta 13.60).");
+  });
   it("is not valid without a range, and points at the repo page", () => {
     const fields = detectedEntryFields({ ...detected, firmware_min: null, firmware_max: null, source_url: null, origin: "none" }, [], TODAY);
     expect(fields.source_url).toBe("https://github.com/Owner/My_HEN");
-    expect(parseFirmwareEntry(fieldsForm(fields), TODAY).ok).toBe(false);
+    expect(parseFirmwareEntry(fieldsForm(fields), TODAY, KINDS).ok).toBe(false);
   });
 });
 
@@ -105,9 +119,14 @@ describe("signalEntryFields", () => {
     expect(fields.firmware_min).toBe("3.00");
     expect(fields.source_url).toBe(entry.source_url);
   });
+  it("applies a signal to an entry without minimum", () => {
+    const fields = signalEntryFields({ ...entry, firmware_min: null }, { firmware_min: null, firmware_max: 11, source_url: signal.source_url }, TODAY);
+    expect([fields.firmware_min, fields.firmware_max]).toEqual(["", "11.00"]);
+    expect(parseFirmwareEntry(fieldsForm(fields), TODAY, KINDS).ok).toBe(true);
+  });
   it("is rejected when the range would be inverted", () => {
     const fields = signalEntryFields(entry, { firmware_min: null, firmware_max: 2, source_url: signal.source_url }, TODAY);
-    expect(parseFirmwareEntry(fieldsForm(fields), TODAY).ok).toBe(false);
+    expect(parseFirmwareEntry(fieldsForm(fields), TODAY, KINDS).ok).toBe(false);
   });
 });
 

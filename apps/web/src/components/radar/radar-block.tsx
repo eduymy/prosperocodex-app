@@ -1,12 +1,21 @@
 import Link from "next/link";
-import { Suspense } from "react";
 import { DetectedBlock } from "@/components/radar/detected-block";
 import { StatusBadge } from "@/components/status-badge";
+import { formatDate } from "@/lib/format";
 import { getRadarData } from "@/lib/get-radar";
 import { MATRIX_STATUS } from "@/lib/status";
-import { buildRadar, firmwarePath, normalizeVersion, quickVersions, statusMessage } from "@/lib/radar";
+import {
+  buildRadar,
+  firmwarePath,
+  formatRange,
+  normalizeVersion,
+  quickVersions,
+  statusMessage,
+} from "@/lib/radar";
 import { countByState } from "@/lib/radar-matrix";
 import { FirmwareForm } from "./firmware-form";
+import { LatestRelease } from "./latest-release";
+import { textLinkClass } from "./radar-row";
 
 type Props = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -40,7 +49,7 @@ export async function RadarBlock({ searchParams, action, chipHref, hideLatest = 
   const total = counts ? counts.works + counts.partial + counts.patched : 0;
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="@container flex flex-col gap-4">
       <FirmwareForm
         value={fw ?? input}
         versions={quickVersions(data.ranges)}
@@ -68,17 +77,38 @@ export async function RadarBlock({ searchParams, action, chipHref, hideLatest = 
             </div>
           )}
           {radar.groups.length > 0 && (
-            <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
+            <dl className="grid gap-3 text-sm @2xl:grid-cols-2">
               {radar.groups.map((g) => (
-                <div key={g.kind} className="contents">
+                <div key={g.kind} className="flex min-w-0 flex-col content-start gap-1">
                   <dt className="font-medium">{g.label}</dt>
-                  <dd className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    {g.items.map((i) => (
-                      <span key={i.id} className="inline-flex items-center gap-1">
-                        {i.name}
-                        {i.state === "partial" && <StatusBadge kind="matrix" status="partial" />}
-                      </span>
-                    ))}
+                  <dd>
+                    <ul className="flex flex-col gap-2 border-l pl-3">
+                      {g.items.map((i) => (
+                        <li key={i.id} className="flex flex-col gap-0.5">
+                          <span className="flex flex-wrap items-center gap-2 wrap-anywhere">
+                            {i.name}
+                            {i.state === "partial" && <StatusBadge kind="matrix" status="partial" />}
+                          </span>
+                          <LatestRelease
+                            repo={i.repo_full_name}
+                            name={i.name}
+                            tag={i.latest_release_tag}
+                            at={i.latest_release_at}
+                            className="text-xs"
+                          />
+                          <span className="text-xs leading-6 text-muted-foreground">
+                            Firmware {formatRange(i.firmware_min, i.firmware_max)} · verificado el{" "}
+                            <time dateTime={i.verified_at}>{formatDate(i.verified_at)}</time> ·{" "}
+                            <a
+                              href={i.source_url}
+                              className={textLinkClass}
+                            >
+                              fuente<span className="sr-only"> del firmware de {i.name}</span>
+                            </a>
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
                   </dd>
                 </div>
               ))}
@@ -89,15 +119,17 @@ export async function RadarBlock({ searchParams, action, chipHref, hideLatest = 
               ⚠ Algún dato tiene más de {radar.staleAfterDays} días: revisa el detalle.
             </p>
           )}
+          {/* No inner <Suspense>: the whole block streams at once, so nothing below it moves later (CLS). */}
+          {radar.status !== "beyond_latest" && <DetectedBlock fw={radar.fw} compact />}
           {radar.status !== "beyond_latest" && (
-            <Suspense fallback={null}>
-              <DetectedBlock fw={radar.fw} headingLevel={3} />
-            </Suspense>
-          )}
-          {radar.status !== "beyond_latest" && (
-            <Link href={firmwarePath(radar.fw)} className="text-sm underline underline-offset-4">
+            <Link
+              href={firmwarePath(radar.fw)}
+              className="inline-flex min-h-10 items-center self-start rounded-sm text-sm underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
               Ver detalle y matriz visual de {radar.fw}
-              {radar.signals.length > 0 && ` (${radar.signals.length} pendiente(s) de revisar)`} →
+              {radar.signals.length > 0 &&
+                ` (${radar.signals.length} ${radar.signals.length === 1 ? "pendiente" : "pendientes"} de revisar)`}{" "}
+              →
             </Link>
           )}
         </div>

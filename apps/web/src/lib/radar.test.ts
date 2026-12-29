@@ -5,6 +5,7 @@ import {
   formatRange,
   normalizeVersion,
   quickVersions,
+  releaseUrl,
   staleWarning,
   statusMessage,
   type FirmwareInfo,
@@ -25,6 +26,10 @@ function entry(overrides: Partial<RadarEntry>): RadarEntry {
     id: "x",
     name: "X",
     kind: "exploit",
+    kind_label: "Exploits",
+    kind_order: 1,
+    latest_release_tag: null,
+    latest_release_at: null,
     repo_full_name: null,
     firmware_min: 1,
     firmware_max: 13.6,
@@ -74,15 +79,21 @@ describe("formatRange", () => {
   });
 });
 
+describe("releaseUrl", () => {
+  it("encodes the tag", () => {
+    expect(releaseUrl("o/r", "v1.0/beta #2")).toBe("https://github.com/o/r/releases/tag/v1.0%2Fbeta%20%232");
+  });
+});
+
 describe("buildRadar", () => {
   const entries = [
-    entry({ id: "pl", name: "Payload", kind: "payload" }),
+    entry({ id: "pl", name: "Payload", kind: "payload", kind_label: "Payloads", kind_order: 3 }),
     entry({ id: "ex", name: "Exploit", kind: "exploit" }),
     entry({ id: "old", name: "Old", kind: "exploit", state: "patched" }),
-    entry({ id: "hen", name: "HEN", kind: "hen", state: "partial", stale: true }),
+    entry({ id: "hen", name: "HEN", kind: "hen", kind_label: "HEN", kind_order: 2, state: "partial", stale: true }),
   ];
 
-  it("groups by kind in exploit, HEN, payload order and keeps patched apart", () => {
+  it("groups by category in the database order and keeps patched apart", () => {
     const r = buildRadar("13.60", INFO, entries, []);
     expect(r.status).toBe("ok");
     expect(r.groups.map((g) => [g.label, g.items.map((i) => i.id)])).toEqual([
@@ -121,11 +132,25 @@ describe("buildRadar", () => {
     expect(statusMessage(r)).toBe("Ninguna herramienta verificada funciona en 14.42 a fecha de hoy.");
   });
 
+  it("shows a category the code does not know, ordered by kind_order", () => {
+    const r = buildRadar("13.60", INFO, [
+      entry({ id: "ex" }),
+      entry({ id: "new", kind: "nueva", kind_label: "Nueva", kind_order: 0 }),
+    ], []);
+    expect(r.groups.map((g) => g.label)).toEqual(["Nueva", "Exploits"]);
+  });
+
+  it("does not ask for an exploit when nothing listed needs one", () => {
+    const r = buildRadar("6.50", INFO, [entry({ id: "emu", kind: "emulator", kind_label: "Emuladores" })], []);
+    expect(r.missingExploit).toBe(false);
+    expect(statusMessage(r)).toBeNull();
+  });
+
   it("warns when payloads have no verified exploit", () => {
     const r = buildRadar("6.50", INFO, [entry({ id: "pl", kind: "payload" })], []);
     expect(r.missingExploit).toBe(true);
     expect(statusMessage(r)).toBe(
-      "Ningún exploit verificado cubre 6.50: estas herramientas necesitan uno para cargarse.",
+      "Ningún exploit verificado cubre 6.50: los HEN y payloads de la lista necesitan uno para cargarse.",
     );
   });
 });
@@ -143,8 +168,9 @@ describe("quickVersions", () => {
         { firmware_min: 7, firmware_max: 13.6 },
         { firmware_min: 1, firmware_max: 13.6 },
         { firmware_min: 10, firmware_max: null },
+        { firmware_min: null, firmware_max: 12 },
       ]),
-    ).toEqual(["1.00", "7.00", "10.00", "13.60"]);
+    ).toEqual(["1.00", "7.00", "10.00", "12.00", "13.60"]);
   });
 });
 

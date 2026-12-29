@@ -16,7 +16,6 @@ import {
   parseFirmwareEntry,
   parseFirmwareInfo,
   parseIds,
-  parseRadarKind,
   parseReason,
   parseRepoIds,
   parseScoreSettings,
@@ -72,7 +71,7 @@ describe("categories admin form", () => {
   it("normalizes a valid form", () => {
     expect(parseCategoryForm(form(base), ICONS)).toEqual({
       ok: true,
-      value: { label: "Store", icon: "store", hue: 200, keywords: ["store", "shop"], sort_order: 9, enabled: true, radar_kind: null },
+      value: { label: "Store", icon: "store", hue: 200, keywords: ["store", "shop"], sort_order: 9, enabled: true },
     });
     const off = parseCategoryForm(form({ ...base, enabled: "", keywords: "" }), ICONS);
     expect(off).toMatchObject({ ok: true, value: { keywords: [] } });
@@ -85,13 +84,6 @@ describe("categories admin form", () => {
     expect(err(parseCategoryForm(form({ ...base, hue: "1.5" }), ICONS))).toMatch(/^Tono/);
     expect(err(parseCategoryForm(form({ ...base, sort_order: "x" }), ICONS))).toMatch(/^Orden/);
     expect(err(parseCategoryForm(form({ ...base, keywords: "a".repeat(41) }), ICONS))).toMatch(/^Palabras clave/);
-  });
-
-  it("accepts a radar type from the closed list, or empty for none", () => {
-    expect(parseCategoryForm(form({ ...base, radar_kind: "hen" }), ICONS)).toMatchObject({ ok: true, value: { radar_kind: "hen" } });
-    expect(parseCategoryForm(form({ ...base, radar_kind: "" }), ICONS)).toMatchObject({ ok: true, value: { radar_kind: null } });
-    expect(parseRadarKind(form({}))).toEqual({ ok: true, value: null });
-    expect(err(parseCategoryForm(form({ ...base, radar_kind: "game" }), ICONS))).toMatch(/^Tipo de radar/);
   });
 
   it("validates the slug", () => {
@@ -254,6 +246,7 @@ describe("search settings", () => {
 
 describe("firmware matrix", () => {
   const today = "2026-12-16";
+  const KINDS = ["payload", "emuladores"];
   const base = {
     id: "kstuff-ng",
     name: "kstuff-ng",
@@ -268,19 +261,29 @@ describe("firmware matrix", () => {
   };
 
   it("accepts a valid entry and normalizes versions", () => {
-    expect(parseFirmwareEntry(form(base), today)).toEqual({
+    expect(parseFirmwareEntry(form(base), today, KINDS)).toEqual({
       ok: true,
       value: { ...base, firmware_min: 1, firmware_max: 13.6, notes: null },
     });
   });
 
   it("accepts an open range, no repo and notes", () => {
-    const r = parseFirmwareEntry(form({ ...base, firmware_max: "", repo_full_name: "", notes: " hola " }), today);
+    const r = parseFirmwareEntry(form({ ...base, firmware_max: "", repo_full_name: "", notes: " hola " }), today, KINDS);
     expect(r).toMatchObject({ ok: true, value: { firmware_max: null, repo_full_name: null, notes: "hola" } });
   });
 
+  it("accepts an empty minimum with a maximum, and any category", () => {
+    const r = parseFirmwareEntry(form({ ...base, kind: "emuladores", firmware_min: "", firmware_max: "13.6" }), today, KINDS);
+    expect(r).toMatchObject({ ok: true, value: { kind: "emuladores", firmware_min: null, firmware_max: 13.6 } });
+  });
+
+  it("needs at least one limit", () => {
+    const r = parseFirmwareEntry(form({ ...base, firmware_min: "", firmware_max: "" }), today, KINDS);
+    expect(err(r)).toBe("Firmware: indica al menos el mínimo o el máximo");
+  });
+
   it("rejects each invalid field naming it", () => {
-    const e = (over: Record<string, string>) => err(parseFirmwareEntry(form({ ...base, ...over }), today));
+    const e = (over: Record<string, string>) => err(parseFirmwareEntry(form({ ...base, ...over }), today, KINDS));
     expect(e({ id: "Bad Id" })).toMatch(/^Identificador/);
     expect(e({ name: " " })).toMatch(/^Nombre/);
     expect(e({ kind: "game" })).toMatch(/^Tipo/);

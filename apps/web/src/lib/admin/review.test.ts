@@ -158,8 +158,9 @@ describe("nextQueue", () => {
 });
 
 describe("sortDetected", () => {
-  it("orders by kind, newest source and name", () => {
-    const row = (repo_full_name: string, kind: "exploit" | "hen" | "payload", published_at: string | null) => ({ repo_full_name, kind, published_at });
+  it("orders by category, newest source and name", () => {
+    const order = { exploit: 1, hen: 2, payload: 3 };
+    const row = (repo_full_name: string, kind: keyof typeof order, published_at: string | null) => ({ repo_full_name, kind, kind_order: order[kind], published_at });
     const rows = [row("p/a", "payload", "2026-12-01"), row("h/b", "hen", null), row("h/a", "hen", null), row("e/a", "exploit", "2026-01-01"), row("h/c", "hen", "2026-02-01")];
     expect(sortDetected(rows).map((r) => r.repo_full_name)).toEqual(["e/a", "h/c", "h/a", "h/b", "p/a"]);
   });

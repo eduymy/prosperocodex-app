@@ -3,7 +3,8 @@
 import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { CACHE_TAGS } from "@/lib/cache-tags";
-import { dismissalNote, isStale, newEntryHref, rejectedEditHref, todayMadrid, type Detected } from "@/lib/admin/firmware";
+import { getCategories } from "@/lib/get-categories";
+import { DETECTED_COLUMNS, dismissalNote, isStale, newEntryHref, rejectedEditHref, todayMadrid, type Detected } from "@/lib/admin/firmware";
 import {
   appliedMessage,
   appliedReason,
@@ -49,7 +50,7 @@ import {
   type Undo,
 } from "@/lib/admin/review";
 import { parseDetectedDismissal, parseDetectedRestore, parseDismissal, parseFirmwareEntry, text } from "@/lib/admin/validation";
-import { adminClient, back, dbError, finish, invalid, returnTo } from "./shared";
+import { adminClient, back, CATEGORIES_ERROR, dbError, finish, invalid, returnTo } from "./shared";
 
 /**
  * SPEC006 / RF11 — Server actions of the admin panel (firmware matrix, signals and detected). Every action checks the session (and the
@@ -63,7 +64,6 @@ const FIRMWARE = "/admin/firmware";
 // Restoring deletes a row: if there was none, say so instead of claiming it was restored.
 const NOT_DISMISSED = "Ese descarte ya no existe: se habrá restaurado antes. Recarga la página.";
 
-const DETECTED_COLUMNS = "repo_full_name, name, kind, firmware_min, firmware_max, source_url, published_at, firmware_source, document_id, origin";
 const ENTRY_COLUMNS = "id, name, kind, repo_full_name, firmware_min, firmware_max, state, source_url, verified_at, notes";
 
 type Supabase = Awaited<ReturnType<typeof adminClient>>;
@@ -92,10 +92,19 @@ function done(queue: QueueSlug, form: FormData, result: { ok: string; undo?: Und
   redirect(reviewDoneUrl(queue, text(form, "return_to"), result));
 }
 
+/**
+ * Kinds a matrix entry may have: any category, also a disabled one. `null` if they cannot be read: each
+ * action reports it in its own way, so neither the typed values nor the place in the queue are lost.
+ */
+async function kindSlugs(): Promise<string[] | null> {
+  const r = await getCategories();
+  return r.ok ? r.categories.map((c) => c.slug) : null;
+}
+
 type Read<T> = { row: T | null; error: string | null };
 
 async function detectedRow(supabase: Supabase, repo: string): Promise<Read<Detected>> {
-  const { data, error } = await supabase.from("firmware_detected").select(DETECTED_COLUMNS).eq("repo_full_name", repo).limit(1);
+  const { data, error } = await supabase.from("radar_detected").select(DETECTED_COLUMNS).eq("repo_full_name", repo).limit(1);
   return { row: ((data ?? []) as Detected[])[0] ?? null, error: dbError(error) };
 }
 
@@ -120,7 +129,7 @@ const matrixError = (error: { message: string; code?: string } | null) => (error
 /** New entry or edit, from the matrix, from "Editar antes" of a queue or from the form of a repo without range. */
 export async function saveFirmwareEntry(form: FormData) {
   const supabase = await adminClient();
-  const r = parseFirmwareEntry(form, todayMadrid());
+  const kinds = await kindSlugs();
   const original = text(form, "original_id");
   const queue = queueOf(form);
   const returnPath = text(form, "return_to");
@@ -135,6 +144,8 @@ export async function saveFirmwareEntry(form: FormData) {
     await keepQueueDraft(text(form, "item"), draftValues(form), error, queueErrorField(error));
     redirect(reviewErrorUrl(queue, returnPath, error));
   };
+  if (!kinds) return reject(CATEGORIES_ERROR);
+  const r = parseFirmwareEntry(form, todayMadrid(), kinds);
   if (!r.ok) return reject(r.error);
   if (inline) {
     const { row, error } = await detectedRow(supabase, text(form, "item"));
@@ -195,7 +206,9 @@ export async function confirmDetected(form: FormData) {
   const today = todayMadrid();
   const fields = detectedEntryFields(d, (taken.data as { id: string }[]).map((e) => e.id), today);
   if (text(form, "fingerprint") !== detectedFingerprint(d, fields.id)) fail(form, CHANGED);
-  const r = parseFirmwareEntry(fieldsForm(fields), today);
+  const kinds = await kindSlugs();
+  if (!kinds) fail(form, CATEGORIES_ERROR);
+  const r = parseFirmwareEntry(fieldsForm(fields), today, kinds);
   if (!r.ok) fail(form, `${r.error}. Usa «Editar antes».`);
   const { error } = await supabase.from("firmware_compat").insert(r.value);
   if (error) fail(form, `${matrixError(error)!.replace(/\.$/, "")}. Usa «Editar antes».`);
@@ -221,7 +234,9 @@ export async function applyFirmwareSignal(form: FormData) {
   if (!entry) fail(form, GONE);
   if (text(form, "fingerprint") !== signalFingerprint(entry, signal)) fail(form, CHANGED);
   const today = todayMadrid();
-  const r = parseFirmwareEntry(fieldsForm(signalEntryFields(entry, signal, today)), today);
+  const kinds = await kindSlugs();
+  if (!kinds) fail(form, CATEGORIES_ERROR);
+  const r = parseFirmwareEntry(fieldsForm(signalEntryFields(entry, signal, today)), today, kinds);
   if (!r.ok) fail(form, `${r.error}. Usa «Editar antes».`);
   const { firmware_min, firmware_max, source_url, verified_at } = r.value;
   const { data: saved, error } = await supabase

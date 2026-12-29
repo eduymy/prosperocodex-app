@@ -1,47 +1,46 @@
-/** SPEC017 — Pure helpers for the auto-detected radar (no I/O, safe to unit test). */
-import { formatRange, KIND_LABELS, type Kind } from "./radar";
+/** SPEC017 / SPEC023 — Pure helpers for the auto-detected radar (no I/O, safe to unit test). */
+import { formatRange, type CategoryRef, type ReleaseRef } from "./radar";
 
-/** A row of `firmware_detected_radar(fw)`. Never counted as verified compatibility (domain rule 3). */
-export type DetectedEntry = {
-  repo_full_name: string;
-  name: string;
-  kind: Kind;
-  firmware_min: number | null;
-  firmware_max: number | null;
-  source_url: string;
-  published_at: string | null;
-  firmware_source: string | null;
-  origin: "release" | "readme";
-  kind_order: number;
-};
+export { groupByKind, repoUrl } from "./radar";
 
-/** A row of `firmware_unranged_radar()`: a followed repo with no firmware range anywhere. */
-export type UnrangedEntry = {
-  repo_full_name: string;
-  name: string;
-  kind: Kind;
-  kind_order: number;
-};
+/** A row of `radar_detected_for(fw)`. Never counted as verified compatibility (domain rule 3). */
+export type DetectedEntry = CategoryRef &
+  ReleaseRef & {
+    repo_full_name: string;
+    name: string;
+    firmware_min: number | null;
+    firmware_max: number | null;
+    source_url: string;
+    published_at: string | null;
+    firmware_source: string | null;
+    origin: "release" | "readme";
+    /** Whether the range comes from the latest release; null when it comes from the README. */
+    from_latest_release: boolean | null;
+  };
 
-export type KindGroup<T> = { kind: Kind; label: string; items: T[] };
+/** A row of `radar_unranged()`: a followed repo with no firmware range anywhere. */
+export type UnrangedEntry = CategoryRef &
+  ReleaseRef & {
+    repo_full_name: string;
+    name: string;
+  };
 
-const KIND_ORDER: Kind[] = ["exploit", "hen", "payload"];
+type SourceFields = Pick<DetectedEntry, "origin" | "from_latest_release" | "latest_release_tag">;
 
-/** Groups rows by kind, in the order exploit, HEN, payload (unknown kinds are dropped). */
-export function groupByKind<T extends { kind: Kind }>(rows: T[]): KindGroup<T>[] {
-  return KIND_ORDER.map((kind) => ({ kind, label: KIND_LABELS[kind], items: rows.filter((r) => r.kind === kind) })).filter(
-    (g) => g.items.length > 0,
-  );
-}
+/** The range comes from a release that is not the latest one (only meaningful if there is a latest one). */
+const fromEarlierRelease = (entry: SourceFields) =>
+  entry.origin === "release" && entry.from_latest_release === false && entry.latest_release_tag !== null;
 
-/** "Firmware 9.00–10.01", plus "(según el README)" when the range comes from the README. */
-export function detectedRangeLabel(entry: Pick<DetectedEntry, "firmware_min" | "firmware_max" | "origin">): string {
+/** "Firmware 9.00–10.01", saying when the range comes from the README or from an earlier release. */
+export function detectedRangeLabel(entry: SourceFields & Pick<DetectedEntry, "firmware_min" | "firmware_max">): string {
   const range = `Firmware ${formatRange(entry.firmware_min, entry.firmware_max)}`;
-  return entry.origin === "readme" ? `${range} (según el README)` : range;
+  if (entry.origin === "readme") return `${range} (según el README)`;
+  return fromEarlierRelease(entry) ? `${range} (según una release anterior)` : range;
 }
 
-/** What the source link is: the release or the README. */
-export const detectedSourceLabel = (origin: DetectedEntry["origin"]) => (origin === "readme" ? "README" : "release");
-
-/** GitHub URL of a followed repo, from `owner/repo` (only the repo page, never a download). */
-export const repoUrl = (fullName: string) => `https://github.com/${fullName}`;
+/** What the firmware source link is. */
+export function detectedSourceLabel(entry: SourceFields): string {
+  if (entry.origin === "readme") return "README";
+  if (fromEarlierRelease(entry)) return "release anterior";
+  return entry.from_latest_release ? "última release" : "release";
+}

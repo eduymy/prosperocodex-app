@@ -45,6 +45,7 @@ const CHECK_MESSAGES: [constraint: string, message: string][] = [
   ["firmware_compat_source_url_legal", "Fuente: apunta a un dominio prohibido (regla legal)."],
   ["firmware_info_source_url_legal", "Fuente: apunta a un dominio prohibido (regla legal)."],
   ["firmware_compat_range_check", "Firmware: el mínimo no puede ser mayor que el máximo."],
+  ["firmware_compat_bounds_check", "Firmware: indica al menos el mínimo o el máximo."],
   ["search_settings_weights_sum", "Pesos: deben sumar 1."],
   ["search_settings_overlap_lt_max", "Solape (tokens): debe ser menor que el tamaño del fragmento."],
 ];
@@ -56,6 +57,9 @@ export function dbError(error: { message: string; code?: string } | null): strin
   }
   if (error.code === FW_REPO_NOT_TRACKED_CODE || error.message.includes("firmware_repo_not_tracked")) {
     return "Repositorio: debe ser un repo seguido (añádelo en Repos).";
+  }
+  if (error.code === "23503" && error.message.includes("firmware_compat_kind_fkey")) {
+    return "Tipo: esa categoría ya no existe. Recarga la página.";
   }
   if (error.code === "23503") return "Categoría: ya no existe o sigue en uso. Recarga la página.";
   if (error.code === "23505") return "Ya existe un elemento con ese identificador.";
@@ -74,13 +78,15 @@ export async function finish(path: string, error: { message: string; code?: stri
   back(path, { ok });
 }
 
+export const CATEGORIES_ERROR = "No se han podido cargar las categorías. Inténtalo de nuevo.";
+
 /**
  * SPEC016: slugs a form may submit, read from the database. `all` includes the disabled ones, for forms
  * that keep an existing value (a repo or an alert setting that already uses a disabled category, D6).
  */
 export async function categorySlugs(path: string, scope: "active" | "all"): Promise<string[]> {
   const r = await getCategories();
-  if (!r.ok) back(path, { error: "No se han podido cargar las categorías. Inténtalo de nuevo." });
+  if (!r.ok) back(path, { error: CATEGORIES_ERROR });
   return scope === "active" ? activeSlugs(r.categories) : r.categories.map((c) => c.slug);
 }
 

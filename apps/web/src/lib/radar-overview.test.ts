@@ -39,6 +39,12 @@ describe("buildOverview", () => {
     expect(o.total).toBe(2);
   });
 
+  it("counts a range without minimum in every version up to its maximum", () => {
+    const o = buildOverview([entry({ firmware_min: null, firmware_max: 13.6 }), entry({ id: "b", firmware_min: 9 })], 14);
+    const by = Object.fromEntries(o.rows.map((r) => [r.version, r.verified]));
+    expect(by).toEqual({ "14.00": 1, "13.60": 2, "9.00": 2 });
+  });
+
   it("reports the most recent verification date", () => {
     const o = buildOverview([entry({ verified_at: "2026-11-02" }), entry({ id: "y", verified_at: "2026-12-10" })], 14);
     expect(o.lastVerifiedAt).toBe("2026-12-10");

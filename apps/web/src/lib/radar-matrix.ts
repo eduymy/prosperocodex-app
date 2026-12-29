@@ -1,5 +1,5 @@
 /** SPEC012 / RF10 — Pure transformation of a radar into the rows of the visual matrix (no I/O). */
-import { format, parse } from "./firmware";
+import { format, inRange, parse } from "./firmware";
 import { formatRange, STATE_LABELS, type Radar, type RadarEntry, type State } from "./radar";
 
 /** One tool in the matrix: a firmware range with its state, source and freshness. */
@@ -13,7 +13,7 @@ export type MatrixRow = {
   name: string;
   state: State;
   stateLabel: string;
-  /** Range start (hundredths-safe number). */
+  /** Range start drawn on the axis; without a minimum ("up to") it is the axis start. */
   min: number;
   /** Range end drawn on the axis; for an open range it is the axis end. */
   max: number;
@@ -37,6 +37,9 @@ export type MatrixData = {
   rows: MatrixRow[];
 };
 
+/** First PS5 firmware: where the axis starts when some range has no minimum ("up to X"). */
+const FIRST_FIRMWARE = 1;
+
 const STATE_ORDER: Record<State, number> = { works: 0, partial: 1, patched: 2 };
 
 /** Rows sorted by state (works, partial, patched) and then by name; null when there is nothing to draw. */
@@ -47,7 +50,8 @@ export function buildMatrix(radar: Radar): MatrixData | null {
   const fw = parse(radar.fw);
   const latest = parse(radar.latestFirmware);
   const closedEnds = entries.map((e) => e.firmware_max).filter((m): m is number => m !== null);
-  const axisMin = Math.floor(Math.min(fw, ...entries.map((e) => e.firmware_min)));
+  const mins = entries.map((e) => e.firmware_min ?? FIRST_FIRMWARE);
+  const axisMin = Math.floor(Math.min(fw, ...mins, ...closedEnds));
   const axisMax = Math.ceil(Math.max(fw, latest, ...closedEnds));
 
   const rows = entries
@@ -56,12 +60,11 @@ export function buildMatrix(radar: Radar): MatrixData | null {
       name: e.name,
       state: e.state,
       stateLabel: STATE_LABELS[e.state],
-      min: e.firmware_min,
+      min: e.firmware_min ?? axisMin,
       max: e.firmware_max ?? axisMax,
       openEnded: e.firmware_max === null,
       rangeLabel: formatRange(e.firmware_min, e.firmware_max),
-      coversFw: Math.round(fw * 100) >= Math.round(e.firmware_min * 100) &&
-        (e.firmware_max === null || Math.round(fw * 100) <= Math.round(e.firmware_max * 100)),
+      coversFw: inRange(fw, e.firmware_min, e.firmware_max),
       sourceUrl: e.source_url,
       verifiedAt: e.verified_at,
       stale: e.stale,

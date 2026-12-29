@@ -48,7 +48,7 @@ const lastSegment = (url: string) => {
 };
 
 const declares = (doc: DismissedDoc | undefined) =>
-  doc && doc.firmware_min !== null ? ` (declara ${formatRange(doc.firmware_min, doc.firmware_max)})` : "";
+  doc && (doc.firmware_min !== null || doc.firmware_max !== null) ? ` (declara ${formatRange(doc.firmware_min, doc.firmware_max)})` : "";
 
 /** `names`: matrix entry id → name. `docs`: documents found by the URL of the dismissed releases. */
 export function signalDismissalItems(

@@ -10,11 +10,9 @@ export type RepoCategory = {
   keywords: string[];
   sort_order: number;
   enabled: boolean;
-  /** SPEC017: radar block this category feeds (null = none). */
-  radar_kind?: "exploit" | "hen" | "payload" | null;
 };
 
-export const CATEGORY_COLUMNS = "slug, label, icon, hue, keywords, sort_order, enabled, radar_kind";
+export const CATEGORY_COLUMNS = "slug, label, icon, hue, keywords, sort_order, enabled";
 
 /** Sorted copy: `sort_order`, then `slug` for a stable order. */
 export function sortCategories(rows: RepoCategory[]): RepoCategory[] {

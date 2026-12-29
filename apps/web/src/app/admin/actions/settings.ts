@@ -92,6 +92,11 @@ export async function deleteCategory(form: FormData) {
   const slug = parseCategorySlug(form);
   invalid(CATEGORIES, slug);
   const { error } = await supabase.from("repo_categories").delete().eq("slug", slug.value);
+  if (error?.code === "23503" && error.message.includes("firmware_compat_kind_fkey")) {
+    back(CATEGORIES, {
+      error: `No se puede borrar «${slug.value}»: la matriz de firmware tiene entradas de esta categoría. En Firmware, cambia su tipo o bórralas; o desactiva la categoría.`,
+    });
+  }
   if (error?.code === "23503") {
     back(CATEGORIES, { error: `No se puede borrar «${slug.value}»: tiene repos o está en las categorías con alerta. Desactívala para quitarla de los selectores.` });
   }

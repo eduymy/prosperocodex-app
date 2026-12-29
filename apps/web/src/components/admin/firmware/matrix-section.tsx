@@ -10,7 +10,7 @@ import { formatRange, isStale } from "@/lib/admin/firmware";
 import { pendingSignalsText, type SignalRef } from "@/lib/admin/firmware-queue";
 import { formatDate } from "@/lib/admin/format";
 import { reviewHref, signalKey } from "@/lib/admin/review";
-import { KIND_LABELS } from "@/lib/radar";
+import { categoryLabel, categoryMap, type RepoCategory } from "@/lib/categories";
 
 // SPEC021 / RF6: below `xl` each row is a card, with the same HTML. Changing `display` drops the table semantics
 // in some browsers, hence the explicit roles.
@@ -24,12 +24,14 @@ const CardLabel = ({ children }: { children: string }) => (
 type Props = {
   entries: Entry[];
   signals: SignalRef[];
+  categories: RepoCategory[];
   today: string;
   staleDays: number;
 };
 
 /** SPEC011 / RF7 — Verified entries of the compatibility matrix. */
-export function MatrixSection({ entries, signals, today, staleDays }: Props) {
+export function MatrixSection({ entries, signals, categories, today, staleDays }: Props) {
+  const byKind = categoryMap(categories);
   return (
     <section aria-labelledby="matriz" className="flex flex-col gap-3">
       <h2 id="matriz" className="text-lg font-semibold">Matriz de compatibilidad ({entries.length})</h2>
@@ -54,7 +56,7 @@ export function MatrixSection({ entries, signals, today, staleDays }: Props) {
                   <br />
                   <span className="font-mono text-xs font-normal text-muted-foreground">{e.id}</span>
                 </TableCell>
-                <TableCell role="cell" className={CELL}><CardLabel>Tipo</CardLabel>{KIND_LABELS[e.kind]}</TableCell>
+                <TableCell role="cell" className={CELL}><CardLabel>Tipo</CardLabel>{categoryLabel(byKind, e.kind)}</TableCell>
                 <TableCell role="cell" className={CELL}><CardLabel>Firmware</CardLabel>{formatRange(e.firmware_min, e.firmware_max)}</TableCell>
                 <TableCell role="cell" className={CELL}><CardLabel>Estado</CardLabel><StatusBadge kind="matrix" status={e.state} /></TableCell>
                 <TableCell role="cell" className={CELL}>

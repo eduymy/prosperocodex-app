@@ -4,13 +4,17 @@ import { EntryFields } from "@/components/admin/firmware/entry-fields";
 import { FieldError, invalidProps } from "@/components/admin/review/field-error";
 import { DECISION, defineQueue, type ReviewContext } from "@/components/admin/review/queue";
 import { DismissForm } from "@/components/admin/review/queues/dismiss-form";
+import { LatestRelease } from "@/components/admin/review/queues/latest-release";
 import { TONE_CLASSES } from "@/components/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { dismissalNote, RADAR_KIND_LABEL, todayMadrid, type Detected } from "@/lib/admin/firmware";
+import { DETECTED_COLUMNS, dismissalNote, todayMadrid, type Detected } from "@/lib/admin/firmware";
 import { detectedEntryFields, isMoreFieldsError, type EntryFieldValues } from "@/lib/admin/firmware-queue";
 import { fetchAll, sortDetected } from "@/lib/admin/review";
 import { getAdminSupabase } from "@/lib/admin/supabase";
+import { getCategories } from "@/lib/get-categories";
+
+const NOT_FIRMWARE_DEPENDENT = "No depende del firmware";
 
 type Unranged = Detected & { takenIds: string[] };
 
@@ -18,6 +22,7 @@ type Unranged = Detected & { takenIds: string[] };
 async function RangeForm({ d, ctx }: { d: Unranged; ctx: ReviewContext }) {
   const supabase = await getAdminSupabase();
   const repos = await supabase.from("github_repos").select("full_name").eq("tracked", true).order("full_name");
+  const cats = await getCategories();
   // A rejected dismissal ("reason") belongs to the other form.
   const draft = ctx.draft?.field === "reason" ? null : ctx.draft;
   const base = detectedEntryFields(d, d.takenIds, todayMadrid());
@@ -34,6 +39,7 @@ async function RangeForm({ d, ctx }: { d: Unranged; ctx: ReviewContext }) {
       <EntryFields
         defaults={defaults}
         repos={((repos.data ?? []) as { full_name: string }[]).map((r) => r.full_name)}
+        categories={cats.ok ? cats.categories : []}
         openMore={isMoreFieldsError(draft?.error)}
         invalid={draft?.field ? { field: draft.field, control: invalidProps(ctx, draft.field), message: <FieldError ctx={ctx} name={draft.field} /> } : undefined}
       />
@@ -55,8 +61,8 @@ export const unrangedQueue = defineQueue<Unranged>({
     const [rows, entries] = await Promise.all([
       fetchAll<Detected>((from, to) =>
         supabase
-          .from("firmware_detected")
-          .select("repo_full_name, name, kind, firmware_min, firmware_max, source_url, published_at, firmware_source, document_id, origin")
+          .from("radar_detected")
+          .select(DETECTED_COLUMNS)
           .eq("origin", "none")
           .order("repo_full_name")
           .range(from, to),
@@ -75,21 +81,36 @@ export const unrangedQueue = defineQueue<Unranged>({
           <TriangleAlert aria-hidden />
           Firmware sin confirmar
         </Badge>
-        {RADAR_KIND_LABEL[d.kind]}
+        {d.kind_label}
       </p>
       <p>No hay un rango de firmware claro en sus releases estables ni en el README: no sabemos en qué versiones funciona.</p>
       <p>
-        <a href={`https://github.com/${d.repo_full_name}`} rel="noopener noreferrer" className="underline underline-offset-4">
+        <a href={`https://github.com/${d.repo_full_name}`} rel="noopener noreferrer" className="rounded-sm py-1.5 underline underline-offset-4">
           Ver el repo<span className="sr-only"> {d.repo_full_name}</span>
         </a>
       </p>
+      <LatestRelease d={d} />
+      {/* One click for the most common reason: these repos do not depend on the firmware. Ruled off
+          from the range form below, so it is not read as one of its actions. */}
+      <form action={dismissDetected} className="border-b pb-3">
+        <input type="hidden" name="queue" value={ctx.queue} />
+        <input type="hidden" name="return_to" value={ctx.returnTo} />
+        <input type="hidden" name="repo_full_name" value={d.repo_full_name} />
+        <input type="hidden" name="document_id" value="" />
+        <input type="hidden" name="reason" value={NOT_FIRMWARE_DEPENDENT} />
+        <SubmitButton variant="outline" pendingText="Descartando…" className="h-auto min-h-9 whitespace-normal">
+          Descartar: {NOT_FIRMWARE_DEPENDENT.toLowerCase()}
+          <span className="sr-only"> ({d.repo_full_name})</span>
+        </SubmitButton>
+      </form>
+      <p className="font-medium">Si conoces su rango, guárdalo en la matriz</p>
       <RangeForm d={d} ctx={ctx} />
       <DismissForm
         action={dismissDetected}
         ctx={ctx}
         fields={{ repo_full_name: d.repo_full_name, document_id: "" }}
         itemLabel={`el aviso de ${d.repo_full_name}`}
-        placeholder="No es un exploit de PS5…"
+        placeholder="Otro motivo: no es para PS5…"
         note={dismissalNote(false)}
       />
     </div>

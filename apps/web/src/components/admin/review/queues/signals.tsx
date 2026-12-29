@@ -47,7 +47,7 @@ export const signalQueue = defineQueue<PendingSignal>({
     const entry = s.entry;
     const name = entry?.name ?? s.entry_id;
     const next = entry ? signalEntryFields(entry, s, todayMadrid()) : null;
-    const newRange = next && formatRange(parse(next.firmware_min), next.firmware_max ? parse(next.firmware_max) : null);
+    const newRange = next && formatRange(next.firmware_min ? parse(next.firmware_min) : null, next.firmware_max ? parse(next.firmware_max) : null);
     return (
       <div className="flex flex-col gap-3 text-sm break-words">
         <p>

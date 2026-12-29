@@ -14,6 +14,10 @@ function entry(overrides: Partial<RadarEntry>): RadarEntry {
     id: "x",
     name: "X",
     kind: "exploit",
+    kind_label: "Exploits",
+    kind_order: 1,
+    latest_release_tag: null,
+    latest_release_at: null,
     repo_full_name: null,
     firmware_min: 1,
     firmware_max: 13.6,
@@ -39,6 +43,14 @@ describe("buildMatrix", () => {
     expect(m.axisMax).toBe(15);
     expect(m.ticks).toEqual([7, 9, 11, 13, 15]);
     expect(m.rows[0]).toMatchObject({ min: 7, max: 15, openEnded: true, rangeLabel: "7.00 en adelante" });
+  });
+
+  it("draws a range without minimum from the start of the axis and covers up to its maximum", () => {
+    const up = entry({ id: "u", firmware_min: null, firmware_max: 13.6 });
+    const m = buildMatrix(buildRadar("12.00", INFO, [up], []))!;
+    expect(m.axisMin).toBe(1);
+    expect(m.rows[0]).toMatchObject({ min: 1, max: 13.6, openEnded: false, rangeLabel: "hasta 13.60", coversFw: true });
+    expect(buildMatrix(buildRadar("14.00", INFO, [up], []))!.rows[0].coversFw).toBe(false);
   });
 
   it("orders by state then name and marks coverage of the consulted version", () => {

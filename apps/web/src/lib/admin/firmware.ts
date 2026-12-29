@@ -32,11 +32,16 @@ export function applyHref(signal: { entry_id: string; firmware_min: number | nul
   return `/admin/firmware?${params.toString()}#editar`;
 }
 
-/** A row of the `firmware_detected` view (SPEC017). `origin: "none"` has no range, URL or date. */
+/** Columns of `Detected`. */
+export const DETECTED_COLUMNS =
+  "repo_full_name, name, kind, firmware_min, firmware_max, source_url, published_at, firmware_source, document_id, origin, kind_label, kind_order, latest_release_tag, latest_release_at, from_latest_release";
+
+/** A row of the `radar_detected` view (SPEC023). `origin: "none"` has no range, URL or date. */
 export type Detected = {
   repo_full_name: string;
   name: string;
-  kind: "exploit" | "hen" | "payload";
+  /** Slug of the repo category. */
+  kind: string;
   firmware_min: number | null;
   firmware_max: number | null;
   source_url: string | null;
@@ -44,10 +49,15 @@ export type Detected = {
   firmware_source: string | null;
   document_id: string | null;
   origin: "release" | "readme" | "none";
+  kind_label: string;
+  kind_order: number;
+  latest_release_tag: string | null;
+  latest_release_at: string | null;
+  /** Only for `origin: "release"`: whether the range comes from the latest release. */
+  from_latest_release: boolean | null;
 };
 
-/** Singular labels of the radar types (the radar headings use the plural `KIND_LABELS`). */
-export const RADAR_KIND_LABEL = { exploit: "Exploit", hen: "HEN", payload: "Payload" } as const;
+export const releaseHref = (repoFullName: string, tag: string) => `https://github.com/${repoFullName}/releases/tag/${encodeURIComponent(tag)}`;
 
 /** Id of a matrix entry derived from the repo name, in kebab-case (the convention of the existing entries: "kstuff-ng"). */
 export function entryIdFromRepo(repoFullName: string, taken: readonly string[] = []): string {
@@ -68,7 +78,8 @@ function kebab(value: string): string {
 /**
  * URL of the "Confirmar" / "Añadir a la matriz" links: opens the new-entry form prefilled (RF4). The
  * admin reviews it and saves with the usual action, so nothing is saved by following the link.
- * Without a range, min/max are left out and the admin completes them; the source falls back to the repo page.
+ * Without a range, min/max are left out and the admin completes them; a missing limit is sent empty. The source
+ * falls back to the repo page.
  */
 export function confirmHref(d: Detected, takenIds: readonly string[] = []): string {
   const params = new URLSearchParams({
@@ -78,8 +89,8 @@ export function confirmHref(d: Detected, takenIds: readonly string[] = []): stri
     repo: d.repo_full_name,
     fuente: d.source_url ?? `https://github.com/${d.repo_full_name}`,
   });
-  if (d.firmware_min !== null) {
-    params.set("min", format(d.firmware_min));
+  if (d.firmware_min !== null || d.firmware_max !== null) {
+    params.set("min", d.firmware_min === null ? "" : format(d.firmware_min));
     params.set("max", d.firmware_max === null ? "" : format(d.firmware_max));
   }
   return `/admin/firmware?${params.toString()}#editar`;

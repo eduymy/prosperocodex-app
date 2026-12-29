@@ -5,12 +5,13 @@ import { DECISION, defineQueue } from "@/components/admin/review/queue";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { formatRange, isStale, RADAR_KIND_LABEL, todayMadrid } from "@/lib/admin/firmware";
+import { formatRange, isStale, todayMadrid } from "@/lib/admin/firmware";
 import { entryFingerprint, fromQueue, pendingSignalsText } from "@/lib/admin/firmware-queue";
 import { formatDate } from "@/lib/admin/format";
 import { fetchAll, reviewHref, signalKey } from "@/lib/admin/review";
+import { categoryLabel, categoryMap, type RepoCategory } from "@/lib/categories";
 
-type StaleEntry = Entry & { signals: { entry_id: string; source_url: string }[] };
+type StaleEntry = Entry & { kindLabel: string; signals: { entry_id: string; source_url: string }[] };
 
 /** SPEC011 — Matrix entries whose verification is older than `stale_after_days`, oldest first. */
 export const staleQueue = defineQueue<StaleEntry>({
@@ -29,6 +30,8 @@ export const staleQueue = defineQueue<StaleEntry>({
         .order("id")
         .range(from, to),
     );
+    const categories = await fetchAll<RepoCategory>((from, to) => supabase.from("repo_categories").select("slug, label").order("slug").range(from, to));
+    const byKind = categoryMap(categories);
     const today = todayMadrid();
     // Newest first: the link of the card goes to the one that has to be reviewed first.
     const signals = await fetchAll<StaleEntry["signals"][number]>((from, to) =>
@@ -42,7 +45,7 @@ export const staleQueue = defineQueue<StaleEntry>({
     );
     return entries
       .filter((e) => isStale(e.verified_at, today, staleDays))
-      .map((e) => ({ ...e, signals: signals.filter((s) => s.entry_id === e.id) }));
+      .map((e) => ({ ...e, kindLabel: categoryLabel(byKind, e.kind), signals: signals.filter((s) => s.entry_id === e.id) }));
   },
   keyOf: (e) => e.id,
   titleOf: (e) => e.name,
@@ -50,7 +53,7 @@ export const staleQueue = defineQueue<StaleEntry>({
     <div className="flex flex-col gap-2 text-sm break-words">
       <p className="flex flex-wrap items-center gap-2">
         <StatusBadge kind="matrix" status={e.state} />
-        <span>{RADAR_KIND_LABEL[e.kind]}</span>
+        <span>{e.kindLabel}</span>
         <strong>{formatRange(e.firmware_min, e.firmware_max)}</strong>
       </p>
       <p>

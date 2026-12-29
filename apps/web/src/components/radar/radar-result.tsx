@@ -5,6 +5,7 @@ import { buildMatrix } from "@/lib/radar-matrix";
 import { FirmwareMatrix } from "./firmware-matrix";
 import { MatrixTable } from "./matrix-table";
 import { RadarCard } from "./radar-card";
+import { rowListClass, textLinkClass } from "./radar-row";
 
 type Props = { radar: Radar; now: Date };
 
@@ -27,7 +28,8 @@ export function RadarResult({ radar, now }: Props) {
           </h2>
           <p className="text-sm text-muted-foreground">
             Cada barra va del firmware mínimo al máximo verificado. La flecha indica «en adelante» y la
-            línea discontinua marca {matrix.fwLabel}. Barra sólida: funciona; rayada: parcial; con borde
+            línea discontinua marca {matrix.fwLabel}. Si un rango es «hasta» una versión, la barra
+            empieza al principio del eje. Barra sólida: funciona; rayada: parcial; con borde
             discontinuo: parcheado.
           </p>
           <Card>
@@ -36,7 +38,7 @@ export function RadarResult({ radar, now }: Props) {
             </CardContent>
           </Card>
           <details className="rounded-lg border p-3 text-sm [&[open]>summary]:mb-3">
-            <summary className="cursor-pointer rounded-sm font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+            <summary className="cursor-pointer rounded-sm py-2 font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
               Ver la matriz como tabla
             </summary>
             <MatrixTable data={matrix} staleAfterDays={radar.staleAfterDays} />
@@ -44,18 +46,25 @@ export function RadarResult({ radar, now }: Props) {
         </section>
       )}
 
-      {radar.groups.map((group) => (
-        <section key={group.kind} aria-labelledby={`kind-${group.kind}`} className="flex flex-col gap-2">
-          <h2 id={`kind-${group.kind}`} className="text-lg font-semibold">
-            {group.label}
+      {radar.groups.length > 0 && (
+        <section aria-labelledby="verified" className="flex flex-col gap-3">
+          <h2 id="verified" className="text-lg font-semibold">
+            Verificado
           </h2>
-          <ul className="grid gap-3 sm:grid-cols-2">
-            {group.items.map((e) => (
-              <RadarCard key={e.id} entry={e} staleAfterDays={radar.staleAfterDays} now={now} />
-            ))}
-          </ul>
+          {radar.groups.map((group) => (
+            <section key={group.kind} aria-labelledby={`kind-${group.kind}`} className="flex flex-col gap-1.5">
+              <h3 id={`kind-${group.kind}`} className="text-sm font-medium">
+                {group.label} ({group.items.length})
+              </h3>
+              <ul className={rowListClass}>
+                {group.items.map((e) => (
+                  <RadarCard key={e.id} entry={e} staleAfterDays={radar.staleAfterDays} />
+                ))}
+              </ul>
+            </section>
+          ))}
         </section>
-      ))}
+      )}
 
       {radar.patched.length > 0 && (
         <section aria-labelledby="patched" className="flex flex-col gap-2">
@@ -65,9 +74,9 @@ export function RadarResult({ radar, now }: Props) {
           <p className="text-sm text-muted-foreground">
             Herramientas que cubrían {radar.fw} pero Sony ya ha bloqueado.
           </p>
-          <ul className="grid gap-3 sm:grid-cols-2">
+          <ul className={rowListClass}>
             {radar.patched.map((e) => (
-              <RadarCard key={e.id} entry={e} staleAfterDays={radar.staleAfterDays} now={now} />
+              <RadarCard key={e.id} entry={e} staleAfterDays={radar.staleAfterDays} />
             ))}
           </ul>
         </section>
@@ -85,10 +94,10 @@ export function RadarResult({ radar, now }: Props) {
             Detectado automáticamente, sin verificar: releases posteriores a la última verificación que
             declaran otro rango de firmware.
           </p>
-          <ul className="flex flex-col gap-1 text-sm">
+          <ul className="flex flex-col gap-1 text-sm leading-6">
             {radar.signals.map((s) => (
               <li key={s.source_url}>
-                <a href={s.source_url} className="underline underline-offset-2">
+                <a href={s.source_url} className={textLinkClass}>
                   {s.repo} {s.title}
                 </a>{" "}
                 <span className="text-muted-foreground">

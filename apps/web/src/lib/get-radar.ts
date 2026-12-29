@@ -1,7 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { CACHE_TAGS } from "./cache-tags";
-import type { FirmwareInfo, RadarEntry, Signal } from "./radar";
+import type { FirmwareInfo, FirmwareRange, RadarEntry, Signal } from "./radar";
 import { buildOverview, type Overview, type OverviewEntry } from "./radar-overview";
 import { getSupabase } from "./supabase";
 
@@ -9,7 +9,7 @@ export type RadarData =
   | {
       ok: true;
       info: FirmwareInfo | null;
-      ranges: { firmware_min: number; firmware_max: number | null }[];
+      ranges: FirmwareRange[];
       entries: RadarEntry[];
       signals: Signal[];
     }
@@ -22,7 +22,8 @@ export type RadarData =
  */
 export async function getRadarData(fw: string | null): Promise<RadarData> {
   "use cache";
-  cacheTag(CACHE_TAGS.radar); // SPEC006 / RF19 (edited from the panel in SPEC011)
+  // SPEC006 / RF19 (edited from the panel in SPEC011); categories give the groups (SPEC023).
+  cacheTag(CACHE_TAGS.radar, CACHE_TAGS.categories);
   try {
     const supabase = getSupabase();
     const [info, ranges, entries, signals] = await Promise.all([
@@ -33,7 +34,7 @@ export async function getRadarData(fw: string | null): Promise<RadarData> {
       supabase.from("firmware_compat").select("firmware_min, firmware_max"),
       fw === null
         ? Promise.resolve({ data: [], error: null })
-        : supabase.rpc("firmware_radar", { fw: Number(fw) }),
+        : supabase.rpc("radar_verified", { fw: Number(fw) }),
       fw === null
         ? Promise.resolve({ data: [], error: null })
         : supabase
@@ -47,7 +48,7 @@ export async function getRadarData(fw: string | null): Promise<RadarData> {
     return {
       ok: true,
       info: info.data as FirmwareInfo | null,
-      ranges: (ranges.data ?? []) as { firmware_min: number; firmware_max: number | null }[],
+      ranges: (ranges.data ?? []) as FirmwareRange[],
       entries: (entries.data ?? []) as RadarEntry[],
       signals: (signals.data ?? []) as Signal[],
     };

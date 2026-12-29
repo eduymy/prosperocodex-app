@@ -12,6 +12,7 @@ import {
   todayMadrid,
   rejectedEditHref,
   rejectedEditValues,
+  releaseHref,
 } from "./firmware";
 
 describe("dates", () => {
@@ -58,6 +59,11 @@ describe("detected radar helpers (SPEC017)", () => {
     firmware_source: "heuristic",
     document_id: "0f8fad5b-d9cb-469f-a165-70867728950e",
     origin: "release",
+    kind_label: "HEN",
+    kind_order: 2,
+    latest_release_tag: "v1",
+    latest_release_at: "2026-12-01T00:00:00Z",
+    from_latest_release: true,
   };
 
   it("derives a kebab-case id from the repo name", () => {
@@ -101,6 +107,10 @@ describe("detected radar helpers (SPEC017)", () => {
     const p = new URL(confirmHref({ ...base, origin: "none", firmware_min: null, firmware_max: null, source_url: null, document_id: null }), "http://x").searchParams;
     expect(p.has("min")).toBe(false);
     expect(p.get("fuente")).toBe("https://github.com/Owner/Hen_Loader.js");
+  });
+
+  it("encodes the tag of the latest release", () => {
+    expect(releaseHref("o/r", "v1/beta #2")).toBe("https://github.com/o/r/releases/tag/v1%2Fbeta%20%232");
   });
 
   it("sends an empty max for an open range", () => {

@@ -16,7 +16,7 @@ export function isSectionActive(href: string, pathname: string): boolean {
 }
 
 export const SETTINGS_SECTIONS = [
-  ["categorias", "Categorías", "Las categorías de los repos: etiqueta, icono, palabras clave y tipo de radar."],
+  ["categorias", "Categorías", "Las categorías de los repos: etiqueta, icono y palabras clave."],
   ["descubrimiento", "Descubrimiento", "Cómo se buscan en GitHub los repos candidatos."],
   ["alertas", "Alertas", "Qué genera una alerta, cuánto dura y cuáles se ocultan."],
   ["fuentes", "Fuentes", "Canales de YouTube y catálogos homebrew que se leen."],

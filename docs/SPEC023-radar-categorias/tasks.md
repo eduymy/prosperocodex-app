@@ -13,12 +13,12 @@ Orden: BD e ingesta (T1–T3) → despliegue 1 (T4) → web y panel (T5–T7) �
   - Columna `documents.firmware_rules_version`, para T2.
 - [x] **T2 — Extracción del firmware** (`backend`; RF4; CA4): negrita y código de Markdown, listas de versiones, y nuevo análisis, una sola vez, de los documentos de GitHub ya guardados.
 - [x] **T3 — Todas las releases** (`backend`; RF3, RNF2; CA3): 100 por página con tope de páginas. Se guardan las 10 últimas y, si ninguna estable declara un rango, la más reciente de las anteriores que lo declare.
-- [ ] **T4 — Despliegue 1** (orquestador y usuario): verificación completa, `/code-review`, commit y push con permiso, CI, `migrate` (lo aprueba el usuario) e `ingest-github`.
+- [x] **T4 — Despliegue 1** (orquestador y usuario): verificación completa, `/code-review`, commit y push con permiso, CI, `migrate` (lo aprueba el usuario) e `ingest-github`.
 
 ## Paso 2: web y panel
-- [ ] **T5 — Radar público** (`frontend`; RF5, RNF3; CA5): `/firmware`, `/firmware/[version]` y portada, por categorías, con la última release y, aparte, el firmware con su fuente.
-- [ ] **T6 — Panel** (`frontend`; RF6; CA6): sin "Tipo de radar", categorías en las colas y en la matriz, mínimo opcional y última release en las colas. Al borrar una categoría que usa la matriz, se explica por qué no se puede.
-- [ ] **T7 — Skills y docs** (orquestador; RF7): `ps5-scene-domain` y nota en SPEC017.
-- [ ] **T8 — Pruebas** (`qa`; CA5, CA6, RNF3).
-- [ ] **T9 — Revisión de diseño** (`ux-design`; CA7).
+- [x] **T5 — Radar público** (`frontend`; RF5, RNF3; CA5): `/firmware`, `/firmware/[version]` y portada, por categorías, con la última release y, aparte, el firmware con su fuente.
+- [x] **T6 — Panel** (`frontend`; RF6; CA6): sin "Tipo de radar", categorías en las colas y en la matriz, mínimo opcional y última release en las colas. Al borrar una categoría que usa la matriz, se explica por qué no se puede.
+- [x] **T7 — Skills y docs** (orquestador; RF7): `ps5-scene-domain` y nota en SPEC017.
+- [x] **T8 — Pruebas** (`qa`; CA5, CA6, RNF3).
+- [x] **T9 — Revisión de diseño** (`ux-design`; CA7).
 - [ ] **T10 — Despliegue 2 y cierre** (orquestador y usuario; CA7, CA8).

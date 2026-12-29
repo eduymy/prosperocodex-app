@@ -15,8 +15,6 @@ import { getAdminSupabase } from "@/lib/admin/supabase";
 import type { RepoCategory } from "@/lib/categories";
 import { CATEGORY_ICONS, categoryIcon } from "@/lib/category-icons";
 import { getCategories } from "@/lib/get-categories";
-import { RADAR_KINDS } from "@/lib/admin/validation";
-import { RADAR_KIND_LABEL } from "@/lib/admin/firmware";
 
 const FORM = "flex flex-col gap-4";
 
@@ -44,20 +42,6 @@ function CategoryFields({ state, category, repos }: { state: FormState; category
             </NativeSelectOption>
           ))}
         </SelectField>
-        <SelectField
-          state={state}
-          name="radar_kind"
-          label="Tipo de radar"
-          saved={category?.radar_kind ?? ""}
-          help="Si eliges uno, sus repos salen en el radar de firmware como detectados sin verificar cuando una release declara un rango."
-        >
-          <NativeSelectOption value="">Ninguno</NativeSelectOption>
-          {RADAR_KINDS.map((k) => (
-            <NativeSelectOption key={k} value={k}>
-              {RADAR_KIND_LABEL[k]}
-            </NativeSelectOption>
-          ))}
-        </SelectField>
         <CheckField
           state={state}
           name="enabled"
@@ -78,7 +62,7 @@ function CategoryFields({ state, category, repos }: { state: FormState; category
       <Advanced state={state} names={["hue", "sort_order"]} context={category ? `de la categoría ${category.label}` : "de la nueva categoría"}>
         <div className="flex flex-wrap items-start gap-4">
           <TextField state={state} name="hue" label="Tono (0–359)" type="number" min={0} max={359} step={1} saved={category?.hue ?? 200} help="Color de las portadas e iconos de esta categoría (0 rojo, 120 verde, 240 azul)." />
-          <TextField state={state} name="sort_order" label="Orden" type="number" step={1} saved={category?.sort_order ?? 100} help="Cuanto menor es el número, antes sale en los selectores y en las pestañas." />
+          <TextField state={state} name="sort_order" label="Orden" type="number" step={1} saved={category?.sort_order ?? 100} help="Cuanto menor es el número, antes sale en los selectores, en las pestañas y en el radar." />
         </div>
       </Advanced>
     </>
@@ -98,8 +82,8 @@ async function Categories({ searchParams }: { searchParams: PageProps<"/admin/aj
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-muted-foreground">
-        Las palabras clave se comparan como palabra completa, sin distinguir mayúsculas. Una categoría con repos no se puede borrar: desactívala y
-        deja de salir en los selectores.
+        Las palabras clave se comparan como palabra completa, sin distinguir mayúsculas. Una categoría con repos o con
+        entradas en la matriz de firmware no se puede borrar: desactívala y deja de salir en los selectores.
       </p>
       <h2 className="text-lg font-medium">Existentes ({cats.categories.length})</h2>
       <ul className="flex flex-col gap-3">
@@ -123,7 +107,7 @@ async function Categories({ searchParams }: { searchParams: PageProps<"/admin/aj
                   <code className="text-xs font-normal text-muted-foreground">{c.slug}</code>
                   <Badge variant={c.enabled ? "secondary" : "outline"}>{c.enabled ? "Activa" : "Desactivada"}</Badge>
                   <span className="text-xs font-normal text-muted-foreground">
-                    Radar: {c.radar_kind ? RADAR_KIND_LABEL[c.radar_kind] : "ninguno"} · {repos} {repos === 1 ? "repo" : "repos"} ·{" "}
+                    {repos} {repos === 1 ? "repo" : "repos"} ·{" "}
                     {c.keywords.length ? `palabras clave: ${c.keywords.join(", ")}` : "sin palabras clave"}
                   </span>
                 </summary>

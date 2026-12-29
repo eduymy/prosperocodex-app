@@ -6,7 +6,7 @@ import type { State } from "./radar";
 export type OverviewEntry = {
   id: string;
   name: string;
-  firmware_min: number;
+  firmware_min: number | null;
   firmware_max: number | null;
   state: State;
   verified_at: string;
@@ -39,7 +39,7 @@ export type Overview = {
 export function buildOverview(entries: OverviewEntry[], latest: number): Overview {
   const points = new Set<number>([latest]);
   for (const e of entries) {
-    if (e.firmware_min <= latest) points.add(e.firmware_min);
+    if (e.firmware_min !== null && e.firmware_min <= latest) points.add(e.firmware_min);
     if (e.firmware_max !== null && e.firmware_max <= latest) points.add(e.firmware_max);
   }
   const rows = [...points]

@@ -3,6 +3,8 @@ Estado: done   ·   Depende de: SPEC002, SPEC004, SPEC007, SPEC011, SPEC016
 
 > **Actualizado por SPEC020** (28-12-2026): lo detectado y los repos sin rango se revisan en sus colas (`/admin/revisar/*`). "Confirmar" guarda directamente lo que enseña la pantalla, y los descartes se pueden restaurar.
 
+> **Ampliado por SPEC023** (29-12-2026): entran todas las categorías y `radar_kind` deja de usarse (D4), cuentan también los rangos con solo máximo y las releases anteriores a las 10 últimas (D5), y la web lee `radar_detected`.
+
 ## Contexto
 El radar de firmware (SPEC004, con edición desde el panel en SPEC011) solo muestra `firmware_compat`, que es la matriz verificada que el admin rellena a mano.
 

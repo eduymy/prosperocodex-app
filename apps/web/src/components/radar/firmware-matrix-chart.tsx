@@ -38,7 +38,7 @@ function ToolTick({ x = 0, y = 0, payload, rows }: TickProps & { rows: Map<strin
   const Icon = ICONS[row.state];
   const name = row.name.length > NAME_MAX ? `${row.name.slice(0, NAME_MAX - 1)}…` : row.name;
   return (
-    <g transform={`translate(${x - AXIS_WIDTH},${y})`}>
+    <g transform={`translate(${x - AXIS_WIDTH + 4},${y})`}>
       <Icon x={0} y={-17} width={14} height={14} stroke={`var(--color-${row.state})`} aria-hidden />
       <text x={20} y={-5} textAnchor="start" fontSize={12} fontWeight={600} fill="var(--foreground)">
         {name}
@@ -164,7 +164,7 @@ export default function FirmwareMatrixChart({ data }: { data: MatrixData }) {
               axisLine={false}
               allowDecimals={false}
               interval={0}
-              label={{ value: "Firmware", position: "insideBottomRight", offset: -2, fontSize: 11, fill: "var(--muted-foreground)" }}
+              label={{ value: "Firmware", position: "insideBottomRight", offset: 2, fontSize: 11, fill: "var(--muted-foreground)" }}
             />
             <YAxis
               type="category"

@@ -3,6 +3,7 @@ import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, Tabl
 import { formatDate } from "@/lib/format";
 import { staleWarning } from "@/lib/radar";
 import type { MatrixData } from "@/lib/radar-matrix";
+import { textLinkClass } from "./radar-row";
 
 /** Table equivalent of the visual matrix (SPEC012 / RF10): same rows, with the source of each one. */
 export function MatrixTable({ data, staleAfterDays }: { data: MatrixData; staleAfterDays: number }) {
@@ -42,7 +43,7 @@ export function MatrixTable({ data, staleAfterDays }: { data: MatrixData; staleA
               )}
             </TableCell>
             <TableCell>
-              <a href={r.sourceUrl} className="underline underline-offset-2">
+              <a href={r.sourceUrl} className={textLinkClass}>
                 Fuente<span className="sr-only"> de {r.name}</span>
               </a>
             </TableCell>

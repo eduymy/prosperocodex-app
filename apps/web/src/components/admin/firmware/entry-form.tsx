@@ -6,11 +6,12 @@ import { Button } from "@/components/ui/button";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { formatRange, rejectedEditValues } from "@/lib/admin/firmware";
 import { formatDate } from "@/lib/admin/format";
-import { FIRMWARE_KINDS, FIRMWARE_STATES } from "@/lib/admin/validation";
+import { FIRMWARE_STATES } from "@/lib/admin/validation";
+import { categoryLabel, categoryMap, type RepoCategory } from "@/lib/categories";
 import { backToQueue, editFingerprint, editSignalsWarning, isMoreFieldsError, type SignalRef } from "@/lib/admin/firmware-queue";
 import { isQueueSlug, queueErrorField, reviewHref, signalKey } from "@/lib/admin/review";
 import { format, parse } from "@/lib/firmware";
-import { KIND_LABELS, STATE_LABELS } from "@/lib/radar";
+import { STATE_LABELS } from "@/lib/radar";
 
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
@@ -41,11 +42,12 @@ type Props = {
   signals: SignalRef[];
   /** Full names of the tracked repos. */
   repos: string[];
+  categories: RepoCategory[];
   today: string;
 };
 
 /** SPEC011 / RF5 and SPEC017 / RF4 — New entry or edit, optionally prefilled from the URL. */
-export function EntryForm({ params, entries, signals, repos, today }: Props) {
+export function EntryForm({ params, entries, signals, repos, categories, today }: Props) {
   // Entry form: empty (new) or the entry being edited, overlaid with a signal ("Aplicar", RF5).
   const editId = first(params.editar);
   // "Editar antes" of a review queue: saving goes back to it.
@@ -68,12 +70,13 @@ export function EntryForm({ params, entries, signals, repos, today }: Props) {
   const typed = (key: string, max = 100) => (isPrefill ? first(params[key])?.slice(0, max) : undefined);
   const prefillKind = first(params.tipo);
   const prefillRepo = first(params.repo);
+  const knownKind = (slug: string | undefined) => categories.find((c) => c.slug === slug)?.slug;
   const stored = {
     id: editing?.id ?? prefill ?? "",
     name: editing?.name ?? typed("nombre") ?? "",
-    kind: editing?.kind ?? (FIRMWARE_KINDS.find((k) => isPrefill && k === prefillKind) ?? "exploit"),
+    kind: editing?.kind ?? (isPrefill ? knownKind(prefillKind) : undefined) ?? knownKind("exploit") ?? categories[0]?.slug ?? "",
     repo: editing?.repo_full_name ?? (isPrefill && prefillRepo && REPO.test(prefillRepo) ? prefillRepo : ""),
-    min: applied && minParam ? minParam : editing ? format(editing.firmware_min) : (typed("min", 10) ?? ""),
+    min: applied && minParam ? minParam : editing ? (editing.firmware_min === null ? "" : format(editing.firmware_min)) : (typed("min", 10) ?? ""),
     max: applied && maxParam !== undefined ? maxParam : editing?.firmware_max != null ? format(editing.firmware_max) : (typed("max", 10) ?? ""),
     state: editing?.state ?? FIRMWARE_STATES.find((s) => s === typed("estado")) ?? "works",
     source: applied && sourceParam ? sourceParam : (editing?.source_url ?? typed("fuente", 1000) ?? ""),
@@ -84,7 +87,7 @@ export function EntryForm({ params, entries, signals, repos, today }: Props) {
     ? {
         id: stored.id,
         name: rejected.name,
-        kind: FIRMWARE_KINDS.find((k) => k === rejected.kind) ?? stored.kind,
+        kind: knownKind(rejected.kind) ?? stored.kind,
         repo: rejected.repo_full_name,
         min: rejected.firmware_min,
         max: rejected.firmware_max,
@@ -123,7 +126,7 @@ export function EntryForm({ params, entries, signals, repos, today }: Props) {
       {isPrefill && !params.error && (
         <p role="status" className="text-sm text-muted-foreground">
           Formulario rellenado desde lo detectado, con la fecha de hoy y el estado «Funciona».{" "}
-          {defaults.min ? "Revisa la fuente y el rango" : "Completa el firmware mínimo (y el máximo si lo hay)"} y pulsa Crear entrada; no se ha guardado
+          {defaults.min || defaults.max ? "Revisa la fuente y el rango" : "Completa el rango de firmware (mínimo, máximo o los dos)"} y pulsa Crear entrada; no se ha guardado
           nada todavía.
         </p>
       )}
@@ -139,7 +142,7 @@ export function EntryForm({ params, entries, signals, repos, today }: Props) {
       )}
       {editing && rejected && (
         <p className="text-sm text-muted-foreground wrap-anywhere">
-          El formulario conserva lo que escribiste. Ahora en la matriz: {editing.name} · {KIND_LABELS[editing.kind]} ·{" "}
+          El formulario conserva lo que escribiste. Ahora en la matriz: {editing.name} · {categoryLabel(categoryMap(categories), editing.kind)} ·{" "}
           {editing.repo_full_name ?? "sin repositorio"} · {formatRange(editing.firmware_min, editing.firmware_max)} ·{" "}
           {STATE_LABELS[editing.state]} · verificada {formatDate(editing.verified_at)} ·{" "}
           <a href={editing.source_url} rel="noopener noreferrer" className="underline underline-offset-4">
@@ -169,6 +172,7 @@ export function EntryForm({ params, entries, signals, repos, today }: Props) {
         <EntryFields
           defaults={{ ...defaults, repo_full_name: defaults.repo, firmware_min: defaults.min, firmware_max: defaults.max, source_url: defaults.source, verified_at: defaults.verified }}
           repos={repos}
+          categories={categories}
           readOnlyId={!!editing}
           openMore={isMoreFieldsError(error) || (!!editId && !editing)}
           invalid={invalid}

@@ -258,13 +258,12 @@ export function nextQueue(current: QueueSlug, counts: Partial<Record<QueueSlug, 
   return null;
 }
 
-const KIND_ORDER = { exploit: 0, hen: 1, payload: 2 } as const;
-
-/** Detected and unranged repos: exploits, then HEN, then payloads; the newest source first. */
-export function sortDetected<T extends { kind: keyof typeof KIND_ORDER; published_at: string | null; repo_full_name: string }>(rows: readonly T[]): T[] {
+/** Detected and unranged repos: in the order of the categories; the newest source first. */
+export function sortDetected<T extends { kind: string; kind_order: number; published_at: string | null; repo_full_name: string }>(rows: readonly T[]): T[] {
   return [...rows].sort(
     (a, b) =>
-      KIND_ORDER[a.kind] - KIND_ORDER[b.kind] ||
+      a.kind_order - b.kind_order ||
+      a.kind.localeCompare(b.kind) ||
       (b.published_at ?? "").localeCompare(a.published_at ?? "") ||
       a.repo_full_name.localeCompare(b.repo_full_name),
   );

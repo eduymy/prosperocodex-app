@@ -6,7 +6,7 @@
 import { format } from "../firmware";
 import { entryIdFromRepo, formatRange, type Detected } from "./firmware";
 import { queuePath, UNDO_WINDOW_MS, type QueueSlug } from "./review";
-import type { FIRMWARE_KINDS, FIRMWARE_STATES } from "./validation";
+import type { FIRMWARE_STATES } from "./validation";
 
 /** Fields of the matrix form, as strings: they go through `parseFirmwareEntry` like a submitted form. */
 export type EntryFieldValues = {
@@ -26,9 +26,9 @@ export type EntryFieldValues = {
 export type MatrixRow = {
   id: string;
   name: string;
-  kind: (typeof FIRMWARE_KINDS)[number];
+  kind: string;
   repo_full_name: string | null;
-  firmware_min: number;
+  firmware_min: number | null;
   firmware_max: number | null;
   state: (typeof FIRMWARE_STATES)[number];
   source_url: string;
@@ -242,8 +242,8 @@ export const CANNOT_UNDO =
 export const DUPLICATE_ID = "Identificador: ya existe una entrada con ese identificador en la matriz.";
 export const CANNOT_RESTORE = "Desde aquí solo se deshace lo que has descartado tú en la última hora. Restáuralo en Firmware, en Descartes.";
 
-export const confirmedMessage = (name: string, min: number, max: number | null) => `Confirmado: ${name} (${formatRange(min, max)}).`;
-export const appliedMessage = (name: string, min: number, max: number | null) => `Señal aplicada: ${name} queda en ${formatRange(min, max)}.`;
+export const confirmedMessage = (name: string, min: number | null, max: number | null) => `Confirmado: ${name} (${formatRange(min, max)}).`;
+export const appliedMessage = (name: string, min: number | null, max: number | null) => `Señal aplicada: ${name} queda en ${formatRange(min, max)}.`;
 export const reverifiedMessage = (name: string) => `Reverificada hoy: ${name}.`;
 
 /** Errors (validation or database) about a field folded under "Más campos": the block must be open. */

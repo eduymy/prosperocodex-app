@@ -1,37 +1,53 @@
 import { describe, expect, it } from "vitest";
-import { detectedRangeLabel, detectedSourceLabel, groupByKind, repoUrl } from "./radar-detected";
+import { detectedRangeLabel, detectedSourceLabel, groupByKind } from "./radar-detected";
+import { repoUrl } from "./radar";
+
+const release = { origin: "release" as const, from_latest_release: true, latest_release_tag: "v2" };
+const earlier = { ...release, from_latest_release: false };
+const readme = { origin: "readme" as const, from_latest_release: null, latest_release_tag: "v2" };
 
 describe("detectedRangeLabel", () => {
-  it("formats a closed range from a release", () => {
-    expect(detectedRangeLabel({ firmware_min: 9, firmware_max: 10.01, origin: "release" })).toBe("Firmware 9.00–10.01");
+  it("formats a closed range from the latest release", () => {
+    expect(detectedRangeLabel({ ...release, firmware_min: 9, firmware_max: 10.01 })).toBe("Firmware 9.00–10.01");
   });
-  it("formats an open range", () => {
-    expect(detectedRangeLabel({ firmware_min: 7.61, firmware_max: null, origin: "release" })).toBe("Firmware 7.61 en adelante");
+  it("formats open ranges", () => {
+    expect(detectedRangeLabel({ ...release, firmware_min: 7.61, firmware_max: null })).toBe("Firmware 7.61 en adelante");
+    expect(detectedRangeLabel({ ...release, firmware_min: null, firmware_max: 13.6 })).toBe("Firmware hasta 13.60");
   });
-  it("flags a README range", () => {
-    expect(detectedRangeLabel({ firmware_min: 3, firmware_max: 4.51, origin: "readme" })).toBe(
+  it("flags an earlier release and the README", () => {
+    expect(detectedRangeLabel({ ...earlier, firmware_min: 9, firmware_max: 9 })).toBe(
+      "Firmware 9.00–9.00 (según una release anterior)",
+    );
+    expect(detectedRangeLabel({ ...readme, firmware_min: 3, firmware_max: 4.51 })).toBe(
       "Firmware 3.00–4.51 (según el README)",
     );
+  });
+  it("does not speak of an earlier release when the latest one is unknown", () => {
+    const entry = { ...earlier, latest_release_tag: null, firmware_min: 9, firmware_max: null };
+    expect(detectedRangeLabel(entry)).toBe("Firmware 9.00 en adelante");
+    expect(detectedSourceLabel(entry)).toBe("release");
   });
 });
 
 describe("detectedSourceLabel", () => {
-  it("names the source", () => {
-    expect(detectedSourceLabel("release")).toBe("release");
-    expect(detectedSourceLabel("readme")).toBe("README");
+  it("names the source of the firmware", () => {
+    expect(detectedSourceLabel(release)).toBe("última release");
+    expect(detectedSourceLabel(earlier)).toBe("release anterior");
+    expect(detectedSourceLabel(readme)).toBe("README");
   });
 });
 
 describe("groupByKind", () => {
-  it("orders exploit, hen, payload and drops empty kinds", () => {
-    const groups = groupByKind([
-      { kind: "payload" as const, n: 1 },
-      { kind: "exploit" as const, n: 2 },
-      { kind: "payload" as const, n: 3 },
+  const row = (kind: string, kind_order: number, n: number) => ({ kind, kind_label: kind.toUpperCase(), kind_order, n });
+
+  it("groups any category in the database order, keeping the row order", () => {
+    const groups = groupByKind([row("payload", 3, 1), row("emulator", 4, 2), row("payload", 3, 3), row("exploit", 1, 4)]);
+    expect(groups.map((g) => [g.kind, g.label])).toEqual([
+      ["exploit", "EXPLOIT"],
+      ["payload", "PAYLOAD"],
+      ["emulator", "EMULATOR"],
     ]);
-    expect(groups.map((g) => g.kind)).toEqual(["exploit", "payload"]);
     expect(groups[1].items.map((i) => i.n)).toEqual([1, 3]);
-    expect(groups[0].label).toBe("Exploits");
   });
   it("returns nothing for no rows", () => {
     expect(groupByKind([])).toEqual([]);

@@ -3,7 +3,9 @@ import { format, InvalidFirmwareError, parse } from "./firmware";
 
 export const KIND_LABELS = { exploit: "Exploits", hen: "HEN", payload: "Payloads" } as const;
 export type Kind = keyof typeof KIND_LABELS;
-const KINDS = Object.keys(KIND_LABELS) as Kind[];
+
+/** Categories whose tools are loaded through an exploit; for the rest the warning would not be true. */
+const NEEDS_EXPLOIT = ["hen", "payload"];
 
 export const STATE_LABELS = { works: "Funciona", partial: "Parcial", patched: "Parcheado" } as const;
 export type State = keyof typeof STATE_LABELS;
@@ -15,13 +17,19 @@ export type FirmwareInfo = {
   stale_after_days: number;
 };
 
-/** A row of `firmware_radar(fw)`. */
-export type RadarEntry = {
+/** Category of a radar row (SPEC023 / D1): slug, label and order come from the database. */
+export type CategoryRef = { kind: string; kind_label: string; kind_order: number };
+
+/** Latest stable release of a row's repo (SPEC023 / D4); null tag: no releases. */
+export type ReleaseRef = { latest_release_tag: string | null; latest_release_at: string | null };
+
+/** A row of `radar_verified(fw)`. */
+export type RadarEntry = CategoryRef & ReleaseRef & {
   id: string;
   name: string;
-  kind: Kind;
   repo_full_name: string | null;
-  firmware_min: number;
+  /** Null: "up to `firmware_max`" (SPEC023 / D5). */
+  firmware_min: number | null;
   firmware_max: number | null;
   state: State;
   source_url: string;
@@ -41,7 +49,21 @@ export type Signal = {
   firmware_max: number | null;
 };
 
-export type RadarGroup = { kind: Kind; label: string; items: RadarEntry[] };
+export type KindGroup<T> = { kind: string; label: string; items: T[] };
+export type RadarGroup = KindGroup<RadarEntry>;
+
+/** Groups rows by category, in the order of the database (`kind_order`); rows keep their order. */
+export function groupByKind<T extends CategoryRef>(rows: T[]): KindGroup<T>[] {
+  const groups = new Map<string, KindGroup<T> & { order: number }>();
+  for (const row of rows) {
+    const group = groups.get(row.kind);
+    if (group) group.items.push(row);
+    else groups.set(row.kind, { kind: row.kind, label: row.kind_label, order: row.kind_order, items: [row] });
+  }
+  return [...groups.values()]
+    .sort((a, b) => a.order - b.order || a.kind.localeCompare(b.kind))
+    .map(({ kind, label, items }) => ({ kind, label, items }));
+}
 
 export type Radar = {
   fw: string;
@@ -51,7 +73,7 @@ export type Radar = {
   groups: RadarGroup[];
   patched: RadarEntry[];
   signals: Signal[];
-  /** Payloads/HEN listed but no verified exploit covers this version. */
+  /** HEN or payloads listed but no verified exploit covers this version. */
   missingExploit: boolean;
 };
 
@@ -68,6 +90,16 @@ export function normalizeVersion(input: string | string[] | null | undefined): s
 }
 
 export const firmwarePath = (fw: string) => `/firmware/${fw}`;
+
+/** A range of the matrix; null min: "up to", null max: "and later". */
+export type FirmwareRange = { firmware_min: number | null; firmware_max: number | null };
+
+/** GitHub URL of a followed repo, from `owner/repo` (only the repo page, never a download). */
+export const repoUrl = (fullName: string) => `https://github.com/${fullName}`;
+
+/** GitHub page of one release; the tag is encoded (it may hold "/", "#" or spaces). */
+export const releaseUrl = (fullName: string, tag: string) =>
+  `${repoUrl(fullName)}/releases/tag/${encodeURIComponent(tag)}`;
 
 export function formatRange(min: number | null, max: number | null): string {
   if (min === null) return max === null ? "cualquier versión" : `hasta ${format(max)}`;
@@ -89,11 +121,7 @@ export function buildRadar(
 
   const active = entries.filter((e) => e.state !== "patched");
   const patched = entries.filter((e) => e.state === "patched");
-  const groups = KINDS.map((kind) => ({
-    kind,
-    label: KIND_LABELS[kind],
-    items: active.filter((e) => e.kind === kind),
-  })).filter((g) => g.items.length > 0);
+  const groups = groupByKind(active);
 
   const shown = new Set(entries.map((e) => e.id));
   return {
@@ -104,7 +132,8 @@ export function buildRadar(
     signals: signals
       .filter((s) => shown.has(s.entry_id))
       .sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at)),
-    missingExploit: active.length > 0 && !active.some((e) => e.kind === "exploit"),
+    missingExploit:
+      active.some((e) => NEEDS_EXPLOIT.includes(e.kind)) && !active.some((e) => e.kind === "exploit"),
   };
 }
 
@@ -116,7 +145,7 @@ export function statusMessage(radar: Radar): string | null {
     return `Ninguna herramienta verificada funciona en ${radar.fw} a fecha de hoy.`;
   }
   if (radar.missingExploit) {
-    return `Ningún exploit verificado cubre ${radar.fw}: estas herramientas necesitan uno para cargarse.`;
+    return `Ningún exploit verificado cubre ${radar.fw}: los HEN y payloads de la lista necesitan uno para cargarse.`;
   }
   return null;
 }
@@ -125,10 +154,10 @@ export const staleWarning = (days: number) =>
   `Dato con más de ${days} días: puede estar desfasado.`;
 
 /** Chips for the quick selector: every range bound in the matrix, ascending and unique. */
-export function quickVersions(ranges: { firmware_min: number; firmware_max: number | null }[]): string[] {
+export function quickVersions(ranges: FirmwareRange[]): string[] {
   const values = new Set<number>();
   for (const r of ranges) {
-    values.add(r.firmware_min);
+    if (r.firmware_min !== null) values.add(r.firmware_min);
     if (r.firmware_max !== null) values.add(r.firmware_max);
   }
   return [...values].sort((a, b) => a - b).map(format);

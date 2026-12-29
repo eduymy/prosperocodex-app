@@ -11,6 +11,7 @@ import { todayMadrid } from "@/lib/admin/firmware";
 import type { SignalRef } from "@/lib/admin/firmware-queue";
 import { fetchAll, queuePath } from "@/lib/admin/review";
 import { getAdminSupabase } from "@/lib/admin/supabase";
+import { getCategories } from "@/lib/get-categories";
 
 const PENDING = [
   ["detectado", "detectados"],
@@ -40,7 +41,7 @@ async function PendingLine() {
 async function Firmware({ searchParams }: { searchParams: PageProps<"/admin/firmware">["searchParams"] }) {
   const params = await searchParams;
   const supabase = await getAdminSupabase();
-  const [infoRes, entriesRes, reposRes, signals] = await Promise.all([
+  const [infoRes, entriesRes, reposRes, signals, cats] = await Promise.all([
     supabase.from("firmware_info").select("stale_after_days").maybeSingle(),
     supabase
       .from("firmware_compat")
@@ -58,8 +59,9 @@ async function Firmware({ searchParams }: { searchParams: PageProps<"/admin/firm
         .order("source_url")
         .range(from, to),
     ).catch(() => null),
+    getCategories(),
   ]);
-  if (infoRes.error || entriesRes.error || reposRes.error || !signals) {
+  if (infoRes.error || entriesRes.error || reposRes.error || !signals || !cats.ok) {
     return <p role="alert">No se han podido cargar los datos de firmware.</p>;
   }
   const info = infoRes.data as { stale_after_days: number } | null;
@@ -71,8 +73,8 @@ async function Firmware({ searchParams }: { searchParams: PageProps<"/admin/firm
   return (
     <div className="flex flex-col gap-8">
       <PendingLine />
-      <MatrixSection entries={entries} signals={signals} today={today} staleDays={staleDays} />
-      <EntryForm params={params} entries={entries} signals={signals} repos={repos} today={today} />
+      <MatrixSection entries={entries} signals={signals} categories={cats.categories} today={today} staleDays={staleDays} />
+      <EntryForm params={params} entries={entries} signals={signals} repos={repos} categories={cats.categories} today={today} />
       <DismissalsSection entries={entries} />
     </div>
   );

@@ -70,16 +70,6 @@ export function parseCategory(form: Form, validSlugs: readonly string[]): Result
 
 // ---- categories (SPEC016 / RF4) --------------------------------------------------------------
 
-/** SPEC017 / D4: which radar block a category feeds (closed list; empty = none). */
-export const RADAR_KINDS = ["exploit", "hen", "payload"] as const;
-export type RadarKind = (typeof RADAR_KINDS)[number];
-
-export function parseRadarKind(form: Form): Result<RadarKind | null> {
-  const v = text(form, "radar_kind");
-  if (!v) return ok(null);
-  return (RADAR_KINDS as readonly string[]).includes(v) ? ok(v as RadarKind) : fail("Tipo de radar: elige una opción de la lista", "radar_kind");
-}
-
 export type CategoryForm = {
   label: string;
   icon: string;
@@ -87,7 +77,6 @@ export type CategoryForm = {
   keywords: string[];
   sort_order: number;
   enabled: boolean;
-  radar_kind: RadarKind | null;
 };
 
 /** Same limit as the CHECKs of `repo_categories` (slug: kebab-case, at most 40 characters). */
@@ -110,9 +99,7 @@ export function parseCategoryForm(form: Form, validIcons: readonly string[]): Re
   const keywords = lines(text(form, "keywords").toLowerCase(), /[\r\n,]+/);
   const tooLong = keywords.filter((k) => k.length > 40);
   if (tooLong.length) return fail(`Palabras clave: máximo 40 caracteres cada una (${tooLong[0]}…)`, "keywords");
-  const radar_kind = parseRadarKind(form);
-  if (!radar_kind.ok) return radar_kind;
-  return ok({ label, icon, hue: hue.value, keywords, sort_order: sort_order.value, enabled: checked(form, "enabled"), radar_kind: radar_kind.value });
+  return ok({ label, icon, hue: hue.value, keywords, sort_order: sort_order.value, enabled: checked(form, "enabled") });
 }
 
 export function parseReason(form: Form): Result<string> {
@@ -318,7 +305,6 @@ export function parseSearchSettings(form: Form): Result<SearchSettings> {
 
 // ---- firmware matrix (SPEC011 / RF8) ---------------------------------------------------------
 
-export const FIRMWARE_KINDS = ["exploit", "hen", "payload"] as const;
 export const FIRMWARE_STATES = ["works", "partial", "patched"] as const;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -354,9 +340,11 @@ function pastDate(raw: string, label: string, today: string): Result<string> {
 export type FirmwareEntryForm = {
   id: string;
   name: string;
-  kind: (typeof FIRMWARE_KINDS)[number];
+  /** Slug of a repo category (SPEC023 / D6). */
+  kind: string;
   repo_full_name: string | null;
-  firmware_min: number;
+  /** `null`: "up to max" (SPEC023 / D5). At least one of the two limits is set. */
+  firmware_min: number | null;
   firmware_max: number | null;
   state: (typeof FIRMWARE_STATES)[number];
   source_url: string;
@@ -364,22 +352,27 @@ export type FirmwareEntryForm = {
   notes: string | null;
 };
 
-/** `today` is the current day in Europe/Madrid (YYYY-MM-DD). Empty max means "and later". */
-export function parseFirmwareEntry(form: Form, today: string): Result<FirmwareEntryForm> {
+/**
+ * `today` is the current day in Europe/Madrid (YYYY-MM-DD); `kinds`, the slugs of every category.
+ * An empty max means "and later", an empty min "up to max".
+ */
+export function parseFirmwareEntry(form: Form, today: string, kinds: readonly string[]): Result<FirmwareEntryForm> {
   const id = text(form, "id");
   if (!KEBAB.test(id) || id.length > 60) return fail("Identificador: en minúsculas y con guiones (kebab-case)");
   const name = text(form, "name");
   if (!name || name.length > 100) return fail("Nombre: obligatorio, máximo 100 caracteres");
   const kind = text(form, "kind");
-  if (!(FIRMWARE_KINDS as readonly string[]).includes(kind)) return fail("Tipo: elige exploit, HEN o payload");
+  if (!kinds.includes(kind)) return fail("Tipo: elige una categoría de la lista");
   const repo = text(form, "repo_full_name");
   if (repo && !REPO.test(repo)) return fail("Repositorio: con el formato propietario/nombre de GitHub");
-  const min = version(text(form, "firmware_min"), "Firmware mínimo");
+  const rawMin = text(form, "firmware_min");
+  const min = rawMin ? version(rawMin, "Firmware mínimo") : ok(null);
   if (!min.ok) return min;
   const rawMax = text(form, "firmware_max");
   const max = rawMax ? version(rawMax, "Firmware máximo") : ok(null);
   if (!max.ok) return max;
-  if (max.value !== null && min.value > max.value) {
+  if (min.value === null && max.value === null) return fail("Firmware: indica al menos el mínimo o el máximo");
+  if (min.value !== null && max.value !== null && min.value > max.value) {
     return fail(`Firmware: el mínimo (${format(min.value)}) no puede ser mayor que el máximo (${format(max.value)})`);
   }
   const state = text(form, "state");
@@ -393,7 +386,7 @@ export function parseFirmwareEntry(form: Form, today: string): Result<FirmwareEn
   return ok({
     id,
     name,
-    kind: kind as FirmwareEntryForm["kind"],
+    kind,
     repo_full_name: repo || null,
     firmware_min: min.value,
     firmware_max: max.value,

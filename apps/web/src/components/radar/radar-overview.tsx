@@ -40,7 +40,7 @@ export function RadarOverview({ overview }: { overview: Overview }) {
             <TableCell className="font-mono">
               <Link
                 href={firmwarePath(r.version)}
-                className="rounded-sm underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="inline-block rounded-sm py-1 underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {r.version}
               </Link>

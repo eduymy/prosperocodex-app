@@ -4,8 +4,9 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import type { EntryFieldValues } from "@/lib/admin/firmware-queue";
-import { FIRMWARE_KINDS, FIRMWARE_STATES } from "@/lib/admin/validation";
-import { KIND_LABELS, STATE_LABELS } from "@/lib/radar";
+import { FIRMWARE_STATES } from "@/lib/admin/validation";
+import { selectorOptions, type RepoCategory } from "@/lib/categories";
+import { STATE_LABELS } from "@/lib/radar";
 
 // A <label> that wraps its control: no ids needed.
 const FIELD = "flex-col items-start gap-1.5 leading-snug";
@@ -14,6 +15,8 @@ type Props = {
   defaults: EntryFieldValues;
   /** Full names of the tracked repos. */
   repos: string[];
+  /** Every category: the types of an entry. */
+  categories: RepoCategory[];
   readOnlyId?: boolean;
   /** Render "Más campos" open: the error is about one of its fields. */
   openMore?: boolean;
@@ -26,7 +29,7 @@ type Props = {
  * The folded fields have no `required`, `max` or `type="url"`: the browser cannot focus an invalid control
  * inside a closed block and would block the submit in silence. The server validates them.
  */
-export function EntryFields({ defaults, repos, readOnlyId, openMore, invalid }: Props) {
+export function EntryFields({ defaults, repos, categories, readOnlyId, openMore, invalid }: Props) {
   const control = (name: string) => (invalid?.field === name ? invalid.control : {});
   const message = (name: string) => (invalid?.field === name ? invalid.message : null);
   const current = defaults.repo_full_name;
@@ -35,8 +38,8 @@ export function EntryFields({ defaults, repos, readOnlyId, openMore, invalid }: 
     <>
       <div data-field className="flex flex-col gap-1.5">
         <Label className={`${FIELD} [&>*]:w-full`}>
-          Firmware mínimo
-          <Input name="firmware_min" {...control("firmware_min")} defaultValue={defaults.firmware_min} required inputMode="decimal" placeholder="Ej.: 7.00" />
+          Firmware mínimo (vacío = hasta el máximo)
+          <Input name="firmware_min" {...control("firmware_min")} defaultValue={defaults.firmware_min} inputMode="decimal" placeholder="Ej.: 7.00" />
         </Label>
         {message("firmware_min")}
       </div>
@@ -47,6 +50,7 @@ export function EntryFields({ defaults, repos, readOnlyId, openMore, invalid }: 
         </Label>
         {message("firmware_max")}
       </div>
+      <p className="text-sm text-muted-foreground sm:col-span-2">Indica al menos uno de los dos.</p>
       <div data-field className="flex flex-col gap-1.5 sm:col-span-2">
         <Label className={`${FIELD}`}>
           Estado
@@ -86,7 +90,7 @@ export function EntryFields({ defaults, repos, readOnlyId, openMore, invalid }: 
             <Label className={FIELD}>
               Tipo
               <NativeSelect name="kind" {...control("kind")} defaultValue={defaults.kind} className="w-full">
-                {FIRMWARE_KINDS.map((k) => <NativeSelectOption key={k} value={k}>{KIND_LABELS[k]}</NativeSelectOption>)}
+                {selectorOptions(categories, defaults.kind).map((c) => <NativeSelectOption key={c.slug} value={c.slug}>{c.label}</NativeSelectOption>)}
               </NativeSelect>
             </Label>
             {message("kind")}

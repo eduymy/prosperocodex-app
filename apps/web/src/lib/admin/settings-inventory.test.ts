@@ -35,7 +35,7 @@ const CASES: [name: string, parse: (form: Form) => Result<unknown>, values: Reco
   [
     "category",
     (f) => parseCategoryForm(f, ["tag"]),
-    { label: "HEN", icon: "tag", radar_kind: "", keywords: "", enabled: "on", hue: "1", sort_order: "1" },
+    { label: "HEN", icon: "tag", keywords: "", enabled: "on", hue: "1", sort_order: "1" },
   ],
   ["topic group", parseTopicGroup, { name: "ps5", topics: "ps5", sensitive: "on", enabled: "on" }],
   ["text query", parseTextQuery, { query: "ps5", enabled: "on" }],

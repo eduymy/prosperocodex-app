@@ -23,14 +23,16 @@ La UI cita siempre la fuente con enlace y fecha, y avisa cuando la fuente es ant
 
   Los dos lados comparten los casos de prueba de `shared/firmware_cases.json`: si cambias la lógica, cambia los dos.
 - En SQL, el filtro es `public.is_valid_for_firmware(fw, fmin, fmax)`.
-- La extracción de rangos desde texto libre es heurística (`workers/src/workers/firmware_extract.py`): exige una pista de firmware cerca e ignora las versiones de herramientas y de otras plataformas.
+- La extracción de rangos desde texto libre es heurística (`workers/src/workers/firmware_extract.py`): exige una pista de firmware cerca e ignora las versiones de herramientas y de otras plataformas. Si cambias sus reglas, sube `FIRMWARE_RULES_VERSION`: `github-sync` vuelve a analizar una vez lo ya guardado.
+- Un rango puede tener solo máximo ("hasta 13.60"): vale para todos los firmwares iguales o inferiores, también en la matriz (SPEC023 / D5).
 
-## 3. Matriz verificada frente a señales (SPEC004, SPEC011)
-- **Solo cuenta como compatible lo que ha verificado una persona**: `firmware_compat`, con `source_url` y `verified_at`. Se edita en `/admin/firmware`.
+## 3. Matriz verificada frente a señales (SPEC004, SPEC011, SPEC023)
+- **Solo cuenta como compatible lo que ha verificado una persona**: `firmware_compat`, con `source_url` y `verified_at`. Se edita en `/admin/firmware`. Su `kind` es una categoría de `repo_categories`.
 - Las **señales** (`firmware_signals`) son releases posteriores a la verificación que declaran otro rango. Son pistas "sin verificar" que se muestran aparte y nunca suman compatibilidad. El admin las aplica (tras revisar) o las descarta con motivo.
-- **Lo detectado** (SPEC017) es una pista y nunca cuenta como compatible.
-  - Qué es: la vista `firmware_detected` y las funciones `firmware_detected_radar(fw)` y `firmware_unranged_radar()`. Recogen los repos seguidos cuya categoría tiene `radar_kind` y que aún no están en la matriz.
-  - El rango sale de la release más reciente con rango o, si no hay, del README, marcado "según el README".
+- **Lo detectado** (SPEC017, ampliado en SPEC023) es una pista y nunca cuenta como compatible.
+  - Qué es: la vista `radar_detected` y las funciones `radar_detected_for(fw)` y `radar_unranged()`; lo verificado sale de `radar_verified(fw)`. Recogen los repos seguidos de **todas** las categorías que aún no están en la matriz. `firmware_detected*`, `firmware_unranged_radar`, `firmware_radar` y `radar_kind` son anteriores a SPEC023: no los uses en código nuevo.
+  - El rango sale de la release más reciente con rango o, si no hay, del README, marcado "según el README". `github-sync` guarda las 10 últimas releases y, si ninguna estable declara un rango, la más reciente de las anteriores que lo declare.
+  - La web enseña siempre la última release (versión, fecha y enlace) y, aparte, el firmware con su fuente. Si no sale de la última, dice "según una release anterior".
   - En la web se muestra aparte, como "Detectado automáticamente, sin verificar".
   - Los repos sin rango van en un aviso muy visible: "Firmware sin confirmar".
   - El admin lo revisa en `/admin/revisar/detectado` (o `sin-rango`), de uno en uno: "Confirmar" guarda lo que enseña la pantalla, "Editar antes" abre el formulario precargado y descartar pide un motivo (SPEC020). El servidor vuelve a leer la BD y no guarda si algo ha cambiado desde que se mostró. Los descartes se restauran en `/admin/firmware`. El descarte va por repo y release, así que una release nueva vuelve a proponerlo.

@@ -50,7 +50,7 @@ export function FirmwareForm({ value, versions, error, action = "/", chipHref }:
                 aria-current={v === value ? "true" : undefined}
                 className={cn(
                   buttonVariants({ variant: "outline", size: "xs" }),
-                  "rounded-full font-mono aria-[current]:border-primary aria-[current]:bg-primary aria-[current]:text-primary-foreground"
+                  "rounded-full font-mono aria-[current]:border-primary aria-[current]:bg-primary aria-[current]:text-primary-foreground dark:aria-[current]:border-primary dark:aria-[current]:bg-primary"
                 )}
               >
                 {v}
