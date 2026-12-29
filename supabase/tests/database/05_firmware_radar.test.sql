@@ -11,7 +11,7 @@ select has_view('public', 'firmware_signals', 'firmware_signals exists');
 select throws_ok(
   $$insert into public.firmware_compat (id, name, kind, firmware_min, state, source_url, verified_at)
     values ('x', 'X', 'warez', 1.00, 'works', 'https://example.org', current_date)$$,
-  '23514', null, 'unknown kind is rejected');
+  '23503', null, 'unknown kind is rejected (FK to repo_categories)');
 select throws_ok(
   $$insert into public.firmware_compat (id, name, kind, firmware_min, firmware_max, state, source_url, verified_at)
     values ('x', 'X', 'hen', 5.00, 4.00, 'works', 'https://example.org', current_date)$$,

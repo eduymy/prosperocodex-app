@@ -5,14 +5,14 @@ Orden: BD e ingesta (T1–T3) → despliegue 1 (T4) → web y panel (T5–T7) �
 **Compatibilidad (RNF1).** La web publicada lee `firmware_detected`, `firmware_detected_radar`, `firmware_unranged_radar` y `firmware_radar`. Esos objetos no cambian. Lo nuevo va en objetos aparte, que usa la web nueva: vista `radar_detected` y funciones `radar_verified(numeric)`, `radar_detected_for(numeric)` y `radar_unranged()`.
 
 ## Paso 1: BD e ingesta
-- [ ] **T1 — Migración y pgTAP** (`backend`; RF1, RF2, RNF1; CA1, CA2):
+- [x] **T1 — Migración y pgTAP** (`backend`; RF1, RF2, RNF1; CA1, CA2):
   - `firmware_compat.kind` con FK a `repo_categories (slug)` en lugar del CHECK, y `firmware_min` opcional si hay `firmware_max`.
   - Vista `radar_detected`: todos los repos seguidos y no archivados, con su categoría, su última release (versión y fecha), el firmware con su fuente, y si esa fuente es la última release. Admite rangos con solo máximo.
   - Funciones `radar_verified`, `radar_detected_for` y `radar_unranged`, ordenadas por `repo_categories.sort_order`, con la etiqueta de la categoría y la última release.
   - `admin_dismiss_detected` acepta lo que muestra la vista antigua o la nueva.
   - Columna `documents.firmware_rules_version`, para T2.
-- [ ] **T2 — Extracción del firmware** (`backend`; RF4; CA4): negrita y código de Markdown, listas de versiones, y nuevo análisis, una sola vez, de los documentos de GitHub ya guardados.
-- [ ] **T3 — Todas las releases** (`backend`; RF3, RNF2; CA3): 100 por página con tope de páginas. Se guardan las 10 últimas y, si ninguna estable declara un rango, la más reciente de las anteriores que lo declare.
+- [x] **T2 — Extracción del firmware** (`backend`; RF4; CA4): negrita y código de Markdown, listas de versiones, y nuevo análisis, una sola vez, de los documentos de GitHub ya guardados.
+- [x] **T3 — Todas las releases** (`backend`; RF3, RNF2; CA3): 100 por página con tope de páginas. Se guardan las 10 últimas y, si ninguna estable declara un rango, la más reciente de las anteriores que lo declare.
 - [ ] **T4 — Despliegue 1** (orquestador y usuario): verificación completa, `/code-review`, commit y push con permiso, CI, `migrate` (lo aprueba el usuario) e `ingest-github`.
 
 ## Paso 2: web y panel

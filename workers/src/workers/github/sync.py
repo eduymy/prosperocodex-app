@@ -11,14 +11,21 @@ from typing import Any
 import psycopg
 from psycopg.types.json import Jsonb
 
-from workers.firmware_extract import extract_firmware_range
-from workers.github.client import GitHubClient, NotFoundError, RateLimitExhaustedError
+from workers.firmware_extract import FIRMWARE_RULES_VERSION, extract_firmware_range
+from workers.github.client import (
+    GitHubClient,
+    GitHubError,
+    NotFoundError,
+    RateLimitExhaustedError,
+)
 from workers.github.config import GitHubConfig
 
 log = logging.getLogger("workers.github")
 
 BATCH_SIZE = 20
 RELEASES_PER_REPO = 10
+RELEASES_PAGE_SIZE = 100
+RELEASE_MAX_PAGES = 3  # how far back to look for a release that declares a firmware range
 
 _FRAGMENT = """
 fragment RepoFields on Repository {
@@ -51,6 +58,13 @@ class Doc:
     published_at: datetime
     status: str
     raw: dict
+
+
+@dataclass
+class Releases:
+    docs: list[Doc]
+    gone: list[str]  # external ids of stored releases that GitHub no longer lists
+    rate_limited: bool = False
 
 
 def doc_prefix(full_name: str) -> str:
@@ -209,10 +223,11 @@ def upsert_document(conn: psycopg.Connection, doc: Doc, now: datetime) -> bool:
     ).fetchone()
 
     if existing and existing[0] == digest:
+        # `raw` too: a renamed tag must reach the radar. The content and its hashes stay.
         conn.execute(
-            "update public.documents set last_verified_at = %s, status = %s, source_url = %s "
-            "where source_kind = 'github' and external_id = %s",
-            (now, doc.status, doc.source_url, doc.external_id),
+            "update public.documents set last_verified_at = %s, status = %s, source_url = %s, "
+            "raw = %s where source_kind = 'github' and external_id = %s",
+            (now, doc.status, doc.source_url, Jsonb(doc.raw), doc.external_id),
         )
         return False
 
@@ -226,8 +241,8 @@ def upsert_document(conn: psycopg.Connection, doc: Doc, now: datetime) -> bool:
             insert into public.documents
               (source_kind, external_id, source_url, title, author, content, content_hash,
                published_at, last_verified_at, firmware_min, firmware_max, firmware_source,
-               status, raw)
-            values ('github', %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+               status, raw, firmware_rules_version)
+            values ('github', %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             """,
             (
                 doc.external_id,
@@ -243,6 +258,7 @@ def upsert_document(conn: psycopg.Connection, doc: Doc, now: datetime) -> bool:
                 fw_source,
                 doc.status,
                 Jsonb(doc.raw),
+                FIRMWARE_RULES_VERSION,
             ),
         )
         return True
@@ -257,7 +273,8 @@ def upsert_document(conn: psycopg.Connection, doc: Doc, now: datetime) -> bool:
           published_at = %s, last_verified_at = %s, status = %s, raw = %s,
           firmware_min = case when %s then firmware_min else %s end,
           firmware_max = case when %s then firmware_max else %s end,
-          firmware_source = case when %s then firmware_source else %s end
+          firmware_source = case when %s then firmware_source else %s end,
+          firmware_rules_version = %s
         where source_kind = 'github' and external_id = %s
         """,
         (
@@ -276,10 +293,57 @@ def upsert_document(conn: psycopg.Connection, doc: Doc, now: datetime) -> bool:
             fw_max,
             keep_firmware,
             fw_source,
+            FIRMWARE_RULES_VERSION,
             doc.external_id,
         ),
     )
     return True
+
+
+def reanalyze_firmware(conn: psycopg.Connection) -> int:
+    """Run the current extraction rules once over the stored GitHub documents analysed with
+    older ones (SPEC023 / RF4). Returns how many ranges changed.
+
+    A new range wins over an estimated one; finding nothing only withdraws a heuristic range.
+    Manual ranges are never touched. Content and hashes stay, so nothing is embedded again.
+    """
+    pending = conn.execute(
+        "select id from public.documents where source_kind = 'github' "
+        "and (firmware_rules_version is null or firmware_rules_version < %s) order by id",
+        (FIRMWARE_RULES_VERSION,),
+    ).fetchall()
+    changed = failed = 0
+    for (doc_id,) in pending:
+        try:
+            with conn.transaction():
+                content, source, old_min, old_max = conn.execute(
+                    "select content, firmware_source, firmware_min, firmware_max "
+                    "from public.documents where id = %s for update",
+                    (doc_id,),
+                ).fetchone()
+                new = (old_min, old_max, source)
+                if source != "manual":
+                    if (fw := extract_firmware_range(content)) is not None:
+                        new = (fw.min, fw.max, "heuristic")
+                    elif source == "heuristic":
+                        new = (None, None, None)
+                conn.execute(
+                    "update public.documents set firmware_min = %s, firmware_max = %s, "
+                    "firmware_source = %s, firmware_rules_version = %s where id = %s",
+                    (*new, FIRMWARE_RULES_VERSION, doc_id),
+                )
+            changed += new != (old_min, old_max, source)
+        except Exception as exc:  # one document must not stop the ingestion
+            failed += 1
+            log.error("firmware re-analysis of document %s: %s", doc_id, type(exc).__name__)
+    if pending:
+        log.info(
+            "firmware re-analysis: %d documents, %d ranges changed, %d failed",
+            len(pending),
+            changed,
+            failed,
+        )
+    return changed
 
 
 def readme_doc(
@@ -322,31 +386,129 @@ def readme_doc(
     )
 
 
-def release_docs(client: GitHubClient, full_name: str, archived: bool) -> list[Doc]:
-    releases = client.get(f"/repos/{full_name}/releases", {"per_page": RELEASES_PER_REPO})
-    docs = []
-    for r in releases:
-        if r.get("draft"):
-            continue
-        title = r.get("name") or r.get("tag_name") or "release"
-        status = "deprecated" if archived else ("warning" if r.get("prerelease") else "active")
-        docs.append(
-            Doc(
-                external_id=f"{doc_prefix(full_name)}release:{r['id']}",
-                source_url=r.get("html_url") or f"https://github.com/{full_name}/releases",
-                title=f"{full_name} {title}",
-                author=(r.get("author") or {}).get("login"),
-                content=f"{title}\n\n{normalize(r.get('body'))}",
-                published_at=_parse_dt(r.get("published_at") or r.get("created_at"))
-                or datetime.now(UTC),
-                status=status,
-                raw={
-                    k: r.get(k)
-                    for k in ("id", "tag_name", "name", "prerelease", "html_url", "published_at")
-                },
+def _release_date(r: dict) -> datetime:
+    return _parse_dt(r.get("published_at") or r.get("created_at")) or datetime.now(UTC)
+
+
+def _release_page(client: GitHubClient, full_name: str, page: int) -> tuple[list[dict], bool]:
+    """One page of published releases, newest first, and whether there may be more."""
+    batch = client.get(
+        f"/repos/{full_name}/releases", {"per_page": RELEASES_PAGE_SIZE, "page": page}
+    )
+    published = sorted((r for r in batch if not r.get("draft")), key=_release_date, reverse=True)
+    return published, len(batch) == RELEASES_PAGE_SIZE
+
+
+def _release_doc(full_name: str, r: dict, archived: bool) -> Doc:
+    title = r.get("name") or r.get("tag_name") or "release"
+    return Doc(
+        external_id=f"{doc_prefix(full_name)}release:{r['id']}",
+        source_url=r.get("html_url") or f"https://github.com/{full_name}/releases",
+        title=f"{full_name} {title}",
+        author=(r.get("author") or {}).get("login"),
+        content=f"{title}\n\n{normalize(r.get('body'))}",
+        published_at=_release_date(r),
+        status="deprecated" if archived else ("warning" if r.get("prerelease") else "active"),
+        raw={
+            k: r.get(k)
+            for k in (
+                "id",
+                "tag_name",
+                "name",
+                "prerelease",
+                "html_url",
+                "published_at",
+                "created_at",
             )
-        )
-    return docs
+        },
+    )
+
+
+def _declares_firmware(doc: Doc) -> bool:
+    return extract_firmware_range(normalize(doc.content)) is not None
+
+
+def _has_stored_range(conn: psycopg.Connection, external_ids: list[str]) -> bool:
+    """True if one of them already has a range set by hand or by the LLM."""
+    return (
+        conn.execute(
+            "select 1 from public.documents where source_kind = 'github' "
+            "and external_id = any(%s) and firmware_source in ('manual', 'llm') "
+            "and (firmware_min is not null or firmware_max is not null) limit 1",
+            (external_ids,),
+        ).fetchone()
+        is not None
+    )
+
+
+def release_docs(
+    client: GitHubClient,
+    conn: psycopg.Connection,
+    full_name: str,
+    archived: bool,
+    releases_count: int | None = None,
+) -> Releases:
+    """The latest releases. If no stable one among them has a firmware range, also the newest
+    older stable release that declares one (SPEC023 / RF3, D3). Stored releases found in the
+    downloaded pages are refreshed, and those that should be there and are not are reported.
+    """
+    listed, more = _release_page(client, full_name, 1)
+    docs = [_release_doc(full_name, r, archived) for r in listed[:RELEASES_PER_REPO]]
+    stable = [d for d in docs if d.status == "active"]
+    search = not (
+        archived
+        or any(_declares_firmware(d) for d in stable)
+        or _has_stored_range(conn, [d.external_id for d in stable])
+    )
+
+    older, page, rate_limited = listed[RELEASES_PER_REPO:], 1, False
+    while search:
+        for r in older:
+            if not r.get("prerelease"):
+                doc = _release_doc(full_name, r, archived)
+                if _declares_firmware(doc):
+                    docs.append(doc)
+                    search = False
+                    break
+        if not search or not more or page == RELEASE_MAX_PAGES:
+            break
+        page += 1
+        try:
+            older, more = _release_page(client, full_name, page)
+        except GitHubError as exc:  # keep what is already downloaded
+            log.warning("%s: releases page %d: %s", full_name, page, exc)
+            rate_limited = isinstance(exc, RateLimitExhaustedError)
+            break  # `more` stays true: the listing is incomplete
+        listed = listed + older
+
+    prefix = f"{doc_prefix(full_name)}release:"
+    stored = conn.execute(
+        "select external_id, raw ->> 'created_at' from public.documents "
+        "where source_kind = 'github' and left(external_id, %s) = %s",
+        (len(prefix), prefix),
+    ).fetchall()
+    by_id = {f"{prefix}{r['id']}": r for r in listed}
+    chosen = {d.external_id for d in docs}
+    docs.extend(
+        _release_doc(full_name, by_id[ext], archived)
+        for ext, _ in stored
+        if ext in by_id and ext not in chosen
+    )
+
+    # An empty listing only counts if the metrics agree that there are no releases.
+    if not listed and releases_count != 0:
+        return Releases(docs, [], rate_limited)
+    # The API lists by creation date: with more pages left, only what was created after the
+    # oldest downloaded release is known to be missing.
+    oldest = min(
+        (_parse_dt(r.get("created_at") or r.get("published_at")) for r in listed), default=None
+    )
+    gone = [
+        ext
+        for ext, created in stored
+        if ext not in by_id and (not more or (oldest and created and _parse_dt(created) > oldest))
+    ]
+    return Releases(docs, gone, rate_limited)
 
 
 def deprecate_repo_documents(conn: psycopg.Connection, full_name: str) -> None:
@@ -371,6 +533,7 @@ def run_sync(
     now = now or datetime.now(UTC)
     repos = sync_tracked(conn, config)
     stats["items_seen"] = len(repos)
+    reanalyze_firmware(conn)  # after sync_tracked: documents of untracked repos are gone
     if not repos:
         return
 
@@ -390,18 +553,30 @@ def run_sync(
                 failures += 1
                 continue
 
+            rate_limited = False
             with conn.transaction():
                 store_metrics(conn, repo, m, now)
                 readme_status = "deprecated" if m["archived"] else "active"
                 docs = []
                 if (readme := readme_doc(client, conn, repo.full_name, readme_status)) is not None:
                     docs.append(readme)
-                docs.extend(release_docs(client, repo.full_name, m["archived"]))
+                releases = release_docs(
+                    client, conn, repo.full_name, m["archived"], m["releases_count"]
+                )
+                rate_limited = releases.rate_limited
+                docs.extend(releases.docs)
+                conn.execute(
+                    "update public.documents set status = 'deprecated' where source_kind = "
+                    "'github' and external_id = any(%s) and status <> 'deprecated'",
+                    (releases.gone,),
+                )
                 for doc in docs:
                     if upsert_document(conn, doc, now):
                         stats["items_upserted"] += 1
                 if m["archived"]:
                     deprecate_repo_documents(conn, repo.full_name)
+            if rate_limited:  # after saving what this repo did give
+                raise RateLimitExhaustedError("rate limit while paging releases")
         except RateLimitExhaustedError:
             log.warning("rate limit exhausted: remaining repos will sync in the next run")
             break

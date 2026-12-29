@@ -127,7 +127,11 @@ class FakeGitHub:
 
     def _releases(self, request):
         r = self._repo(request)
-        return httpx.Response(200, json=r.releases[:10]) if r else httpx.Response(404)
+        if r is None:
+            return httpx.Response(404)
+        per_page = int(request.url.params.get("per_page", 30))
+        start = (int(request.url.params.get("page", 1)) - 1) * per_page
+        return httpx.Response(200, json=r.releases[start : start + per_page])
 
     def _search(self, request):
         q = parse_qs(request.url.query.decode())["q"][0]

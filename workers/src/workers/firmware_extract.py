@@ -4,6 +4,8 @@ Only well-delimited versions with two decimals count (13.60, 4.03): tool version
 v2.15 or 1.2.3 are ignored. Every signal needs a firmware cue
 (fw, firmware, PS5, console) nearby, and an explicit range (4.03-13.60) wins over the rest.
 If signals contradict each other or there is none, returns None (NULL/NULL range).
+Markdown emphasis and code marks are ignored, and a list after a firmware cue ("firmware
+14.42, 14.40 and 14.00") counts every version in it (SPEC023 / RF4).
 Versions right after another platform ("PS4 firmware 14.05") are ignored (SPEC005 / RF14).
 """
 
@@ -13,6 +15,10 @@ from decimal import Decimal
 
 from workers.firmware import InvalidFirmwareError, parse
 from workers.platform import DEFAULT_OTHER_PLATFORM_TERMS, DEFAULT_PS5_TERMS, term_pattern
+
+# Bump it whenever a change here can give a different result for an already stored text:
+# github-sync analyses again the documents with an older version (SPEC023 / RF4).
+FIRMWARE_RULES_VERSION = 1
 
 PLAUSIBLE_MIN = Decimal("1.00")
 PLAUSIBLE_MAX = Decimal("30.00")
@@ -36,6 +42,31 @@ _CUE = re.compile(rf"(?:{_FW}|\bps5\b|\bconsoles?\b)", re.I)
 _CUE_WINDOW = 40
 _SINGLE = re.compile(rf"{_FW}\s*[:=]?\s*v?{_V}", re.I)
 _ANY_VERSION = re.compile(_V)
+# A list of versions right after the cue. An item followed by a letter or by an open bound
+# ("and below", "+") is left out, and so is a "v2.15" after the first one (a tool version).
+_ITEM_END = (
+    r"(?![a-z])(?!\s*\+)"
+    r"(?!\s*,?\s*(?:and|or|&)\s*(?:below|lower|earlier|under|older|above|higher|later|newer|up)\b)"
+)
+# What may follow the second and later items: the end of the line, punctuation, another version or
+# one of these words. Anything else ("2.15 released", "12.50 MB", "2.10 of PS5SX2") says the
+# number is something else, and a short list is better than a range that is too wide.
+_ITEM_FOLLOW = (
+    r"(?=[ \t\r]*(?:$|\n|[.,;:()\[\]|!?/\"'<>&]"
+    r"|(?:and|or|y|o)[ \t]+\d{1,2}\.\d{2}"
+    r"|(?:compatibility|compatible|supported|support|consoles?|only|on)\b))"
+)
+_GAP = r"[ \t]*(?:\n[ \t]*)?"  # a wrapped line, never a blank one
+_SEPARATOR = rf"{_GAP}(?:,(?:{_GAP}(?:and|or|y|o)\b)?|/|\b(?:and|or|y|o)\b){_GAP}"
+_LIST = re.compile(
+    rf"{_FW}\s*(?:versions?\s*)?[:=]?\s*v?{_V}{_ITEM_END}(?:{_SEPARATOR}{_V}{_ITEM_END}{_ITEM_FOLLOW})+",
+    re.I,
+)
+# A list marker at the start of a line: it is not the dash of a range nor the "+" of "and later".
+_MD_BULLET = re.compile(r"^[ \t]*[-*+](?=[ \t])", re.M)
+# Markdown marks. Underscores only when they wrap a span: "PS5-1.00_to_13.60" stays as is.
+_MD_MARKS = re.compile(r"[*`]+")
+_MD_UNDERSCORES = re.compile(r"(?<!\w)(_{1,3})(?=[^\s_])([^\n]*?[^\s_])\1(?!\w)")
 _PLATFORM_WINDOW = 20  # "PS4 system software 14.05"
 
 
@@ -63,6 +94,11 @@ def _consume(pattern: re.Pattern, text: str) -> tuple[list[re.Match], str]:
 
 def _has_cue(text: str, m: re.Match) -> bool:
     return bool(_CUE.search(text[max(0, m.start() - _CUE_WINDOW) : m.end()]))
+
+
+def _strip_markdown(text: str) -> str:
+    text = _MD_BULLET.sub("|", text)  # "|" stops every pattern from crossing into the item
+    return _MD_UNDERSCORES.sub(r"\2", _MD_MARKS.sub("", text))
 
 
 def _mask_other_platforms(
@@ -93,7 +129,9 @@ def extract_firmware_range(
 ) -> FirmwareRange | None:
     if not text:
         return None
-    text = _mask_other_platforms(text, tuple(other_platform_terms), tuple(ps5_terms))
+    text = _mask_other_platforms(
+        _strip_markdown(text), tuple(other_platform_terms), tuple(ps5_terms)
+    )
 
     lows: list[Decimal] = []
     highs: list[Decimal] = []
@@ -131,6 +169,14 @@ def extract_firmware_range(
             if (v := _version(m.group(1))) is not None:
                 lows.append(v)
                 open_high = True
+
+    # After the open bounds, so a list never swallows the version they belong to.
+    version_lists, rest = _consume(_LIST, rest)
+    for m in version_lists:
+        for raw in _ANY_VERSION.findall(m.group(0)):
+            if (v := _version(raw)) is not None:
+                lows.append(v)
+                highs.append(v)
 
     singles, rest = _consume(_SINGLE, rest)
     for m in singles:
