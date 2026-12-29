@@ -1,4 +1,4 @@
-"""The `index` job: chunking, embeddings and LLM firmware estimation (SPEC007)."""
+"""The `index` job: transcripts, chunking and LLM firmware estimation (SPEC007, SPEC008)."""
 
 import logging
 import time
@@ -7,13 +7,9 @@ from datetime import datetime
 
 import psycopg
 
-from workers.ai.base import EmbeddingProvider, LLMProvider, TranscriptProvider
+from workers.ai.base import LLMProvider, TranscriptProvider
 from workers.index.firmware_llm import infer_pending_firmware
-from workers.index.indexer import (
-    chunk_pending_documents,
-    embed_pending_chunks,
-    load_index_settings,
-)
+from workers.index.indexer import chunk_pending_documents, load_index_settings
 from workers.index.transcripts import load_transcript_settings, transcribe_pending_videos
 
 log = logging.getLogger("workers.index")
@@ -31,12 +27,6 @@ COUNTERS = (
     "docs_pending",
     "docs_chunked",
     "chunks_created",
-    "chunks_pending",
-    "chunks_embedded",
-    "embed_failed",
-    "embed_rate_limited",
-    "embed_tr_capped",
-    "embed_calls",
     "llm_pending",
     "llm_set",
     "llm_discarded",
@@ -52,7 +42,6 @@ class IndexFailedError(RuntimeError):
 
 def run_index(
     conn: psycopg.Connection,
-    embeddings: EmbeddingProvider,
     llm: LLMProvider,
     stats: dict,
     transcripts: TranscriptProvider | None = None,
@@ -75,32 +64,19 @@ def run_index(
                 conn, transcripts, transcript_settings, counters, sleep=transcript_sleep, now=now
             )
         chunk_pending_documents(conn, settings, counters)
-        embed_pending_chunks(conn, embeddings, settings, counters, now=now)
         infer_pending_firmware(conn, llm, settings.llm_firmware_max_calls_per_run, counters)
     finally:
         # Recorded even if a phase raises, so ingestion_runs shows what was done.
         stats["items_seen"] = (
-            counters["tr_pending"]
-            + counters["docs_pending"]
-            + counters["chunks_pending"]
-            + counters["llm_pending"]
+            counters["tr_pending"] + counters["docs_pending"] + counters["llm_pending"]
         )
         stats["items_upserted"] = (
-            counters["tr_done"]
-            + counters["chunks_created"]
-            + counters["chunks_embedded"]
-            + counters["llm_set"]
+            counters["tr_done"] + counters["chunks_created"] + counters["llm_set"]
         )
         log.info("index: %s", counters)
 
     # Partial failures do not fail the job, but a phase where everything failed does. Running out
     # of the free quota (429) is not a failure: the phase stops and the next run continues.
-    if (
-        counters["embed_failed"]
-        and not counters["chunks_embedded"]
-        and not counters["embed_rate_limited"]
-    ):
-        raise IndexFailedError("every embedding batch failed")
     if (
         counters["llm_failed"]
         and not (counters["llm_set"] + counters["llm_discarded"])

@@ -17,20 +17,9 @@ class AIError(RuntimeError):
 
 
 @runtime_checkable
-class EmbeddingProvider(Protocol):
-    model: str
-    dimension: int
-    calls: int  # HTTP calls made, so jobs can respect their per-run budget
-
-    def embed_documents(self, texts: list[str]) -> list[list[float]]: ...
-
-    def embed_query(self, text: str) -> list[float]: ...
-
-
-@runtime_checkable
 class LLMProvider(Protocol):
     model: str
-    calls: int
+    calls: int  # HTTP calls made, retries included
 
     def generate_json(self, prompt: str, schema: dict) -> dict: ...
 

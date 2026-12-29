@@ -6,7 +6,7 @@ from decimal import Decimal
 
 import psycopg
 import pytest
-from index_fakes import NOW, FakeEmbeddings, FakeLLM, insert_doc
+from index_fakes import NOW, FakeLLM, insert_doc
 
 from workers.alerts.store import upsert_document
 from workers.index.firmware_llm import validate_answer
@@ -28,7 +28,7 @@ def conn(database_url):
 
 def run(conn, llm):
     stats = {"items_seen": 0, "items_upserted": 0}
-    return run_index(conn, FakeEmbeddings(), llm, stats), stats
+    return run_index(conn, llm, stats), stats
 
 
 def doc(conn, external_id):

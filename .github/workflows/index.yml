@@ -1,5 +1,5 @@
-# SPEC007 / RF2, RF8 and SPEC008 / RF2 — Search index: video transcripts, chunking, embeddings
-# and LLM firmware estimation.
+# SPEC007 / RF2, RF8 and SPEC008 / RF2 — Search index: video transcripts, chunking and LLM
+# firmware estimation. No embeddings: the search works on words only (SPEC009 / D7).
 # Runs after a successful ingest-github or ingest-alerts, once a day as a safety net, or on demand.
 name: index
 

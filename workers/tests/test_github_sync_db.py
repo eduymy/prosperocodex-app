@@ -253,7 +253,7 @@ def test_stored_documents_are_analysed_again_once(conn):
     assert reanalyze_firmware(conn) == 0
 
 
-def test_reanalysis_updates_chunks_without_embedding_again(conn):
+def test_reanalysis_updates_chunks_in_place(conn):
     stored_doc(conn, "chunked", "Firmware: **13.60**", "heuristic", Decimal("4.03"), None)
     conn.execute(
         "update public.documents set chunked_hash = 'key' where external_id = 'pc-test/re:chunked'"

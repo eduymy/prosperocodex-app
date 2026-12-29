@@ -305,7 +305,7 @@ def reanalyze_firmware(conn: psycopg.Connection) -> int:
     older ones (SPEC023 / RF4). Returns how many ranges changed.
 
     A new range wins over an estimated one; finding nothing only withdraws a heuristic range.
-    Manual ranges are never touched. Content and hashes stay, so nothing is embedded again.
+    Manual ranges are never touched. Content and hashes stay, so nothing is chunked again.
     """
     pending = conn.execute(
         "select id from public.documents where source_kind = 'github' "

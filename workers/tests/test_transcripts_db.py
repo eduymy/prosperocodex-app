@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 
 import psycopg
 import pytest
-from index_fakes import FakeEmbeddings, FakeLLM, FakeTranscripts, good_transcript, insert_doc
+from index_fakes import FakeLLM, FakeTranscripts, good_transcript, insert_doc
 from psycopg.types.json import Jsonb
 
 from workers.index.run import IndexFailedError, run_index
@@ -40,11 +40,10 @@ def video(conn, vid, duration=300, *, live="none", content=None, channel="UC-tes
     return doc_id
 
 
-def run(conn, tr, *, now=NOW, sleeps=None, fails=False, emb=None):
+def run(conn, tr, *, now=NOW, sleeps=None, fails=False):
     stats = {"items_seen": 0, "items_upserted": 0}
     sleeps = sleeps if sleeps is not None else []
-    emb = emb or FakeEmbeddings()
-    args = (conn, emb, FakeLLM(), stats, tr)
+    args = (conn, FakeLLM(), stats, tr)
     if fails:
         with pytest.raises(IndexFailedError):
             run_index(*args, transcript_sleep=sleeps.append, now=now)
@@ -144,13 +143,13 @@ def test_transcript_document_is_created_and_chunked_in_the_same_run(conn):
 
     assert state(conn, "v1") == ("done", None, 0, 10, True)
     assert minutes_spent(conn) == 5
-    # chunked and embedded in the same run, with the start of each chunk, status and firmware
+    # chunked in the same run (no embedding), with the start of each chunk, status and firmware
     rows = conn.execute(
         "select c.start_seconds, c.status::text, c.firmware_min, c.embedding is not null "
         "from public.chunks c join public.documents d on d.id = c.document_id "
         "where d.source_kind = 'youtube_transcript' order by c.ordinal"
     ).fetchall()
-    assert rows and rows[0][0] == 0 and all(r[3] for r in rows)
+    assert rows and rows[0][0] == 0 and not any(r[3] for r in rows)
     assert all(r[1] == "warning" and str(r[2]) == "4.03" for r in rows)
     assert {r[0] for r in rows} <= set(range(0, 300, 30))
 
@@ -431,84 +430,7 @@ def test_without_provider_the_other_phases_still_run(conn):
     assert counters["tr_pending"] == 0 and counters["docs_chunked"] == 1
 
 
-# ---- embeddings cap and firmware (T8, RF3, CA6) -----------------------------------------------
-
-
-def seed_chunks(conn, ext_id, n, *, kind):
-    """A chunked document of `kind` with `n` one-line chunks (so the chunking phase skips it)."""
-    doc_id = insert_doc(conn, ext_id, f"{ext_id} body", kind=kind)
-    conn.execute(
-        "update public.documents set chunked_hash = content_hash || ':400:60' where id = %s",
-        (doc_id,),
-    )
-    for i in range(n):
-        conn.execute(
-            "insert into public.chunks (document_id, ordinal, content, token_count) "
-            "values (%s, %s, %s, 10)",
-            (doc_id, i, f"{ext_id} chunk {i}"),
-        )
-    return doc_id
-
-
-def embedded(conn, kind):
-    return conn.execute(
-        "select count(*) from public.chunks c join public.documents d on d.id = c.document_id "
-        "where d.source_kind::text = %s and c.embedding is not null",
-        (kind,),
-    ).fetchone()[0]
-
-
-def embeddings_spent(conn):
-    return conn.execute(
-        "select coalesce(sum(amount), 0) from public.ai_daily_usage "
-        "where kind = 'transcript_embeddings'"
-    ).fetchone()[0]
-
-
-def test_transcript_embeddings_are_capped_per_pacific_day(conn):
-    settings(conn, transcript_max_embeddings_per_day=5)
-    seed_chunks(conn, "tr1", 8, kind="youtube_transcript")
-    counters = run(conn, None)
-    assert embedded(conn, "youtube_transcript") == 5 and embeddings_spent(conn) == 5
-    assert counters["chunks_embedded"] == 5 and counters["embed_tr_capped"] == 3
-
-    run(conn, None)  # same day: nothing more
-    assert embedded(conn, "youtube_transcript") == 5 and embeddings_spent(conn) == 5
-
-    next_day = datetime(2026, 12, 21, 12, 0, tzinfo=UTC)
-    counters = run(conn, None, now=next_day)
-    assert embedded(conn, "youtube_transcript") == 8 and embeddings_spent(conn) == 8
-    assert counters["embed_tr_capped"] == 0
-
-
-def test_other_chunks_are_embedded_first_and_without_the_cap(conn):
-    settings(conn, transcript_max_embeddings_per_day=0)
-    seed_chunks(conn, "tr1", 4, kind="youtube_transcript")
-    seed_chunks(conn, "vid", 3, kind="youtube")
-    seed_chunks(conn, "rel", 2, kind="github")
-    emb = FakeEmbeddings()
-    counters = run(conn, None, emb=emb)
-    assert embedded(conn, "youtube") == 3 and embedded(conn, "github") == 2
-    assert embedded(conn, "youtube_transcript") == 0 and embeddings_spent(conn) == 0
-    assert counters["embed_tr_capped"] == 4
-    assert not any("tr1" in t for t in emb.embedded)
-
-
-def test_transcripts_come_after_everything_else_in_the_same_run(conn):
-    seed_chunks(conn, "tr1", 3, kind="youtube_transcript")
-    seed_chunks(conn, "vid", 2, kind="youtube")
-    emb = FakeEmbeddings()
-    run(conn, None, emb=emb)
-    assert [t.split()[0] for t in emb.embedded] == ["vid"] * 2 + ["tr1"] * 3
-
-
-def test_transcripts_disabled_embeds_no_transcript_chunk(conn):
-    settings(conn, transcripts_enabled=False)
-    seed_chunks(conn, "tr1", 3, kind="youtube_transcript")
-    seed_chunks(conn, "vid", 2, kind="youtube")
-    counters = run(conn, None)
-    assert embedded(conn, "youtube_transcript") == 0 and embedded(conn, "youtube") == 2
-    assert embeddings_spent(conn) == 0 and counters["embed_tr_capped"] == 0
+# ---- firmware (T8, CA6) -----------------------------------------------------------------------
 
 
 def test_firmware_phase_includes_transcript_documents(conn):
@@ -516,7 +438,7 @@ def test_firmware_phase_includes_transcript_documents(conn):
     insert_doc(conn, "trfw", text, kind="youtube_transcript")
     llm = FakeLLM({"4.03": {"firmware_min": "4.03", "firmware_max": "4.50", "evidence": text}})
     stats = {"items_seen": 0, "items_upserted": 0}
-    counters = run_index(conn, FakeEmbeddings(), llm, stats, None, now=NOW)
+    counters = run_index(conn, llm, stats, None, now=NOW)
     assert counters["llm_set"] == 1
     row = conn.execute(
         "select firmware_min, firmware_max, firmware_source from public.documents "

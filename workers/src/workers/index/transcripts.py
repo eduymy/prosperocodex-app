@@ -36,7 +36,6 @@ log = logging.getLogger("workers.index")
 TRANSCRIPT_TOKENS_PER_MINUTE = 200_000  # prudent: well below the free tier limit of Flash-Lite
 PACIFIC = ZoneInfo("America/Los_Angeles")
 USAGE_KIND_MINUTES = "transcript_minutes"
-USAGE_KIND_EMBEDDINGS = "transcript_embeddings"
 LIVE_STATES = ("live", "upcoming")
 RETRY_WAIT = timedelta(hours=6)  # between attempts on the same video text (database clock)
 
@@ -166,12 +165,12 @@ def _save_state(
     )
 
 
-def add_usage(conn: psycopg.Connection, day, amount: int, kind: str = USAGE_KIND_MINUTES) -> None:
+def add_usage(conn: psycopg.Connection, day, minutes: int) -> None:
     conn.execute(
         "insert into public.ai_daily_usage (day, kind, amount) values (%s, %s, %s) "
         "on conflict (day, kind) do update set amount = public.ai_daily_usage.amount + "
         "excluded.amount",
-        (day, kind, amount),
+        (day, USAGE_KIND_MINUTES, minutes),
     )
 
 

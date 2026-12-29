@@ -11,7 +11,7 @@ and a blank line. The prefix counts towards the size. Banned URLs are stripped (
 
 Token estimate: `ceil(words * 1.3)`, words being whitespace-separated. It is deterministic
 and dependency-free; it slightly overestimates for English prose, which keeps chunks safe
-under the embedding model limit. Computed with integers to avoid float drift.
+under the model input limit. Computed with integers to avoid float drift.
 """
 
 from __future__ import annotations

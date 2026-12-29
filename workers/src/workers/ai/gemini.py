@@ -1,9 +1,8 @@
-"""Gemini over plain HTTP (SPEC007 / RF3, D3, D8). The API key goes in a header, not in the URL."""
+"""Gemini over plain HTTP (SPEC007 / D3, D8, SPEC008 / D5). The key is a header, not in the URL."""
 
 import contextlib
 import json
 import logging
-import math
 import time
 from collections.abc import Callable
 from typing import Any
@@ -18,12 +17,9 @@ log = logging.getLogger("workers.ai")
 API_URL = "https://generativelanguage.googleapis.com/v1beta"
 RETRYABLE_STATUS = {429, 500, 502, 503, 504}
 MAX_RETRY_WAIT = 65.0  # seconds; the free tier quotas are per minute
-EMBEDDING_MODEL = "gemini-embedding-001"
-EMBEDDING_DIMENSION = 768
-BATCH_SIZE = 100
 DEFAULT_LLM_MODEL = "gemini-flash-lite-latest"
 DEFAULT_TRANSCRIPT_MODEL = "gemini-flash-lite-latest"
-TRANSCRIPT_TIMEOUT = 300.0  # a video takes much longer than an embedding
+TRANSCRIPT_TIMEOUT = 300.0  # a video takes much longer than a text request
 TRANSCRIPT_PROMPT = (
     "Transcribe the spoken audio of this video verbatim, in its original language. "
     "Split it into consecutive segments of about 30-60 seconds, each with start and end as "
@@ -132,64 +128,6 @@ def _retry_wait(response: httpx.Response, attempt: int) -> float:
                     wait = float(delay[:-1]) + 1.0
                 break
     return min(max(wait, 0.0), MAX_RETRY_WAIT)
-
-
-def _normalize(vector: list[float]) -> list[float]:
-    norm = math.sqrt(sum(v * v for v in vector))
-    if norm == 0:
-        raise AIError("embedding with zero norm")
-    return [v / norm for v in vector]
-
-
-class GeminiEmbeddings(_GeminiHttp):
-    model = EMBEDDING_MODEL
-    dimension = EMBEDDING_DIMENSION
-
-    def __init__(
-        self,
-        api_key: str,
-        *,
-        base_url: str = API_URL,
-        max_retries: int = 3,
-        sleep: Callable[[float], None] = time.sleep,
-        transport: httpx.BaseTransport | None = None,
-    ) -> None:
-        super().__init__(
-            api_key, base_url=base_url, max_retries=max_retries, sleep=sleep, transport=transport
-        )
-
-    def embed_documents(self, texts: list[str]) -> list[list[float]]:
-        result: list[list[float]] = []
-        for start in range(0, len(texts), BATCH_SIZE):
-            result.extend(self._batch(texts[start : start + BATCH_SIZE], "RETRIEVAL_DOCUMENT"))
-        return result
-
-    def embed_query(self, text: str) -> list[float]:
-        return self._batch([text], "RETRIEVAL_QUERY")[0]
-
-    def _batch(self, texts: list[str], task_type: str) -> list[list[float]]:
-        body = {
-            "requests": [
-                {
-                    "model": f"models/{self.model}",
-                    "content": {"parts": [{"text": t}]},
-                    "taskType": task_type,
-                    "outputDimensionality": self.dimension,
-                }
-                for t in texts
-            ]
-        }
-        data = self._post(f"/models/{self.model}:batchEmbedContents", body)
-        embeddings: Any = data.get("embeddings")
-        if not isinstance(embeddings, list) or len(embeddings) != len(texts):
-            raise AIError("embeddings response does not match the request")
-        vectors: list[list[float]] = []
-        for item in embeddings:
-            values = item.get("values") if isinstance(item, dict) else None
-            if not isinstance(values, list) or len(values) != self.dimension:
-                raise AIError(f"embedding must have {self.dimension} values")
-            vectors.append(_normalize([float(v) for v in values]))
-        return vectors
 
 
 class GeminiLLM(_GeminiHttp):

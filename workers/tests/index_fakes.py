@@ -8,31 +8,6 @@ from workers.ai.base import AIError, RawSegment, TranscriptResult
 NOW = datetime(2026, 12, 20, tzinfo=UTC)
 
 
-def vector(seed: int) -> list[float]:
-    v = [0.0] * 768
-    v[seed % 768] = 1.0
-    return v
-
-
-class FakeEmbeddings:
-    def __init__(self, model="gemini-embedding-001", dimension=768, fail_calls=()):
-        self.model = model
-        self.dimension = dimension
-        self.calls = 0
-        self.fail_calls = set(fail_calls)  # 1-based call numbers that raise AIError
-        self.embedded: list[str] = []
-
-    def embed_documents(self, texts):
-        self.calls += 1
-        if self.calls in self.fail_calls:
-            raise AIError("boom")
-        self.embedded.extend(texts)
-        return [vector(len(self.embedded) + i) for i in range(len(texts))]
-
-    def embed_query(self, text):
-        return vector(0)
-
-
 class FakeLLM:
     model = "fake-llm"
 

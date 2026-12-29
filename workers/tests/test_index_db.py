@@ -1,4 +1,4 @@
-"""index job phases 1 and 2 against local Postgres with fake providers (SPEC007 T6).
+"""index job chunking phase against local Postgres with a fake LLM (SPEC007 T6, SPEC009 T12).
 
 Each test runs in a transaction that is rolled back; documents are cleared inside it first so
 the tests do not depend on local data.
@@ -9,10 +9,9 @@ import json
 
 import psycopg
 import pytest
-from index_fakes import FakeEmbeddings, FakeLLM, insert_doc
+from index_fakes import FakeLLM, insert_doc
 
 from workers import db
-from workers.index import indexer
 from workers.index.run import IndexFailedError, run_index
 
 pytestmark = pytest.mark.db
@@ -26,11 +25,11 @@ def conn(database_url):
         c.rollback()
 
 
-def run(conn, emb=None, llm=None):
+def run(conn, llm=None):
     stats = {"items_seen": 0, "items_upserted": 0}
-    emb = emb or FakeEmbeddings()
-    counters = run_index(conn, emb, llm or FakeLLM(), stats)
-    return counters, stats, emb
+    llm = llm or FakeLLM()
+    counters = run_index(conn, llm, stats)
+    return counters, stats, llm
 
 
 def chunk_rows(conn):
@@ -46,19 +45,47 @@ def seed(conn, n=3):
         insert_doc(conn, f"v{i}", f"Video {i} about the exploit {i}")
 
 
-def test_first_run_chunks_and_embeds(conn):
+def change_content(conn, external_id, content):
+    conn.execute(
+        "update public.documents set content = %s, content_hash = %s where external_id = %s",
+        (content, hashlib.sha256(content.encode()).hexdigest(), external_id),
+    )
+
+
+def store_old_embeddings(conn):
+    """Vectors as the previous version of the job left them."""
+    vector = "[" + ",".join(["0"] * 767 + ["1"]) + "]"
+    conn.execute(
+        "update public.chunks set embedding = %s::extensions.vector, embedding_model = 'old'",
+        (vector,),
+    )
+
+
+def test_first_run_chunks_without_embeddings(conn):
     seed(conn)
-    counters, stats, emb = run(conn)
+    counters, stats, _ = run(conn)
     rows = chunk_rows(conn)
     assert len(rows) == 3
-    assert all(r[3] and r[4] == "gemini-embedding-001" for r in rows)
-    assert counters["docs_chunked"] == 3 and counters["chunks_embedded"] == 3
-    assert emb.calls == 1
-    assert stats["items_upserted"] == 6
+    assert all(not r[3] and r[4] is None for r in rows)
+    assert counters["docs_chunked"] == 3 and counters["chunks_created"] == 3
+    assert stats == {"items_seen": 3, "items_upserted": 3}
     assert conn.execute(
         "select count(*) from public.documents "
         "where chunked_hash is distinct from content_hash || ':400:60'"
     ).fetchone() == (0,)
+
+
+def test_chunk_without_embedding_is_found_by_the_search(conn):
+    insert_doc(conn, "find", "Notes about the zorblaxian loader")
+    run(conn)
+    search = "select source_url, vector_rank from public.search_sources('zorblaxian')"
+    assert conn.execute(search).fetchall() == [("https://example.com/find", None)]
+    # A changed text is searchable again after the next run.
+    change_content(conn, "find", "Notes about the quuxalite loader")
+    run(conn)
+    assert conn.execute("select source_url from public.search_sources('quuxalite')").fetchall() == [
+        ("https://example.com/find",)
+    ]
 
 
 def test_chunks_inherit_freshness_and_firmware_range(conn):
@@ -75,87 +102,34 @@ def test_second_run_changes_nothing(conn):
     seed(conn)
     run(conn)
     before = chunk_rows(conn)
-    counters, stats, emb = run(conn)
+    counters, stats, _ = run(conn)
     assert chunk_rows(conn) == before  # same ids: nothing deleted or recreated
-    assert emb.calls == 0 and emb.embedded == []
-    assert counters["docs_chunked"] == 0 and counters["chunks_embedded"] == 0
+    assert counters["docs_pending"] == 0 and counters["docs_chunked"] == 0
     assert stats == {"items_seen": 0, "items_upserted": 0}
 
 
-def test_changed_document_is_the_only_one_reindexed(conn):
+def test_changed_document_loses_its_old_embedding_and_the_others_keep_it(conn):
     seed(conn)
     run(conn)
+    store_old_embeddings(conn)
     before = {r[1]: r[0] for r in chunk_rows(conn)}
-    new = "Completely new text"
-    conn.execute(
-        "update public.documents set content = %s, content_hash = %s where external_id = 'v1'",
-        (new, hashlib.sha256(new.encode()).hexdigest()),
-    )
-    counters, _, emb = run(conn)
-    after = {r[1]: r[0] for r in chunk_rows(conn)}
-    assert after["v0"] == before["v0"] and after["v2"] == before["v2"]
-    assert after["v1"] != before["v1"]
-    assert counters["docs_chunked"] == 1 and len(emb.embedded) == 1
-    assert "Completely new text" in emb.embedded[0]
+    change_content(conn, "v1", "Completely new text")
+    counters, _, _ = run(conn)
+    after = {r[1]: r for r in chunk_rows(conn)}
+    assert counters["docs_chunked"] == 1
+    assert after["v1"][0] != before["v1"] and after["v1"][3:] == (False, None)
+    for kept in ("v0", "v2"):
+        assert after[kept][0] == before[kept] and after[kept][3:] == (True, "old")
 
 
 def test_chunk_settings_change_rechunks_everything(conn):
     seed(conn)
     run(conn)
     conn.execute("update public.search_settings set chunk_max_tokens = 300")
-    counters, _, emb = run(conn)
-    assert counters["docs_chunked"] == 3 and len(emb.embedded) == 3
-    _, _, emb2 = run(conn)
-    assert emb2.calls == 0
-
-
-def test_model_change_reembeds_everything(conn):
-    seed(conn)
-    run(conn)
-    conn.execute("update public.embedding_index set model = 'other-model'")
-    counters, _, emb = run(conn, FakeEmbeddings(model="other-model"))
-    assert counters["chunks_embedded"] == 3 and counters["docs_chunked"] == 0
-    assert {r[4] for r in chunk_rows(conn)} == {"other-model"}
-
-
-def test_provider_mismatch_embeds_nothing(conn):
-    seed(conn)
-    for emb in (FakeEmbeddings(model="other-model"), FakeEmbeddings(dimension=1536)):
-        with pytest.raises(indexer.IndexConfigError, match="does not match"):
-            run(conn, emb)
-        assert emb.calls == 0
-    assert all(not r[3] for r in chunk_rows(conn))
-
-
-def test_call_budget_is_respected(conn, monkeypatch):
-    monkeypatch.setattr(indexer, "BATCH_SIZE", 2)
-    conn.execute("update public.search_settings set index_max_calls_per_run = 2")
-    seed(conn, 7)
-    counters, _, emb = run(conn)
-    assert emb.calls == 2 and counters["chunks_embedded"] == 4
-    assert sum(r[3] for r in chunk_rows(conn)) == 4
-    # The next run continues where the previous one stopped.
-    _, _, emb2 = run(conn)
-    assert len(emb2.embedded) == 3 and emb2.calls == 2
-
-
-def test_failed_batch_keeps_the_previous_ones(conn, monkeypatch):
-    monkeypatch.setattr(indexer, "BATCH_SIZE", 2)
-    seed(conn, 6)
-    counters, _, emb = run(conn, FakeEmbeddings(fail_calls={2}))
-    assert emb.calls == 3
-    assert counters["chunks_embedded"] == 4 and counters["embed_failed"] == 2
-    assert sum(r[3] for r in chunk_rows(conn)) == 4
-    # A retry only embeds what is missing.
-    _, _, emb2 = run(conn)
-    assert len(emb2.embedded) == 2
-
-
-def test_every_batch_failing_fails_the_job_without_losing_chunks(conn):
-    seed(conn)
-    with pytest.raises(IndexFailedError):
-        run(conn, FakeEmbeddings(fail_calls={1}))
-    assert len(chunk_rows(conn)) == 3  # chunking was kept
+    counters, _, _ = run(conn)
+    assert counters["docs_chunked"] == 3
+    counters, _, _ = run(conn)
+    assert counters["docs_chunked"] == 0
 
 
 def test_deprecated_documents_are_not_chunked(conn):
@@ -167,8 +141,8 @@ def test_deprecated_documents_are_not_chunked(conn):
 
 def test_empty_document_gets_no_chunks_but_is_marked(conn):
     insert_doc(conn, "empty", "   ")
-    counters, _, emb = run(conn)
-    assert chunk_rows(conn) == [] and emb.calls == 0
+    counters, _, _ = run(conn)
+    assert chunk_rows(conn) == []
     assert counters["docs_chunked"] == 1
     run(conn)
     assert conn.execute(
@@ -176,79 +150,39 @@ def test_empty_document_gets_no_chunks_but_is_marked(conn):
     ).fetchone() == (True,)
 
 
-def test_banned_urls_never_reach_chunks_or_embeddings(conn):
+def test_banned_urls_never_reach_chunks(conn):
     insert_doc(
         conn, "legal", "Tool at https://github.com/x/y and files at https://nopaystation.com/p"
     )
-    _, _, emb = run(conn)
-    assert "nopaystation" not in emb.embedded[0]
+    run(conn)
+    content = conn.execute("select content from public.chunks").fetchone()[0]
+    assert "github.com/x/y" in content and "nopaystation" not in content
 
 
 def test_run_is_recorded_in_ingestion_runs(conn):
     seed(conn)
-    stats_holder = {}
     with db.tracked_run(conn, "index-test", lambda t: t) as stats:
-        run_index(conn, FakeEmbeddings(), FakeLLM(), stats)
-        stats_holder.update(stats)
+        run_index(conn, FakeLLM(), stats)
     row = conn.execute(
         "select status, items_seen, items_upserted from public.ingestion_runs "
         "where job = 'index-test' order by started_at desc limit 1"
     ).fetchone()
-    assert row == ("success", 6, 6)
+    assert row == ("success", 3, 3)
 
 
-def test_failed_run_is_recorded_as_error(conn):
-    seed(conn)
+def test_failed_run_is_recorded_as_error_without_losing_chunks(conn):
+    insert_doc(conn, "fwx", "The exploit works on PS5 firmware 4.03 only.")
     with (
         pytest.raises(IndexFailedError),
         db.tracked_run(conn, "index-test", lambda t: t) as stats,
     ):
-        run_index(conn, FakeEmbeddings(fail_calls={1}), FakeLLM(), stats)
+        run_index(conn, FakeLLM(fail=True), stats)
     row = conn.execute(
         "select status, error from public.ingestion_runs where job = 'index-test' "
         "order by started_at desc limit 1"
     ).fetchone()
-    assert row[0] == "error" and "embedding batch" in row[1]
-
-
-def test_batches_respect_token_budget():
-    rows = [(i, "x", 3000) for i in range(5)] + [(9, "big", 20_000)]
-    batches = indexer.make_batches(rows, size=100, max_tokens=8000)
-    assert [len(b) for b in batches] == [2, 2, 1, 1]
-
-
-def test_rate_limited_batch_stops_the_phase(conn, monkeypatch):
-    from workers.ai.base import AIError
-
-    monkeypatch.setattr(indexer, "BATCH_SIZE", 2)
-    seed(conn, 6)
-    emb = FakeEmbeddings()
-    original = emb.embed_documents
-
-    def limited(texts):
-        if emb.calls >= 1:
-            emb.calls += 1
-            raise AIError("HTTP 429", rate_limited=True)
-        return original(texts)
-
-    emb.embed_documents = limited
-    counters, _, _ = run(conn, emb)
-    assert counters["chunks_embedded"] == 2 and emb.calls == 2  # stopped after the 429
-
-
-def test_quota_exhausted_on_the_first_batch_is_not_a_failure(conn):
-    from workers.ai.base import AIError
-
-    seed(conn)
-    emb = FakeEmbeddings()
-
-    def limited(texts):
-        emb.calls += 1
-        raise AIError("HTTP 429", rate_limited=True)
-
-    emb.embed_documents = limited
-    counters, _, _ = run(conn, emb)  # no IndexFailedError
-    assert counters["chunks_embedded"] == 0 and counters["embed_rate_limited"] == 1
+    assert row[0] == "error" and "LLM firmware" in row[1]
+    assert len(chunk_rows(conn)) == 1
 
 
 def test_transcript_document_is_chunked_from_raw_with_start_seconds(conn):
@@ -276,6 +210,6 @@ def test_transcript_document_is_chunked_from_raw_with_start_seconds(conn):
     assert counters["docs_chunked"] == 1
 
     before = chunk_rows(conn)
-    counters, stats, emb = run(conn)
+    counters, stats, _ = run(conn)
     assert chunk_rows(conn) == before and counters["docs_chunked"] == 0
-    assert emb.calls == 0 and stats == {"items_seen": 0, "items_upserted": 0}
+    assert stats == {"items_seen": 0, "items_upserted": 0}

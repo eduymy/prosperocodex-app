@@ -1,17 +1,14 @@
 from workers.ai.base import (
     AIError,
-    EmbeddingProvider,
     LLMProvider,
     RawSegment,
     TranscriptProvider,
     TranscriptResult,
 )
-from workers.ai.gemini import GeminiEmbeddings, GeminiLLM, GeminiTranscripts
+from workers.ai.gemini import GeminiLLM, GeminiTranscripts
 
 __all__ = [
     "AIError",
-    "EmbeddingProvider",
-    "GeminiEmbeddings",
     "GeminiLLM",
     "GeminiTranscripts",
     "LLMProvider",

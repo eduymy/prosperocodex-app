@@ -1,6 +1,6 @@
 # AGENTS.md — Prospero Codex
 
-Base de conocimiento **viva** de la scene de PS5 (jailbreak, homebrew, firmware). Ingesta continua desde GitHub, catálogos homebrew y YouTube + buscador RAG híbrido con **control estricto de vigencia temporal**. La regla central es que un dato sin fecha ni rango de firmware no vale nada.
+Base de conocimiento **viva** de la scene de PS5 (jailbreak, homebrew, firmware). Ingesta continua desde GitHub, catálogos homebrew y YouTube + buscador por palabras (sin IA) con **control estricto de vigencia temporal**. La regla central es que un dato sin fecha ni rango de firmware no vale nada.
 
 ## Metodología: Spec-Driven Development (SDD)
 
@@ -90,23 +90,23 @@ La sesión principal (Opus) **orquesta**: redacta y mantiene las specs y los `ta
 
 ## Arquitectura (4 capas)
 
-`Fuentes → Ingesta (Python en GitHub Actions) → Datos (Supabase: Postgres + pgvector) → Next.js (API + UI en Vercel)`
+`Fuentes → Ingesta (Python en GitHub Actions) → Datos (Supabase: Postgres) → Next.js (API + UI en Vercel)`
 
 | Capa | Dónde corre | Responsabilidad |
 |---|---|---|
 | Ingesta | `workers/` en GitHub Actions (cron) | Conectores de GitHub, catálogos homebrew y YouTube. Idempotentes, con reintentos y respeto de los rate limits. |
-| Procesamiento | `workers/` | Normalización, chunking, metadatos de vigencia y embeddings. |
-| Datos | Supabase | PostgreSQL + pgvector: relacional y vectorial en un único sitio. |
-| Consulta | `apps/web` en Vercel | Route handlers de Next.js (búsqueda híbrida, ranking, firmware, chat) + UI. |
+| Procesamiento | `workers/` | Normalización, chunking, transcripciones y metadatos de vigencia. |
+| Datos | Supabase | PostgreSQL. La columna de vectores se conserva, pero ya no se usa (SPEC009). |
+| Consulta | `apps/web` en Vercel | Route handlers de Next.js (búsqueda, ranking, firmware, alertas) + UI. |
 
 **No hay ningún servidor encendido permanentemente.** Los workers escriben en la BD y la web lee de ella. Se comunican solo a través de la base de datos.
 
 ## Stack (objetivo: 0 €)
 
 - **Ingesta**: Python ≥3.12 (la CI usa 3.12), `uv`, `ruff`, `pytest`. Se ejecuta con workflows programados de GitHub Actions.
-- **Datos**: Supabase (PostgreSQL + pgvector). Migraciones SQL versionadas en `supabase/migrations` y tests pgTAP en `supabase/tests`. La Supabase CLI es una devDependency de la raíz (`pnpm db:start`, `db:reset`, `db:test`).
+- **Datos**: Supabase (PostgreSQL). Migraciones SQL versionadas en `supabase/migrations` y tests pgTAP en `supabase/tests`. La Supabase CLI es una devDependency de la raíz (`pnpm db:start`, `db:reset`, `db:test`).
 - **Web y API**: Next.js 16 con Cache Components (App Router; ver `apps/web/AGENTS.md`) + TypeScript + Tailwind, `pnpm`, `eslint`, `vitest`. Desplegada en Vercel.
-- **IA**: proveedor de LLM y embeddings **detrás de una interfaz** (en Python y en TS) para poder cambiarlo. Gemini al inicio. Un solo modelo de embeddings por índice: si se cambia, se reindexa.
+- **IA**: solo en la ingesta (transcripciones y estimación de firmware), con el proveedor **detrás de una interfaz** en Python para poder cambiarlo. Hoy, Gemini gratuito. La web no llama a ninguna IA (SPEC009).
 
 Estructura del monorepo: `apps/web`, `workers/`, `supabase/`, `.github/workflows/`, `docs/`.
 
