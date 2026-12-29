@@ -141,3 +141,27 @@ def test_search_paginates_and_throttles():
     assert sleeps == [pytest.approx(2.1)]  # second search waits for the interval
     assert route.calls[0].request.url.params["sort"] == "updated"
     client.close()
+
+
+@respx.mock
+def test_get_follows_the_redirect_of_a_renamed_repo(client):
+    respx.get("https://api.github.com/repos/a/old/releases").mock(
+        return_value=httpx.Response(
+            301, headers={"Location": "https://api.github.com/repositories/1/releases?per_page=100"}
+        )
+    )
+    moved = respx.get("https://api.github.com/repositories/1/releases").mock(
+        return_value=httpx.Response(200, json=[{"id": 1}])
+    )
+    assert client.get("/repos/a/old/releases", {"per_page": 100}) == [{"id": 1}]
+    assert moved.calls.last.request.headers["Authorization"] == f"Bearer {TOKEN}"
+
+
+@respx.mock
+def test_redirect_to_another_host_never_carries_the_token(client):
+    respx.get("https://api.github.com/x").mock(
+        return_value=httpx.Response(302, headers={"Location": "https://example.org/x"})
+    )
+    other = respx.get("https://example.org/x").mock(return_value=httpx.Response(200, json={}))
+    client.get("/x")
+    assert "Authorization" not in other.calls.last.request.headers

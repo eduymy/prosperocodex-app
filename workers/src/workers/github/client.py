@@ -139,7 +139,11 @@ class GitHubClient:
         for attempt in range(self._max_retries + 1):
             self.calls += 1
             try:
-                response = self._http.request(method, path, **kwargs)
+                # A renamed repo answers 301 to its new location (httpx drops the token if the host
+                # changes).
+                response = self._http.request(
+                    method, path, follow_redirects=method == "GET", **kwargs
+                )
             except httpx.TransportError as exc:
                 if attempt == self._max_retries:
                     raise GitHubError(self._clean(f"{method} {path}: {exc}")) from None
