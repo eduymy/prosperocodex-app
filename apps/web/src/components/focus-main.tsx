@@ -15,13 +15,14 @@ let firstMountDone = false;
  *
  * Its layout cleanup runs when the page is left (hidden by `<Activity>` or unmounted), inside the view
  * transition update and before Next scrolls to the top: it sets `data-nav-jump` on `<html>` when the menu pill
- * must not slide (SPEC022 / D9), because the old page was scrolled (the pill would fly in from above) or with
- * reduced motion.
+ * must not slide (SPEC022 / D9): with reduced motion, or when the old page was scrolled and the whole header is
+ * not fixed (D10: narrow or very low windows), because the pill would fly in from above.
  */
 export function FocusMain() {
   useLayoutEffect(
     () => () => {
-      const jump = window.scrollY > 0 || matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const fixedHeader = matchMedia("(min-width: 48rem) and (min-height: 30rem)").matches;
+      const jump = (window.scrollY > 0 && !fixedHeader) || matchMedia("(prefers-reduced-motion: reduce)").matches;
       document.documentElement.toggleAttribute("data-nav-jump", jump);
     },
     [],

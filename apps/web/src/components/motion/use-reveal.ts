@@ -40,3 +40,31 @@ export function useReveal(ref: RefObject<HTMLElement | null>, run: (el: HTMLElem
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ref, margin]);
 }
+
+/**
+ * Like `useReveal`, for each `[data-reveal-item]` child on its own: `run` gets the item and its position
+ * among the ones that enter at the same time. Mount the container again (with a `key`) if its items change.
+ */
+export function useRevealEach(ref: RefObject<HTMLElement | null>, enabled: boolean, run: (el: HTMLElement, position: number) => void) {
+  useEffect(() => {
+    if (!enabled || !ref.current) return;
+    const items = ref.current.querySelectorAll<HTMLElement>(":scope > [data-reveal-item]:not([data-revealed])");
+    if (!motionAllowed() || typeof IntersectionObserver === "undefined") {
+      items.forEach((item) => item.setAttribute("data-revealed", ""));
+      return;
+    }
+    const io = new IntersectionObserver((entries) => {
+      entries
+        .filter((e) => e.isIntersecting)
+        .forEach((e, position) => {
+          io.unobserve(e.target);
+          e.target.setAttribute("data-revealed", "");
+          run(e.target as HTMLElement, position);
+        });
+    });
+    items.forEach((item) => io.observe(item));
+    return () => io.disconnect();
+    // Same as above: `run` is stable.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ref, enabled]);
+}

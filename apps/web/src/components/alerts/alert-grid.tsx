@@ -11,7 +11,8 @@ import { AlertItem } from "./alert-item";
 export function AlertGrid({ alerts, now, compact = false }: { alerts: Alert[]; now: Date; compact?: boolean }) {
   const layout = bentoLayout(alerts.map((a) => a.alertScore));
   return (
-    <Stagger as="ul" className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4">
+    // The key replays the entrance when the type filter changes the list.
+    <Stagger key={alerts.map((a) => a.url + a.type).join()} as="ul" each={!compact} className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4">
       {alerts.map((a, i) => (
         <AlertItem key={a.url + a.type} alert={a} now={now} layout={layout[i]} compact={compact} priority={!compact && i < 2} />
       ))}

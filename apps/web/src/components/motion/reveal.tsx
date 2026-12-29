@@ -2,7 +2,7 @@
 
 import { useRef, type ElementType, type ReactNode } from "react";
 import { animate } from "motion/mini";
-import { useReveal } from "./use-reveal";
+import { useReveal, useRevealEach } from "./use-reveal";
 
 type RevealProps = {
   children: ReactNode;
@@ -41,6 +41,8 @@ type StaggerProps = {
   /** Seconds between two children. */
   interval?: number;
   y?: number;
+  /** Each child waits until it enters the viewport itself: for long lists, where the rest would move unseen. */
+  each?: boolean;
   /** Accessible name of the list/grid (for a `ul`/`ol` that is the main content of a region). */
   "aria-label"?: string;
 };
@@ -49,16 +51,17 @@ type StaggerProps = {
  * Staggered entrance of a list or grid: wraps the container and reveals its `StaggerItem` children one
  * after another when the container enters the viewport. Children are server components.
  */
-export function Stagger({ children, className, as: Tag = "div", interval = 0.07, y = 16, "aria-label": ariaLabel }: StaggerProps) {
+export function Stagger({ children, className, as: Tag = "div", interval = 0.07, y = 16, each = false, "aria-label": ariaLabel }: StaggerProps) {
   const ref = useRef<HTMLElement>(null);
+  const enter = (item: HTMLElement, i: number) => {
+    animate(item, { opacity: [0, 1], translate: [`0 ${y}px`, "0 0"] }, { duration: 0.5, delay: Math.min(i, 12) * interval, ease: EASE });
+  };
   useReveal(ref, (el) => {
-    const items = Array.from(el.querySelectorAll<HTMLElement>(":scope > [data-reveal-item]"));
-    items.forEach((item, i) => {
-      animate(item, { opacity: [0, 1], translate: [`0 ${y}px`, "0 0"] }, { duration: 0.5, delay: Math.min(i, 12) * interval, ease: EASE });
-    });
+    if (!each) el.querySelectorAll<HTMLElement>(":scope > [data-reveal-item]").forEach(enter);
   });
+  useRevealEach(ref, each, enter);
   return (
-    <Tag ref={ref} data-stagger="" className={className} aria-label={ariaLabel}>
+    <Tag ref={ref} data-stagger={each ? "each" : ""} className={className} aria-label={ariaLabel}>
       {children}
     </Tag>
   );

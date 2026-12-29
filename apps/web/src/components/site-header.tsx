@@ -21,6 +21,8 @@ const FOCUS =
  * Shared header of the public pages (SPEC012 / RF4, SPEC022 / RF3): indigo band with the logo and name, the
  * navigation and the theme switch. It has no border, margin or shadow, so a `bg-brand` block placed right
  * under it reads as one piece (SPEC022 / D2, home page).
+ * It stays at the top while scrolling (SPEC022 / D10). Under `md` only the row of the menu does: the negative
+ * `top` is the height of the logo row. Not on very low windows (a phone lying down), where it would eat the page.
  * A server component: each page says which section is `current`, so the links need no client JS
  * (`usePathname` would add ~9 KB to the first load). The current link is marked with `aria-current`,
  * a lavender pill and a heavier weight, not colour alone.
@@ -34,7 +36,11 @@ const FOCUS =
 export function SiteHeader({ current }: { current?: SiteSection }) {
   return (
     <div className="contents">
-      <header className="bg-brand text-brand-foreground" style={{ viewTransitionName: "site-header" }}>
+      <header
+        data-site-header
+        className="z-40 bg-brand text-brand-foreground [@media(min-height:30rem)]:sticky [@media(min-height:30rem)]:-top-[3.25rem] md:[@media(min-height:30rem)]:top-0"
+        style={{ viewTransitionName: "site-header" }}
+      >
         <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-3 sm:px-8">
           <Link href="/" className={cn("flex min-h-10 items-center gap-2 rounded-lg font-display text-lg font-bold", FOCUS)}>
             <Logo className="size-7" />

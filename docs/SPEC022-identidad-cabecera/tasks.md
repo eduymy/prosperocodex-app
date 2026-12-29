@@ -11,3 +11,5 @@ Se empieza cuando SPEC021 esté cerrada. No hay migración: la web se despliega 
 - [x] **T5b — Propuestas de la revisión de diseño** (`ux-design`; D8; CA9): ojo hasta el borde en pantallas muy anchas, borde de la tarjeta del buscador en oscuro, y portada sin desbordes con la letra ampliada.
 - [x] **T5c — Píldora del menú con transición** (`frontend`; D9; CA10): la píldora se desliza entre secciones con la transición de página. Lo prueba el orquestador en el navegador.
 - [x] **T6 — Verificación, producción y cierre** (orquestador y usuario; CA6, CA7): verificación completa, `/code-review` del diff, commit y push con permiso, CI, Vercel y producción, y prueba del usuario en el ordenador y en el móvil.
+- [x] **T7 — Cabecera fija** (orquestador; D10): cabecera fija en las seis páginas públicas, solo el menú en el móvil, foco nunca tapado y transiciones entre páginas revisadas a 320, 375 y 1280 px.
+- [x] **T8 — Alertas al bajar** (orquestador; D11): aparición de cada tarjeta al entrar en pantalla, repetida al filtrar, sin tarjetas ocultas y con movimiento reducido.

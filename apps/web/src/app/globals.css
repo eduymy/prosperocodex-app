@@ -205,13 +205,19 @@ html:has(#bulk-ignore) {
   }
 }
 
+/* SPEC022 / D10: nor must the fixed public header. */
+html:has([data-site-header]) {
+  scroll-padding-top: 5rem;
+}
+
 /* ---- Motion (SPEC013 / D4) ---------------------------------------------------------------------
    Elements marked data-reveal / data-stagger start hidden ONLY when <html data-motion="on"> (set by
    MotionScript: JS runs and no reduced motion). Without JS or with reduced motion the server HTML is
    fully visible. The client sets data-revealed on the element when it enters the viewport.
    Fail-safe: if the page never hydrates (no data-hydrated), everything shows after 4 s. */
 html[data-motion="on"] [data-reveal]:not([data-revealed]),
-html[data-motion="on"] [data-stagger]:not([data-revealed]) > [data-reveal-item] {
+html[data-motion="on"] [data-stagger]:not([data-revealed]) > [data-reveal-item],
+html[data-motion="on"] [data-stagger="each"] > [data-reveal-item]:not([data-revealed]) {
   opacity: 0;
 }
 html[data-motion="on"]:not([data-hydrated]) [data-reveal],
@@ -291,7 +297,7 @@ html[data-motion="on"]:not([data-hydrated]) [data-stagger] > [data-reveal-item] 
    start, because the bolder current link shifts its neighbours and two copies would look doubled. The origin
    (new only) is dark until T1 (old label) and light from T1; the destination (old only) is light until T2 and
    dark from T2 (new label). The `nav-label` group holds the old box until T1 and then jumps to the new one.
-   With `html[data-nav-jump]` (old page scrolled, or reduced motion; set by `focus-main.tsx`) there is no
+   With `html[data-nav-jump]` (old page scrolled with the header out of its place, or reduced motion; set by `focus-main.tsx`) there is no
    animation: pill and texts are in their final place from the first frame. */
 :root {
   --vt-pill: 260ms;
