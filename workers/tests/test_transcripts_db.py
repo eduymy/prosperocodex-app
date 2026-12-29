@@ -72,6 +72,15 @@ def settings(conn, **cols):
     conn.execute(f"update public.search_settings set {sets}", tuple(cols.values()))
 
 
+def age_attempts(conn, hours=6, minutes=1):
+    """Move the last attempts back in time, as if the retry wait had passed."""
+    conn.execute(
+        "update public.video_transcripts "
+        "set updated_at = now() - make_interval(hours => %s, mins => %s)",
+        (hours, minutes),
+    )
+
+
 # ---- chapters (pure) --------------------------------------------------------------------------
 
 
@@ -329,6 +338,7 @@ def test_provider_errors_count_attempts_and_stop_at_the_maximum(conn):
     for attempt in (1, 2, 3):
         run(conn, tr, fails=True)  # every request failed: the job fails
         assert state(conn, "v1") == ("failed", "provider_error", attempt, None, False)
+        age_attempts(conn)
     assert tr.calls == 3
     counters = run(conn, tr)  # max attempts reached: no new call, no failure
     assert tr.calls == 3 and counters["tr_pending"] == 0
@@ -354,11 +364,40 @@ def test_an_invalid_transcript_is_discarded_with_its_reason_and_the_minutes_are_
     ).fetchone() == (0,)
     assert minutes_spent(conn) == 10  # both videos consumed the quota
 
-    run(conn, tr)
-    run(conn, tr)
+    for _ in range(2):
+        age_attempts(conn)
+        run(conn, tr)
     assert state(conn, "v1")[2] == 3 and tr.calls == 4
+    age_attempts(conn)
     run(conn, tr)
     assert tr.calls == 4  # no retry after transcript_max_attempts
+
+
+@pytest.mark.parametrize("failure", ["error", "bad"])
+def test_a_failed_video_waits_before_the_next_attempt(conn, failure):
+    video(conn, "v1", 120)
+    tr = FakeTranscripts({"v1": failure})
+    fails = failure == "error"  # only provider errors make the whole job fail
+    run(conn, tr, fails=fails)
+    age_attempts(conn, hours=5, minutes=59)
+    spent = minutes_spent(conn)
+    counters = run(conn, tr)  # still waiting: no call, no failure, no quota
+    assert tr.calls == 1 and minutes_spent(conn) == spent
+    assert counters["tr_pending"] == 0 and counters["tr_failed"] == 0
+    assert state(conn, "v1")[2] == 1
+
+    age_attempts(conn)  # the wait is over (the skipped run did not restart it)
+    run(conn, tr, fails=fails)
+    assert tr.calls == 2 and state(conn, "v1")[2] == 2
+
+
+def test_a_new_video_text_does_not_wait(conn):
+    video(conn, "v1", 120)
+    run(conn, FakeTranscripts({"v1": "error"}), fails=True)
+    conn.execute("update public.documents set content_hash = 'other' where source_kind = 'youtube'")
+    tr = FakeTranscripts()
+    run(conn, tr)
+    assert tr.calls == 1 and state(conn, "v1")[0] == "done"
 
 
 def test_a_failed_retranscription_keeps_the_previous_document(conn):

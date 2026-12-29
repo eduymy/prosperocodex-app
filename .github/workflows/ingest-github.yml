@@ -1,10 +1,11 @@
-# SPEC002 / RF12 — GitHub ingestion every 6 h; discovery once a day (00:00 UTC) or on demand.
+# SPEC002 / RF12 — GitHub ingestion. SPEC024: Supabase dispatches it every 6 h, with discovery at
+# 00:00 UTC; the daily schedule here is a backup. Discovery is idempotent (upsert), so running it
+# twice in a day is harmless.
 name: ingest-github
 
 on:
   schedule:
-    - cron: "0 0 * * *"        # sync + discover
-    - cron: "0 6,12,18 * * *"  # sync only
+    - cron: "37 9 * * *"       # backup: sync + discover
   workflow_dispatch:
     inputs:
       discover:
@@ -38,5 +39,5 @@ jobs:
       - name: github-sync
         run: uv run python -m workers github-sync
       - name: github-discover
-        if: ${{ !cancelled() && ((github.event_name == 'schedule' && github.event.schedule == '0 0 * * *') || inputs.discover) }}
+        if: ${{ !cancelled() && (github.event_name == 'schedule' || inputs.discover) }}
         run: uv run python -m workers github-discover

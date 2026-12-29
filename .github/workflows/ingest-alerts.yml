@@ -1,10 +1,11 @@
-# SPEC005 / RF11 — Every hour: homebrew catalogs, YouTube channels and then the alerts.
+# SPEC005 / RF11 — Homebrew catalogs, YouTube channels and then the alerts.
 # alerts-build runs even if a source failed, so the radar and GitHub alerts stay fresh.
 name: ingest-alerts
 
 on:
   schedule:
-    - cron: "17 * * * *"
+    # Backup only (SPEC024): Supabase dispatches this workflow every hour at minute 17.
+    - cron: "47 2,8,14,20 * * *"
   workflow_dispatch:
 
 permissions:

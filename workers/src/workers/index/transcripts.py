@@ -8,7 +8,9 @@ Google quota) and per video length, one video at a time with a pause proportiona
 
 A transcript that fails validation is never stored as good data: the attempt is recorded in
 `video_transcripts` (status, reason, attempts) and retried on a later run, up to
-`transcript_max_attempts`. A 429 stops the phase without counting an attempt.
+`transcript_max_attempts`, at least `RETRY_WAIT` after the previous one (the index runs after
+every ingest, so without it a short provider outage would use up every attempt). A 429 stops the
+phase without counting an attempt.
 """
 
 import logging
@@ -17,7 +19,7 @@ import re
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import psycopg
@@ -36,6 +38,7 @@ PACIFIC = ZoneInfo("America/Los_Angeles")
 USAGE_KIND_MINUTES = "transcript_minutes"
 USAGE_KIND_EMBEDDINGS = "transcript_embeddings"
 LIVE_STATES = ("live", "upcoming")
+RETRY_WAIT = timedelta(hours=6)  # between attempts on the same video text (database clock)
 
 
 @dataclass(frozen=True)
@@ -286,9 +289,11 @@ def transcribe_pending_videos(
            and (t.status = 'done' and t.source_hash = d.content_hash) is not true
            and (t.status = 'failed' and t.source_hash = d.content_hash
                and t.attempts >= %s) is not true
+           and (t.status = 'failed' and t.source_hash = d.content_hash
+               and t.updated_at > now() - %s) is not true
          order by d.published_at desc, d.external_id
         """,
-        (settings.max_attempts,),
+        (settings.max_attempts, RETRY_WAIT),
     ).fetchall()
 
     spent = (
