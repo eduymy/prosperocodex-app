@@ -1,7 +1,7 @@
 -- SPEC009 / T2, T3b, T11b (CA11, CA13, CA14) — search_sources: word search without AI.
 -- search_chunks_filtered is untouched.
 begin;
-select plan(128);
+select plan(142);
 
 update public.search_settings
    set decay_half_life_days = 180, decay_floor = 0.3, max_chunks_per_doc = 2, transcripts_enabled = true,
@@ -286,8 +286,11 @@ select is(pg_temp.first('shadow mount'), 'ShadowMountPlus', 'the start of a name
 select is(pg_temp.first('shadowmount'), 'ShadowMountPlus', 'the start of a name, together');
 select is(pg_temp.first('kstuff ng'), 'kstuff-ng', '"kstuff ng" before the videos about it');
 select is(pg_temp.first('kstuffng'), 'kstuff-ng', 'kstuffng together');
-select is((select count(*)::int from public.search_sources('prospero store') where title = 'Tienda'), 0,
+select is((select count(*)::int from public.search_sources_once('prospero store') where title = 'Tienda'), 0,
   'the words of a name are not searched one by one ("store" is not "tienda")');
+select ok((select score from public.search_sources('prospero store') where title = 'Tienda')
+          < (select min(score) from public.search_sources_once('prospero store')),
+  '...except to fill the page, below everything with the name');
 select is((select string_agg(distinct corrected_query, ',') from public.search_sources('prospro store')),
   'prosperostore', 'a name written apart with a mistake');
 select is(pg_temp.first('prospro store'), 'ProsperoStore', 'and its repository comes first');
@@ -427,6 +430,50 @@ update public.search_settings set question_natural_order = true;
 set local role anon;
 select is(pg_temp.order_of('how to zqftpx transfer'), 'zzvid611,zqftpd', 'anon gets the same');
 reset role;
+
+-- A joined name never leaves the page almost empty ------------------------------------------------------
+delete from public.documents;
+delete from public.firmware_compat;
+select pg_temp.doc(700 + g, 'manual', 'ss/z' || g, 'https://example.org/z' || g, 'Z' || g, 'zqcommon')
+  from generate_series(1, 30) g;
+insert into public.firmware_compat (id, name, kind, repo_full_name, firmware_max, state, source_url, verified_at)
+values ('zq-norepo', 'Zqlapse Zqploit', 'exploit', null, 13.60, 'works', 'https://github.com/zz/zqnorepo', current_date);
+select pg_temp.video(801, 'the Zqlapse Zqploit chain explained');
+select pg_temp.doc(802, 'manual', 'ss/l1', 'https://example.org/l1', 'L1', 'zqlapse zqlapse zqlapse news');
+select pg_temp.doc(803, 'manual', 'ss/l2', 'https://example.org/l2', 'L2', 'zqploit zqploit zqploit news');
+select pg_temp.doc(804, 'manual', 'ss/l3', 'https://example.org/l3', 'L3', 'zqploit and zqlapse apart');
+create function pg_temp.page(q text, lim int default 10, fw numeric default null) returns text language sql as $$
+  select string_agg(title, ',' order by score desc, text_rank) from public.search_sources(q, fw, lim);
+$$;
+
+select is((select count(*)::int from public.search_sources_once('zqlapse zqploit')), 1,
+  'as one term, only what has the whole name');
+select ok(pg_temp.page('zqlapse zqploit') ~ '^Video801,(L[123],){2}L[123]$',
+  'the whole name first, then the sources with some of its words');
+select is((select string_agg(text_rank::text, ',' order by score desc) from public.search_sources('zqlapse zqploit')),
+  '1,2,3,4', 'text_rank follows the same order');
+select ok((select min(score) > 0 from public.search_sources('zqlapse zqploit')), 'positive scores');
+select ok(pg_temp.page('zqlapse zqploit', 2) ~ '^Video801,L[123]$', 'result_limit holds');
+select is(pg_temp.page('zqlapse zqploit', 1), 'Video801', 'nothing to fill: one search');
+select is((select string_agg(title, ',') from public.search_sources('zqlapse zqploit', null, 10, array['video'])),
+  'Video801', 'the filters apply to what fills the page');
+update public.chunks set firmware_min = 14.00
+ where document_id = 'a9000000-0000-0000-0000-000000000802';
+select ok(pg_temp.page('zqlapse zqploit', 10, 9.00) !~ 'L1' and pg_temp.page('zqlapse zqploit', 10, 9.00) ~ '^Video801,L',
+  'another firmware does not fill the page of the one asked');
+
+-- The same with a mixed-case word of the texts.
+select pg_temp.video(810, 'load zqetaHEN today');
+select pg_temp.doc(811, 'manual', 'ss/e1', 'https://example.org/e1', 'E1', 'zqeta build notes');
+select is(pg_temp.page('zqeta hen'), 'Video810,E1', 'a word of the texts written apart');
+select is(public.search_loose('zqeta hen news'), 'zqeta y hen news', 'the words of a name, apart');
+select is(public.search_loose('zqcommon words'), null, 'nothing to take apart without a name');
+set local role anon;
+select is(pg_temp.page('zqeta hen'), 'Video810,E1', 'anon gets the same');
+reset role;
+select ok(has_function_privilege('anon', 'public.search_sources(text,numeric,int,text[],timestamptz,public.content_status[],text,text)', 'execute')
+          and not (select prosecdef from pg_proc where oid = 'public.search_loose(text)'::regprocedure),
+  'permissions of the new functions');
 
 select * from finish();
 rollback;
