@@ -35,7 +35,8 @@ export function MobileNavSheet({
         }}
       >
         <SheetHeader className="p-0">
-          <SheetTitle className="flex items-center gap-2 pr-8">
+          {/* Under 375px the drawer is too narrow for logo and title side by side: the logo goes above. */}
+          <SheetTitle className="flex items-center gap-2 pr-8 max-[375px]:flex-col max-[375px]:items-start max-[375px]:gap-1 max-[375px]:pr-0">
             <Logo className="size-6" />
             Panel de administración
           </SheetTitle>

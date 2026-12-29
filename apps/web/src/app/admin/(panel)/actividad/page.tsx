@@ -4,6 +4,7 @@ import { IngestionRuns } from "@/components/admin/activity/ingestion-runs";
 import { SystemStatus } from "@/components/admin/activity/system-status";
 import { TranscriptSummary } from "@/components/admin/activity/transcript-summary";
 import { AdminGate } from "@/components/admin/gate";
+import { SectionLink } from "@/components/admin/section-link";
 import { getAdminAccess } from "@/lib/admin/auth";
 
 const adminAccess = cache(getAdminAccess);
@@ -53,9 +54,9 @@ export default function ActivityPage({ searchParams }: PageProps<"/admin/activid
         <ul className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
           {INDEX.map(([id, label]) => (
             <li key={id}>
-              <a href={`#${id}`} className="rounded-sm underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+              <SectionLink href={`#${id}`} className="rounded-sm underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
                 {label}
-              </a>
+              </SectionLink>
             </li>
           ))}
         </ul>

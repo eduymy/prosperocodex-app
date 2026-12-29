@@ -41,8 +41,9 @@ async function LoginForm({ searchParams }: Props) {
 export default function LoginPage({ searchParams }: PageProps<"/admin/login">) {
   return (
     <main id="contenido" tabIndex={-1} className="focus:outline-none mx-auto flex w-full max-w-sm flex-1 flex-col gap-6 px-4 py-16">
-      <div className="flex items-center justify-between gap-3 max-[360px]:flex-wrap">
-        <div className="flex items-center gap-2">
+      <div className="flex items-center justify-between gap-3">
+        {/* Under 375px the logo goes above the title, so the theme switch stays on the same row. */}
+        <div className="flex items-center gap-2 max-[375px]:flex-col max-[375px]:items-start max-[375px]:gap-1">
           <Logo className="size-8" />
           <h1 className="text-2xl font-semibold">Panel de administración</h1>
         </div>

@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { saveAlertSettings, saveAlertType, setAlertHidden } from "@/app/admin/actions/settings";
 import { Flash } from "@/components/admin/flash";
 import { AdminGate } from "@/components/admin/gate";
+import { SectionLink } from "@/components/admin/section-link";
 import { Advanced, CheckField, CheckGroup, FormError, SUMMARY, TextareaField, TextField } from "@/components/admin/settings/fields";
 import { readDraft } from "@/components/admin/settings/read-draft";
 import { SettingsNav } from "@/components/admin/settings/settings-nav";
@@ -252,7 +253,7 @@ export default function AlertsSettingsPage({ searchParams }: PageProps<"/admin/a
         <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
           {[["ajustes", "Reglas"], ["tipos", "Tipos"], ["activas", "Alertas activas"]].map(([id, text]) => (
             <li key={id}>
-              <a href={`#${id}`} className="underline underline-offset-4">{text}</a>
+              <SectionLink href={`#${id}`} className="underline underline-offset-4">{text}</SectionLink>
             </li>
           ))}
         </ul>

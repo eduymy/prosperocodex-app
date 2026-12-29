@@ -27,15 +27,16 @@ export default function Home() {
           aria-labelledby="titulo"
           className="hero relative overflow-hidden bg-brand text-brand-foreground shadow-[0_-10px_0_var(--brand)]"
         >
+          {/* Eye of the storm (SPEC022 / D5, D8). Its drawn circle (0.93 of the box) never passes behind the text:
+              under `md` it starts below the paragraph; from `md` it stays right of the 30rem text column, hanging
+              9rem off the content column (50% - 32rem is the side margin) and, from `2xl`, off the window edge. */}
+          <div
+            aria-hidden
+            className="hero-eye pointer-events-none absolute -right-24 -bottom-[110px] size-[300px] text-brand-accent opacity-25 md:top-2 md:right-[calc(max(0px,50%-32rem)-9rem)] md:bottom-auto md:size-[360px] md:opacity-[0.32] 2xl:-right-36"
+          >
+            <Logo className="size-full" />
+          </div>
           <div className="relative mx-auto flex w-full max-w-5xl flex-col gap-5 px-4 pt-8 pb-24 sm:px-8 md:gap-6 md:pt-12 md:pb-16">
-            {/* Eye of the storm (SPEC022 / D5). Its drawn circle (0.93 of the box) never passes behind the text:
-                under `md` it starts below the paragraph; from `md` it stays right of the 30rem text column. */}
-            <div
-              aria-hidden
-              className="hero-eye pointer-events-none absolute -right-24 -bottom-[110px] size-[300px] text-brand-accent opacity-25 md:top-2 md:-right-36 md:bottom-auto md:size-[360px] md:opacity-[0.32]"
-            >
-              <Logo className="size-full" />
-            </div>
             <div className="relative flex max-w-[30rem] flex-col gap-3">
               <h1
                 id="titulo"
@@ -47,7 +48,7 @@ export default function Home() {
                 Busca por tu firmware y mira qué funciona hoy, qué ha cambiado y quién lo ha publicado.
               </p>
             </div>
-            <div className="relative max-w-3xl rounded-xl border bg-card p-4 text-card-foreground">
+            <div className="relative max-w-3xl rounded-xl border bg-card p-4 text-card-foreground dark:border-brand-accent/40">
               <SearchForm idPrefix="home" />
             </div>
           </div>
@@ -55,7 +56,7 @@ export default function Home() {
         </section>
 
         <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-10 px-4 py-8 sm:px-8">
-          <Stagger className="grid gap-4 lg:grid-cols-2">
+          <Stagger className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <StaggerItem>
               <HoverLift className="h-full rounded-xl">
                 <HomeCard id="card-buscar" title="Buscar" href="/buscar" linkLabel="Ir al buscador">

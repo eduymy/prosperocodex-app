@@ -14,6 +14,9 @@ import { cn } from "@/lib/utils";
 import { ActivitySparkline } from "./activity-sparkline";
 import { ScoreBar } from "./score-bar";
 
+// Same 20px height on one line; a label wider than the row wraps inside the badge.
+const WRAPPING_BADGE = "h-auto min-h-5 max-w-full shrink rounded-[0.625rem] py-px whitespace-normal";
+
 type Props = {
   app: RankingRow;
   position?: number;
@@ -28,7 +31,8 @@ type Props = {
 /**
  * One app, as the content of a list item (see `RankingList`): a card on mobile, a table-like grid row from `lg` up.
  * Lifts on hover (`HoverLift`) and shows a 40 px image (SPEC013 / D3). Archived apps are rendered
- * without position nor score bar (SPEC003 / RF4).
+ * without position nor score bar (SPEC003 / RF4). A row narrower than 13rem (large text on a phone, SPEC022 / D8)
+ * stacks in one column, and long names, badges and tags wrap instead of overflowing.
  */
 export function AppRow({ app, position, trendWindowDays, now, activity, categoryLabel }: Props) {
   const trend = formatTrend(app.stars_delta, trendWindowDays);
@@ -36,13 +40,13 @@ export function AppRow({ app, position, trendWindowDays, now, activity, category
   const owner = app.full_name.split("/")[0];
 
   return (
-    <HoverLift lift={2} className="rounded-lg border bg-card text-card-foreground">
-      <div className="grid grid-cols-[2.5rem_minmax(0,1fr)] gap-x-3 gap-y-2 p-4 lg:grid-cols-[2.5rem_minmax(0,1fr)_9rem_10rem_6rem_11rem] lg:items-center">
+    <HoverLift lift={2} className="@container rounded-lg border bg-card text-card-foreground">
+      <div className="grid grid-cols-[2.5rem_minmax(0,1fr)] gap-x-3 gap-y-2 p-4 @max-[16rem]:grid-cols-[1.75rem_minmax(0,1fr)] @max-[16rem]:gap-x-2 lg:grid-cols-[2.5rem_minmax(0,1fr)_9rem_10rem_6rem_11rem] lg:items-center @max-[13rem]:flex @max-[13rem]:flex-col">
         <span className="row-span-5 font-mono text-lg tabular-nums text-muted-foreground lg:row-span-1">
           {position !== undefined ? `#${position}` : ""}
         </span>
 
-        <div className="flex min-w-0 items-start gap-3">
+        <div className="flex min-w-0 flex-wrap items-start gap-3 @max-[16rem]:gap-2">
           <AppImage
             compact
             name={name}
@@ -51,22 +55,24 @@ export function AppRow({ app, position, trendWindowDays, now, activity, category
             imageUrl={app.image_url}
             url={app.html_url}
             aspect="1 / 1"
-            className="size-10 shrink-0 rounded-md border"
+            className="size-10 shrink-0 rounded-md border @max-[16rem]:size-8"
           />
-          <div className="min-w-0">
+          <div className="max-w-full flex-1 wrap-break-word">
             <div className="flex flex-wrap items-baseline gap-x-2">
               <a
                 href={app.html_url ?? `https://github.com/${app.full_name}`}
-                className="rounded-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                className="max-w-full rounded-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {name}
               </a>
               <span className="text-xs text-muted-foreground">{owner}</span>
             </div>
             <div className="mt-1 flex flex-wrap gap-2">
-              <Badge variant="secondary">{categoryLabel}</Badge>
+              <Badge variant="secondary" className={WRAPPING_BADGE}>
+                {categoryLabel}
+              </Badge>
               {app.archived && (
-                <Badge className={cn(TONE_CLASSES.warning)}>
+                <Badge className={cn(TONE_CLASSES.warning, WRAPPING_BADGE)}>
                   <Archive aria-hidden />
                   Archivado
                 </Badge>
@@ -79,7 +85,7 @@ export function AppRow({ app, position, trendWindowDays, now, activity, category
           {!app.archived && <ScoreBar score={app.score} />}
         </div>
 
-        <dl className="col-start-2 flex gap-4 text-sm lg:col-start-auto">
+        <dl className="col-start-2 flex flex-wrap gap-x-4 text-sm lg:col-start-auto">
           <div>
             <dt className="sr-only">Estrellas</dt>
             <dd className="tabular-nums">★ {formatNumber(app.stars)}</dd>

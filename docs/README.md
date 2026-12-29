@@ -48,6 +48,9 @@ Estados: `planned` (prevista, sin redactar) · `draft` · `approved` · `in-prog
 
 - Panel: recuperación de contraseña por email (requiere SMTP; ver D7 de SPEC006). El MFA está en SPEC018.
 - Firmware: detectar automáticamente la última versión publicada por Sony y proponerla en el panel (ver D3 de SPEC011). Lo detectado desde los repos seguidos es SPEC017.
+- Monetización (29-12-2026), después del lanzamiento (SPEC018) y con datos de uso. Orden propuesto: donaciones, canal gratuito de alertas en Telegram o Discord para medir el interés y, si se usa, alertas personalizadas de pago por firmware. Otras vías: API de pago, patrocinio señalado de hardware y afiliación en guías.
+  - Descartado: cobrar por la información básica de firmware o por el puesto en el ranking, los anuncios automáticos y los acuerdos con vendedores de juegos, cuentas o consolas modificadas.
+  - Por comprobar antes: si el plan gratuito de Vercel admite donaciones, las condiciones de YouTube y Gemini para uso comercial, y las obligaciones fiscales y de identificación del titular.
 
 ## Cambios fuera de specs
 

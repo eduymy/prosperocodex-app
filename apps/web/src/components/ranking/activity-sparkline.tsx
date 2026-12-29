@@ -36,7 +36,7 @@ export function ActivitySparkline({ trend }: { trend: ActivityTrend }) {
     return () => io.disconnect();
   }, []);
   return (
-    <div ref={ref} aria-hidden="true" className="h-8 w-24 shrink-0">
+    <div ref={ref} aria-hidden="true" className="h-8 w-24 max-w-full shrink-0 overflow-hidden">
       {visible && <SparklineChart trend={trend} />}
     </div>
   );

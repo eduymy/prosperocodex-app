@@ -20,6 +20,8 @@ Que Prospero Codex se reconozca de un vistazo y que la primera pantalla invite a
 - **D4 — Selector de tema.** Los tres botones pasan a ser uno que alterna entre claro y oscuro. Sin elección guardada se sigue el tema del sistema. Se pierde la opción de volver a "sistema" a mano.
 - **D5 — Movimiento.** El ojo de la tormenta gira muy despacio en la portada y sustituye a las manchas de color. Conserva el botón de pausa y queda quieto con movimiento reducido.
 - **D6 — Panel.** Solo recibe el logo junto al nombre y el icono de la pestaña. Su diseño no cambia.
+- **D7 — Volver atrás tras un enlace interno** (añadida por el usuario el 29-12-2026). Se corrige aquí un fallo anterior a esta spec: tras usar "Saltar al contenido" e ir a otra página, "atrás" cambiaba la dirección pero no el contenido.
+- **D8 — Propuestas de la revisión de diseño** (aprobadas por el usuario el 29-12-2026). En pantallas muy anchas, el ojo de la tormenta sale por el borde de la ventana, como en la maqueta. En oscuro, la tarjeta del buscador de la portada lleva un borde lavanda suave. El contenido de la portada aguanta la letra al 200 % en el móvil.
 
 ## Alcance
 **Dentro**: logo e icono de la pestaña, cabecera de todas las páginas públicas, bloque principal de la portada, color de marca y letra de los títulos.
@@ -33,6 +35,7 @@ Que Prospero Codex se reconozca de un vistazo y que la primera pantalla invite a
 - **RF4 — Portada.** Según D2, D3 y D5. El buscador sigue en el bloque principal y funciona igual.
 - **RF5 — Color y letra.** Los colores de marca son variables del tema, en claro y en oscuro. Syne solo se usa en el nombre y los títulos principales; el resto sigue en Geist.
 - **RF6 — Selector de tema.** Según D4, sin destello al cargar. Quien ya eligió claro u oscuro conserva su elección.
+- **RF7 — Enlaces internos.** Según D7. "Saltar al contenido" lleva el foco al contenido sin crear una entrada en el historial. Los índices del panel que enlazan a un apartado de la misma página también permiten volver atrás bien.
 
 ## Requisitos no funcionales
 - **RNF1** — JS de primera carga: `/` 177,6 KB como máximo (hoy, 174,7). La cabecera sigue siendo un componente de servidor.
@@ -49,6 +52,8 @@ Que Prospero Codex se reconozca de un vistazo y que la primera pantalla invite a
 - **CA5** — El tema elegido se conserva al recargar, y sin elección se sigue el del sistema, sin destello (navegador).
 - **CA6** — RNF1 y RNF2 medidos, revisión de `ux-design` y verificación completa en verde.
 - **CA7** — Producción: web desplegada y prueba del usuario en el ordenador y en el móvil.
+- **CA8** — Tras usar "Saltar al contenido" o un índice del panel e ir a otra página, "atrás" muestra la página de la dirección (navegador).
+- **CA9** — D8: a 1536 px o más, el ojo queda recortado por el borde de la ventana; en oscuro, el borde de la tarjeta se distingue del índigo; y la portada no desborda a 320 y 375 px con la letra al 200 % ni, a 320 px, con el espaciado de texto de WCAG 1.4.12 (navegador).
 
 ## Preguntas abiertas
 Ninguna.

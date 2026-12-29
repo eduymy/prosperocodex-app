@@ -82,7 +82,7 @@ La sesión principal (Opus) **orquesta**: redacta y mantiene las specs y los `ta
   - `frontend-design`: dirección estética de pantallas nuevas (la futura cabecera y el logo), dentro de `ui-design-system`.
   - `code-simplifier`: solo bajo petición, sin cambiar comportamiento ni alcance.
   - `superpowers`: solo `systematic-debugging` y `verification-before-completion`. Sus planes, worktrees y ramas no sustituyen el flujo SDD.
-  - `github` (MCP): consultas. La CI, `migrate` y el despliegue se siguen con `gh`.
+  - `github` (MCP): todo lo de GitHub. `gh` solo para seguir la CI, `migrate` y el despliegue, que el plugin no cubre (decisión del humano, 29-12-2026).
   - `skill-creator`: para crear o mejorar las skills del proyecto.
 
 ## Arquitectura (4 capas)

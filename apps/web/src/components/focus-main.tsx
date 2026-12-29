@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { visibleMain } from "@/lib/visible-main";
 
 // True once the first template has mounted, i.e. the page that was loaded from the server.
 let firstMountDone = false;
@@ -18,7 +19,7 @@ export function FocusMain() {
       firstMountDone = true;
       return;
     }
-    document.getElementById("contenido")?.focus({ preventScroll: true });
+    visibleMain()?.focus({ preventScroll: true });
   }, []);
   return null;
 }

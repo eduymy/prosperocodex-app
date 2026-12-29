@@ -3,13 +3,13 @@
 import { ThemeIcon } from "@/components/theme/theme-icon";
 import { chooseTheme, useThemeSync } from "@/components/theme/theme-store";
 import { oppositeTheme } from "@/lib/theme";
-import { cn } from "@/lib/utils";
 
 /**
  * One-button light / dark switch of the public header (SPEC022 / RF6, D4). The server does not know the
  * theme, so both icons and both names are in the HTML and the `.dark` class (set by ThemeScript before the
  * first paint) picks one: no flash, no hydration mismatch and never a false name. `display: none` also
  * removes the other name from the accessibility tree.
+ * No `cn` here: it would add `clsx` and `tailwind-merge` to the first load of every public page.
  */
 export function ThemeSwitch({ className }: { className?: string }) {
   useThemeSync();
@@ -18,7 +18,7 @@ export function ThemeSwitch({ className }: { className?: string }) {
     <button
       type="button"
       onClick={() => chooseTheme(oppositeTheme(document.documentElement.classList.contains("dark")))}
-      className={cn("inline-flex size-10 shrink-0 items-center justify-center rounded-full outline-none transition-colors", className)}
+      className={`inline-flex size-10 shrink-0 items-center justify-center rounded-full outline-none transition-colors ${className ?? ""}`}
     >
       <span aria-hidden title="Cambiar a tema oscuro" className="flex size-full items-center justify-center dark:hidden">
         <ThemeIcon name="dark" className="size-5" />

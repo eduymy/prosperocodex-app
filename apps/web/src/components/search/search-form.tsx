@@ -77,7 +77,7 @@ export function SearchForm({
         role="search"
         className="flex flex-wrap items-end gap-3"
       >
-        <div className="flex min-w-56 flex-1 flex-col gap-1.5">
+        <div className="flex min-w-[min(14rem,100%)] flex-1 flex-col gap-1.5">
           <Label htmlFor={`${idPrefix}-q`}>
             Buscar en las fuentes de la scene
           </Label>
@@ -86,7 +86,7 @@ export function SearchForm({
             name="q"
             type="search"
             defaultValue={q}
-            placeholder="kstuff 10.01, exploit webkit, etiquetas de firmware…"
+            placeholder="kstuff 10.01, exploit webkit…"
             required
             minLength={2}
             maxLength={MAX_QUERY_LENGTH}
