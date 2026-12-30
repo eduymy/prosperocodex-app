@@ -15,6 +15,7 @@
   --color-field-tint: var(--field-tint);
   --color-field-focus: var(--field-focus);
   --color-action: var(--action);
+  --color-range: var(--range);
   --color-action-foreground: var(--action-foreground);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
@@ -176,6 +177,8 @@
   --field-tint: oklch(0.962 0.022 289);
   --field-focus: oklch(0.45 0.17 278);
   --action: oklch(0.3324 0.1209 277.57);
+  /* Radar tiers: the part of a bar that depends on the version (SPEC028), outlined with --action. */
+  --range: oklch(0.8121 0.0994 287.19);
   --action-foreground: oklch(0.963 0.0187 289.33);
 }
 .dark {
@@ -184,6 +187,7 @@
   --field-tint: oklch(0.27 0.055 281);
   --field-focus: oklch(0.8121 0.0994 287.19);
   --action: oklch(0.8121 0.0994 287.19);
+  --range: oklch(0.45 0.1 282);
   --action-foreground: oklch(0.252 0.08 279.99);
 }
 

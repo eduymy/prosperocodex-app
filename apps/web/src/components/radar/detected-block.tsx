@@ -1,4 +1,4 @@
-import { AlertTriangle, ExternalLink, TriangleAlert } from "lucide-react";
+import { AlertTriangle, ChevronDown, ExternalLink, TriangleAlert } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { TONE_CLASSES } from "@/components/status-badge";
 import { formatDate } from "@/lib/format";
@@ -11,6 +11,7 @@ import {
   type DetectedEntry,
 } from "@/lib/radar-detected";
 import { cn } from "@/lib/utils";
+import { chevronClass, summaryClass } from "./disclosure";
 import { LatestRelease } from "./latest-release";
 import { nameLinkClass, RadarRow, rowListClass, textLinkClass } from "./radar-row";
 
@@ -83,15 +84,16 @@ export async function DetectedBlock({ fw, compact = false }: { fw: string; compa
       </p>
       <div className="flex flex-col divide-y">
         {groupByKind(data.entries).map((group) => (
-          <details key={group.kind} className="text-sm [&[open]]:pb-3">
-            <summary className="cursor-pointer rounded-sm py-2.5 font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <details key={group.kind} className="group text-sm [&[open]]:pb-3">
+            <summary className={cn(summaryClass, "flex min-h-11 items-center justify-between gap-3 rounded-sm font-medium")}>
               {compact ? (
                 `${group.label} (${group.items.length})`
               ) : (
-                <h3 className="inline text-base">
+                <h3 className="min-w-0 text-base">
                   {group.label} ({group.items.length})
                 </h3>
               )}
+              <ChevronDown aria-hidden className={chevronClass} />
             </summary>
             <ul className={rowListClass}>
               {group.items.map((e) => (
@@ -107,8 +109,8 @@ export async function DetectedBlock({ fw, compact = false }: { fw: string; compa
 
 /**
  * SPEC017 / D7 — Warning (neutral card, colour only in the icon and the count) about the followed projects with no known firmware range, at the end
- * of `/firmware` and `/firmware/[version]`. The warning is always visible; the list (a dozen or more)
- * is folded in a `<details>`, without JavaScript. Renders nothing when there are none or on failure.
+ * of `/firmware` and `/firmware/[version]`. The essential warning is always visible; the full explanation
+ * and the list (a dozen or more) are folded in a `<details>`, without JavaScript (SPEC028 / D9). Renders nothing when there are none or on failure.
  */
 export async function UnrangedWarning() {
   const data = await getUnrangedRadar();
@@ -117,10 +119,10 @@ export async function UnrangedWarning() {
   return (
     <section
       aria-labelledby="unranged"
-      className="flex flex-col gap-3 rounded-xl border bg-card p-4 text-card-foreground sm:p-5"
+      className="flex flex-col gap-2 rounded-2xl border bg-card px-4 py-3 text-card-foreground sm:px-5 sm:py-4"
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <h2 id="unranged" className="flex items-start gap-2 text-lg font-semibold">
+        <h2 id="unranged" className="flex items-start gap-2 text-xl font-semibold">
           <TriangleAlert aria-hidden className="mt-1 size-5 shrink-0 text-warning-foreground" />
           Firmware sin confirmar
         </h2>
@@ -128,14 +130,18 @@ export async function UnrangedWarning() {
       </div>
       <p className="text-sm text-muted-foreground">
         <strong className="font-medium text-foreground">No sabemos en qué versiones funciona{count === 1 ? "" : "n"}.</strong>{" "}
-        No hemos encontrado un rango de firmware claro en las releases estables ni en el README de{" "}
-        {count === 1 ? "este proyecto" : "estos proyectos"}, y nadie lo ha verificado. No {count === 1 ? "lo des por compatible" : "los des por compatibles"} con ninguna versión.
+        No {count === 1 ? "lo des por compatible" : "los des por compatibles"} con ninguna.
       </p>
-      <details className="text-sm [&[open]>summary]:mb-3">
-        <summary className="cursor-pointer rounded-sm py-2.5 font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      <details className="group text-sm">
+        <summary className={cn(summaryClass, "flex min-h-11 items-center justify-between gap-3 rounded-sm font-medium wrap-anywhere")}>
           {count === 1 ? "Ver el proyecto sin confirmar" : `Ver los ${count} proyectos sin confirmar`}
+          <ChevronDown aria-hidden className={chevronClass} />
         </summary>
-        <div className="flex flex-col gap-4 border-t pt-4">
+        <div className="mt-2 flex flex-col gap-4 border-t pt-4">
+          <p className="text-muted-foreground">
+            No hemos encontrado un rango de firmware claro en las releases estables ni en el README de{" "}
+            {count === 1 ? "este proyecto" : "estos proyectos"}, y nadie lo ha verificado.
+          </p>
           {groupByKind(data.entries).map((group) => (
             <div key={group.kind} className="flex flex-col gap-1">
               <h3 className="text-muted-foreground">{group.label}</h3>

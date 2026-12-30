@@ -65,19 +65,23 @@ describe("buildMatrix", () => {
       [],
     );
     const m = buildMatrix(radar)!;
-    expect(m.rows.map((r) => r.id)).toEqual(["a", "b", "p"]);
-    expect(m.rows.map((r) => r.coversFw)).toEqual([true, true, false]);
+    expect(m.rows.map((r) => r.id)).toEqual(["a", "b"]);
+    expect(m.rows.map((r) => r.coversFw)).toEqual([true, true]);
     expect(m.fwLabel).toBe("13.60");
     expect(m.rows[0].stateLabel).toBe("Funciona");
   });
 
-  it("counts by state", () => {
+  it("leaves a patched row out: nothing to draw when it is the only one", () => {
+    expect(buildMatrix(buildRadar("11.00", INFO, [entry({ state: "patched" })], []))).toBeNull();
+  });
+
+  it("counts by state, without patched rows", () => {
     const radar = buildRadar(
       "13.60",
       INFO,
       [entry({ id: "a" }), entry({ id: "b", state: "partial" }), entry({ id: "c", state: "patched" })],
       [],
     );
-    expect(countByState(radar)).toEqual({ works: 1, partial: 1, patched: 1 });
+    expect(countByState(radar)).toEqual({ works: 1, partial: 1 });
   });
 });

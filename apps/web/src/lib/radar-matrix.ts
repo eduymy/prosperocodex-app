@@ -1,6 +1,6 @@
 /** SPEC012 / RF10 — Pure transformation of a radar into the rows of the visual matrix (no I/O). */
 import { format, inRange, parse } from "./firmware";
-import { formatRange, STATE_LABELS, type Radar, type RadarEntry, type State } from "./radar";
+import { formatRange, STATE_LABELS, type Radar, type RadarEntry, type VerifiedState } from "./radar";
 
 /** One tool in the matrix: a firmware range with its state, source and freshness. */
 /** Height of one bar row of the matrix chart, in px. Shared with the loading placeholder so the chart does not shift the page. */
@@ -11,7 +11,7 @@ export const matrixChartHeight = (rows: number) => rows * MATRIX_ROW_HEIGHT + 48
 export type MatrixRow = {
   id: string;
   name: string;
-  state: State;
+  state: VerifiedState;
   stateLabel: string;
   /** Range start drawn on the axis; without a minimum ("up to") it is the axis start. */
   min: number;
@@ -40,11 +40,17 @@ export type MatrixData = {
 /** First PS5 firmware: where the axis starts when some range has no minimum ("up to X"). */
 const FIRST_FIRMWARE = 1;
 
-const STATE_ORDER: Record<State, number> = { works: 0, partial: 1, patched: 2 };
+const STATE_ORDER: Record<VerifiedState, number> = { works: 0, partial: 1 };
 
-/** Rows sorted by state (works, partial, patched) and then by name; null when there is nothing to draw. */
+/** The entries of the radar's groups: a `patched` row is never drawn nor counted (SPEC028 / D10). */
+const verifiedEntries = (radar: Radar) =>
+  radar.groups
+    .flatMap((g) => g.items)
+    .filter((e): e is RadarEntry & { state: VerifiedState } => e.state !== "patched");
+
+/** Rows sorted by state (works, then to confirm) and then by name; null when there is nothing to draw. */
 export function buildMatrix(radar: Radar): MatrixData | null {
-  const entries: RadarEntry[] = [...radar.groups.flatMap((g) => g.items), ...radar.patched];
+  const entries = verifiedEntries(radar);
   if (entries.length === 0) return null;
 
   const fw = parse(radar.fw);
@@ -78,9 +84,9 @@ export function buildMatrix(radar: Radar): MatrixData | null {
   return { fw, fwLabel: format(fw), axisMin, axisMax: max, ticks, rows };
 }
 
-/** Counts per state for the compact summary on the dashboard. */
-export function countByState(radar: Radar): Record<State, number> {
-  const counts: Record<State, number> = { works: 0, partial: 0, patched: 0 };
-  for (const e of [...radar.groups.flatMap((g) => g.items), ...radar.patched]) counts[e.state] += 1;
+/** Counts per state for the summary of a version. */
+export function countByState(radar: Radar): Record<VerifiedState, number> {
+  const counts: Record<VerifiedState, number> = { works: 0, partial: 0 };
+  for (const e of verifiedEntries(radar)) counts[e.state] += 1;
   return counts;
 }

@@ -1,4 +1,5 @@
 import { format, parse } from "../firmware";
+import { VERIFIED_STATES } from "../radar";
 
 /** SPEC006 / RF11 — Validation of the admin forms (pure; errors name the field, in Spanish). */
 
@@ -294,7 +295,8 @@ export function parseSearchSettings(form: Form): Result<SearchSettings> {
 
 // ---- firmware matrix (SPEC011 / RF8) ---------------------------------------------------------
 
-export const FIRMWARE_STATES = ["works", "partial", "patched"] as const;
+/** SPEC028 / D10: "patched" is no longer saved; the database still admits it. */
+export const FIRMWARE_STATES = VERIFIED_STATES;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 function version(raw: string, label: string): Result<number> {
@@ -365,7 +367,7 @@ export function parseFirmwareEntry(form: Form, today: string, kinds: readonly st
     return fail(`Firmware: el mínimo (${format(min.value)}) no puede ser mayor que el máximo (${format(max.value)})`);
   }
   const state = text(form, "state");
-  if (!(FIRMWARE_STATES as readonly string[]).includes(state)) return fail("Estado: elige funciona, parcial o parcheado");
+  if (!(FIRMWARE_STATES as readonly string[]).includes(state)) return fail("Estado: elige funciona o por confirmar");
   const source = httpsUrl(text(form, "source_url"), "Fuente");
   if (!source.ok) return source;
   const verified = pastDate(text(form, "verified_at"), "Fecha de verificación", today);

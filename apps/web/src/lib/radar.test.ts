@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   buildRadar,
+  buildUnsupported,
+  summarizeCategory,
+  type MatrixTool,
   firmwarePath,
   formatRange,
   normalizeVersion,
@@ -178,7 +181,7 @@ describe("radarResponse", () => {
   const ok = async () => ({
     ok: true as const,
     info: INFO,
-    ranges: [],
+    matrix: [],
     entries: [entry({ id: "ex" }), entry({ id: "old", state: "patched" })],
     signals: [],
   });
@@ -206,7 +209,56 @@ describe("radarResponse", () => {
 
   it("answers 503 without data", async () => {
     expect((await radarResponse("13.60", async () => ({ ok: false }))).status).toBe(503);
-    const noInfo = async () => ({ ok: true as const, info: null, ranges: [], entries: [], signals: [] });
+    const noInfo = async () => ({ ok: true as const, info: null, matrix: [], entries: [], signals: [] });
     expect((await radarResponse("13.60", noInfo)).status).toBe(503);
+  });
+});
+
+const tool = (overrides: Partial<MatrixTool> = {}): MatrixTool => ({
+  id: "t", name: "Tool", kind: "hen", kind_label: "HEN", kind_order: 2, repo_full_name: null,
+  firmware_min: 3, firmware_max: 7.61, state: "works", source_url: "https://example.com", verified_at: "2026-12-30",
+  ...overrides,
+});
+
+describe("summarizeCategory (SPEC028 / D2, D3)", () => {
+  const item = (name: string, state: RadarEntry["state"] = "works", stale = false) => ({ name, state, stale });
+
+  it("names up to three tools and counts the rest and the warnings", () => {
+    expect(summarizeCategory([item("a"), item("b", "partial"), item("c", "works", true), item("d", "partial", true), item("e")])).toEqual({
+      count: 5, names: ["a", "b", "c"], more: 2, toConfirm: 2, stale: 2,
+    });
+  });
+
+  it("has nothing more when all are named", () => {
+    expect(summarizeCategory([item("a")])).toEqual({ count: 1, names: ["a"], more: 0, toConfirm: 0, stale: 0 });
+  });
+});
+
+describe("buildUnsupported (SPEC028 / D11)", () => {
+  const matrix = [
+    tool({ id: "z", name: "Zeta" }),
+    tool({ id: "a", name: "Alfa", firmware_min: null, firmware_max: 4 }),
+    tool({ id: "c", name: "Covers", firmware_min: 9, firmware_max: null }),
+    tool({ id: "e", name: "Exploit", kind: "exploit", kind_label: "Exploits", kind_order: 1, firmware_max: 4 }),
+  ];
+
+  it("lists what does not cover the version, by category order, with its range and source", () => {
+    const result = buildUnsupported("10.00", 14.42, matrix);
+    expect(result.total).toBe(3);
+    expect(result.groups.map((g) => [g.label, g.items.map((t) => [t.name, t.rangeLabel])])).toEqual([
+      ["Exploits", [["Exploit", "3.00–4.00"]]],
+      ["HEN", [["Alfa", "hasta 4.00"], ["Zeta", "3.00–7.61"]]],
+    ]);
+    expect(result.groups[0].items[0]).toMatchObject({ source_url: "https://example.com", verified_at: "2026-12-30" });
+  });
+
+  it("never counts a patched row as working, and does not show its range", () => {
+    const result = buildUnsupported("5.00", 14.42, [tool({ state: "patched" })]);
+    expect(result.total).toBe(1);
+    expect(result.groups[0].items[0].rangeLabel).toBe("sin versiones confirmadas");
+  });
+
+  it("is empty beyond the latest firmware", () => {
+    expect(buildUnsupported("15.00", 14.42, matrix)).toEqual({ total: 0, groups: [] });
   });
 });

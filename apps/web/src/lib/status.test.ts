@@ -13,8 +13,8 @@ describe("status labels", () => {
   it("labels every matrix status in Spanish", () => {
     expect(Object.entries(MATRIX_STATUS).map(([k, v]) => [k, v.label])).toEqual([
       ["works", "Funciona"],
-      ["partial", "Parcial"],
-      ["patched", "Parcheado"],
+      ["partial", "Por confirmar"],
+      ["patched", "Sin soporte"],
     ]);
   });
 });

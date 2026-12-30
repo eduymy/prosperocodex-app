@@ -1,5 +1,5 @@
 # SPEC028 — Radar más compacto
-Estado: approved   ·   Depende de: SPEC013, SPEC023, SPEC025
+Estado: in-progress   ·   Depende de: SPEC013, SPEC023, SPEC025
 
 ## Contexto
 Petición del usuario (30-12-2026). En `/firmware`:
@@ -21,7 +21,7 @@ Aprobadas por el usuario el 30-12-2026, con la maqueta de `ux-design`.
 - **D5 — El número de un tramo es un intervalo** ("13–16"), o una cifra si no varía. Un total daría a entender que todo funciona en cualquier versión del tramo.
 - **D6 — Tramo abierto.** El del último firmware o, si se ha consultado uno, el suyo, con la versión marcada. Si la versión consultada no está en la lista, se abre su tramo sin marcar ninguna.
 - **D7 — Sin botones de versión.** Se quitan los 18 que van bajo el campo: la gráfica, justo debajo, enlaza las mismas versiones. El campo sigue admitiendo cualquiera.
-- **D8 — El detalle, también plegado.** `/firmware/[version]` agrupa sus herramientas verificadas con las mismas categorías plegadas (D2, D3) y conserva todos sus datos.
+- **D8 — El detalle, también plegado.** `/firmware/[version]` agrupa sus herramientas verificadas con las mismas categorías plegadas (D2, D3) y conserva todos sus datos. La matriz visual va también plegada, después de las categorías, porque abierta ocupaba unos 1.600 px.
 - **D9 — "Firmware sin confirmar", más corto.** A la vista queda lo esencial, que no se sabe si funcionan, y la explicación completa va dentro del desplegable.
 - **D10 — Dos estados: "Funciona" y "Por confirmar".** Una herramienta funciona en unas versiones y en otras no. "Parcheado" desaparece de la web y del panel. "Parcial" pasa a llamarse "Por confirmar": parece funcionar en ese firmware, pero no está confirmado al 100 %. No se pierde nada: a 30-12-2026 ninguna versión tiene parciales ni parcheadas. La maqueta es anterior a esta decisión.
 - **D11 — "Sin soporte", a la vista.** Al consultar un firmware, una línea plegada al final dice cuántas herramientas de la matriz no llegan a él y, al abrirla, en qué versiones funciona cada una. Se dice "sin soporte" y no "no funciona", porque el dato es que nadie lo ha declarado.

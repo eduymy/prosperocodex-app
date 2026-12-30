@@ -26,7 +26,7 @@ Semilla: `hen`, `exploit`, `payload`, `game-manager`, `emulator`, `themes`, `net
 - **Nombres compartidos**: `exploit` es a la vez categoría y tipo de alerta. Las portadas de alertas van con `alert`, para no mezclarlos.
 
 ## Matriz de firmware (`firmware_compat`)
-- `kind`: `exploit`, `hen` o `payload`. `state`: `works`, `partial` o `patched`.
+- `kind`: `exploit`, `hen` o `payload`. `state`: `works` ("Funciona") o `partial` ("Por confirmar"). La BD y la API admiten `patched`, pero el panel no lo guarda y la web solo lo enseña en "Sin soporte" (D10 de SPEC028).
 - `repo_full_name` debe ser un repo seguido (trigger, errcode `FW002`).
 - `verified_at` no puede ser futura en el día de Europe/Madrid (trigger, errcode `FW001`).
 - `firmware_radar(fw)` devuelve las entradas válidas para un firmware, con `stale` y el orden por tipo.

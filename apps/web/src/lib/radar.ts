@@ -1,5 +1,5 @@
 /** SPEC004 — Pure helpers for the firmware radar (no I/O, safe to unit test). */
-import { format, InvalidFirmwareError, parse } from "./firmware";
+import { format, inRange, InvalidFirmwareError, parse } from "./firmware";
 import { readFirmwareInput } from "./firmware-input";
 
 export const KIND_LABELS = { exploit: "Exploits", hen: "HEN", payload: "Payloads" } as const;
@@ -8,8 +8,15 @@ export type Kind = keyof typeof KIND_LABELS;
 /** Categories whose tools are loaded through an exploit; for the rest the warning would not be true. */
 const NEEDS_EXPLOIT = ["hen", "payload"];
 
-export const STATE_LABELS = { works: "Funciona", partial: "Parcial", patched: "Parcheado" } as const;
+/**
+ * SPEC028 / D10 — The database and the API keep three values; the web only offers two. A `patched`
+ * row that may remain is never shown as working.
+ */
+export const STATE_LABELS = { works: "Funciona", partial: "Por confirmar", patched: "Sin soporte" } as const;
 export type State = keyof typeof STATE_LABELS;
+/** The states a verified tool can have: what the panel saves and what adds up as covering a version. */
+export const VERIFIED_STATES = ["works", "partial"] as const satisfies readonly State[];
+export type VerifiedState = (typeof VERIFIED_STATES)[number];
 
 export type FirmwareInfo = {
   latest_firmware: number;
@@ -105,6 +112,69 @@ export const releaseUrl = (fullName: string, tag: string) =>
 export function formatRange(min: number | null, max: number | null): string {
   if (min === null) return max === null ? "cualquier versión" : `hasta ${format(max)}`;
   return max === null ? `${format(min)} en adelante` : `${format(min)}–${format(max)}`;
+}
+
+// ---- SPEC028: closed line of a category and tools without support -----------------------------
+
+/** Names shown in the closed line of a category (D2). */
+export const SUMMARY_NAMES = 3;
+
+export type CategorySummary = {
+  count: number;
+  /** The first names, in the order of the list. */
+  names: string[];
+  /** How many are not named. */
+  more: number;
+  /** D3: what is visible with the category closed. */
+  toConfirm: number;
+  stale: number;
+};
+
+/** SPEC028 / D2, D3 — What a closed category says about its tools. */
+export function summarizeCategory(items: Pick<RadarEntry, "name" | "state" | "stale">[]): CategorySummary {
+  const names = items.slice(0, SUMMARY_NAMES).map((i) => i.name);
+  return {
+    count: items.length,
+    names,
+    more: items.length - names.length,
+    toConfirm: items.filter((i) => i.state === "partial").length,
+    stale: items.filter((i) => i.stale).length,
+  };
+}
+
+/** A tool of the whole matrix (`firmware_compat` with its category), whatever the version. */
+export type MatrixTool = CategoryRef & FirmwareRange & {
+  id: string;
+  name: string;
+  repo_full_name: string | null;
+  state: State;
+  source_url: string;
+  verified_at: string;
+};
+
+export type UnsupportedTool = MatrixTool & {
+  /** Versions in which it works, as text. */
+  rangeLabel: string;
+};
+
+export type Unsupported = { total: number; groups: KindGroup<UnsupportedTool>[] };
+
+/**
+ * SPEC028 / D11, RF6 — The tools of the matrix that do not cover `fw`, by category. It is the complement
+ * of the verified list, so both add up to the matrix: a `patched` row is always here, and its range is
+ * not shown as versions where it works. Nothing beyond the latest published firmware.
+ */
+export function buildUnsupported(fw: string, latest: number, matrix: MatrixTool[]): Unsupported {
+  const version = parse(fw);
+  if (version > latest) return { total: 0, groups: [] };
+  const items = matrix
+    .filter((t) => t.state === "patched" || !inRange(version, t.firmware_min, t.firmware_max))
+    .map<UnsupportedTool>((t) => ({
+      ...t,
+      rangeLabel: t.state === "patched" ? "sin versiones confirmadas" : formatRange(t.firmware_min, t.firmware_max),
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name, "es"));
+  return { total: items.length, groups: groupByKind(items) };
 }
 
 export function buildRadar(

@@ -7,27 +7,34 @@ import { CAPSULE, CAPSULE_BUTTON, SEGMENT, SEGMENT_INPUT, SEGMENT_LABEL } from "
 
 type Props = {
   value?: string;
-  versions: string[];
+  /** Quick chips (the home card). `/firmware` has none: its chart links the same versions (SPEC028 / D7). */
+  versions?: string[];
   error?: string | null;
   /** Page the form submits to (`?fw=13.60`). Defaults to the home page. */
   action?: string;
   /** Link of each quick chip. Defaults to `${action}?fw=<version>`. */
   chipHref?: (version: string) => string;
-  /** `/firmware`: large and centred, inside `FirmwarePanel`. */
+  /** `/firmware`: large, inside `FirmwarePanel`. */
   hero?: boolean;
-  /** Latest firmware published by Sony: its chip says so. */
-  latest?: string;
 };
 
-/** SPEC025 / D6 — Tinted panel of `/firmware`, with the mark behind. Also the fallback while the radar loads. */
-export function FirmwarePanel({ children }: { children: ReactNode }) {
+/**
+ * SPEC025 / D6, SPEC028 / D1 — Tinted panel of `/firmware`, with the mark behind: the question and the field,
+ * and the latest firmware of Sony (`latest`) beside them when there is room. Also the loading fallback.
+ */
+export function FirmwarePanel({ children, latest }: { children: ReactNode; latest?: ReactNode }) {
   return (
-    <div className="relative isolate flex flex-col items-center gap-4 overflow-hidden rounded-3xl bg-field-tint px-3 py-6 text-center sm:px-6 sm:py-8">
-      <Logo className="pointer-events-none absolute -top-20 left-1/2 -z-10 size-96 -translate-x-1/2 text-action opacity-10" />
-      <h2 id="consola" className="font-display text-xl font-bold text-balance sm:text-2xl">
-        ¿En qué firmware está tu PS5?
-      </h2>
-      {children}
+    <div className="@container relative isolate overflow-hidden rounded-3xl bg-field-tint px-3 py-4 sm:px-6 sm:py-5">
+      <Logo className="pointer-events-none absolute -top-20 -right-20 -z-10 size-80 text-action opacity-10" />
+      <div className="grid gap-4 @2xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] @2xl:items-center @2xl:gap-8">
+        <div className="flex min-w-0 flex-col gap-3">
+          <h2 id="consola" className="font-display text-xl font-bold text-balance sm:text-2xl">
+            ¿En qué firmware está tu PS5?
+          </h2>
+          {children}
+        </div>
+        {latest && <div className="min-w-0 @2xl:border-l @2xl:border-field-line/50 @2xl:pl-8">{latest}</div>}
+      </div>
     </div>
   );
 }
@@ -35,12 +42,12 @@ export function FirmwarePanel({ children }: { children: ReactNode }) {
 const CHIP =
   "inline-flex min-w-16 items-center justify-center gap-1.5 rounded-full border border-field-line bg-field px-3 font-mono text-sm outline-none hover:bg-field-tint focus-visible:ring-2 focus-visible:ring-field-focus focus-visible:ring-offset-2 focus-visible:ring-offset-background aria-[current]:border-action aria-[current]:bg-action aria-[current]:font-bold aria-[current]:text-action-foreground";
 
-/** Version selector: a plain GET form (`/?fw=13.60`, works without JS) plus quick chips. */
-export function FirmwareForm({ value, versions, error, action = "/", chipHref, hero = false, latest }: Props) {
+/** Version selector: a plain GET form (`/?fw=13.60`, works without JS), with quick chips if given. */
+export function FirmwareForm({ value, versions = [], error, action = "/", chipHref, hero = false }: Props) {
   const hrefFor = chipHref ?? ((v: string) => `${action}?fw=${v}`);
-  const body = (
-    <>
-      <form action={action} method="get" className={`w-full ${hero ? "max-w-md text-center" : "max-w-sm text-left"}`}>
+  return (
+    <div className="flex flex-col gap-3">
+      <form action={action} method="get" className={`w-full text-left ${hero ? "max-w-md" : "max-w-sm"}`}>
         <div className={`${CAPSULE} flex-wrap ${hero ? "border-2" : "border-[1.5px]"}`}>
           {/* The segment takes all the free space; the button only grows when it wraps (large text). */}
           <div className={`${SEGMENT} flex-[999_1_7rem] flex-col justify-center py-1 sm:py-1.5`}>
@@ -56,7 +63,7 @@ export function FirmwareForm({ value, versions, error, action = "/", chipHref, h
               autoComplete="off"
               aria-invalid={error ? true : undefined}
               aria-describedby={error ? "fw-error" : undefined}
-              className={`${SEGMENT_INPUT} font-mono ${hero ? "h-11 text-center text-3xl font-semibold sm:h-12 sm:text-4xl" : "text-base leading-6"}`}
+              className={`${SEGMENT_INPUT} font-mono ${hero ? "h-9 text-2xl font-semibold sm:h-10 sm:text-3xl" : "text-base leading-6"}`}
             />
           </div>
           <Button type="submit" className={`${CAPSULE_BUTTON} grow ${hero ? "px-4 sm:px-6" : "px-4"}`}>
@@ -72,23 +79,16 @@ export function FirmwareForm({ value, versions, error, action = "/", chipHref, h
         </p>
       )}
       {versions.length > 0 && (
-        <ul aria-label="Versiones habituales" className={`flex flex-wrap gap-2 ${hero ? "justify-center" : ""}`}>
+        <ul aria-label="Versiones habituales" className="flex flex-wrap gap-2">
           {versions.map((v) => (
             <li key={v} className="flex">
-              <Link
-                href={hrefFor(v)}
-                aria-current={v === value ? "true" : undefined}
-                className={`${CHIP} ${hero ? "min-h-11" : "min-h-8"}`}
-              >
+              <Link href={hrefFor(v)} aria-current={v === value ? "true" : undefined} className={`${CHIP} min-h-8`}>
                 {v}
-                {hero && v === latest && <span className="font-sans text-xs font-medium">última</span>}
               </Link>
             </li>
           ))}
         </ul>
       )}
-    </>
+    </div>
   );
-  if (hero) return <FirmwarePanel>{body}</FirmwarePanel>;
-  return <div className="flex flex-col gap-3">{body}</div>;
 }

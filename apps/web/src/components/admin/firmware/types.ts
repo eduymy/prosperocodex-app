@@ -1,4 +1,4 @@
-import type { FIRMWARE_STATES } from "@/lib/admin/validation";
+import type { State } from "@/lib/radar";
 
 /** Rows of the firmware tables, as the panel reads them. */
 export type Entry = {
@@ -8,7 +8,7 @@ export type Entry = {
   repo_full_name: string | null;
   firmware_min: number | null;
   firmware_max: number | null;
-  state: (typeof FIRMWARE_STATES)[number];
+  state: State;
   source_url: string;
   verified_at: string;
   notes: string | null;

@@ -35,7 +35,7 @@ const data = (entries: RadarEntry[]): RadarData => ({
     latest_verified_at: "2026-12-01",
     stale_after_days: 90,
   },
-  ranges: [],
+  matrix: [],
   entries,
   signals: [],
 });
@@ -84,16 +84,17 @@ describe("buildRadarAnswer: order and selection", () => {
     expect(names([entry("a", { stale: true }), entry("b")])).toEqual(["b", "a"]);
   });
 
-  it("shows a patched project only when it is named, after the named ones that work", () => {
+  it("never shows a patched project, not even when it is named", () => {
     const entries = [entry("works-one"), entry("kstuff-old", { state: "patched" }), entry("kstuff-ng")];
     expect(names(entries)).toEqual(["kstuff-ng", "works-one"]);
-    expect(names(entries, "kstuff")).toEqual(["kstuff-ng", "kstuff-old", "works-one"]);
+    expect(names(entries, "kstuff")).toEqual(["kstuff-ng", "works-one"]);
   });
 });
 
 describe("buildRadarAnswer: messages and totals", () => {
-  it("counts every verified row of the version", () => {
-    const answer = buildRadarAnswer("9", "", data([entry("a", { kind: "exploit" }), entry("b", { state: "patched" })]));
+  it("counts the rows that cover the version, without the patched ones", () => {
+    const rows = [entry("a", { kind: "exploit" }), entry("b", { state: "partial" }), entry("c", { state: "patched" })];
+    const answer = buildRadarAnswer("9", "", data(rows));
     expect(answer).toMatchObject({ fw: "9.00", total: 2, message: null, staleAfterDays: 90 });
   });
 
@@ -107,7 +108,7 @@ describe("buildRadarAnswer: messages and totals", () => {
 
   it("keeps the warnings of the radar", () => {
     expect(buildRadarAnswer("9.00", "", data([entry("a", { state: "patched" })]))?.message).toContain(
-      "Ninguna herramienta verificada funciona",
+      "no tiene proyectos verificados",
     );
     expect(buildRadarAnswer("9.00", "", data([entry("a")]))?.message).toContain("Ningún exploit verificado");
     expect(buildRadarAnswer("20.00", "", data([]))?.message).toContain("aún no existe");

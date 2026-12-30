@@ -1,4 +1,4 @@
-/** SPEC013 / RF3 — Pure summary of the verified matrix per firmware version (no I/O). */
+/** SPEC013 / RF3, SPEC028 / RF1 — Pure summary of the verified matrix per firmware version (no I/O). */
 import { format, inRange } from "./firmware";
 import type { State } from "./radar";
 
@@ -61,4 +61,70 @@ export function buildOverview(entries: OverviewEntry[], latest: number): Overvie
     total: entries.length,
     lastVerifiedAt,
   };
+}
+
+// ---- SPEC028 / D4–D6: the versions in tiers ---------------------------------------------------
+
+/** From this major on, each one is its own tier. */
+const FIRST_SINGLE_MAJOR = 13;
+/** Older majors, grouped (D4): `[lowest, highest]`, newest first. */
+const OLD_TIERS = [[10, 12], [7, 9], [4, 6], [1, 3]] as const;
+
+export type Tier = {
+  /** "14" or "10-12": key and anchor of the tier. */
+  id: string;
+  /** "14.x" or "10.x–12.x". */
+  label: string;
+  /** Newest version first. */
+  rows: CoverageRow[];
+  minVerified: number;
+  maxVerified: number;
+  /** "13–16", or "28" when it does not vary (D5). */
+  countLabel: string;
+  /** Common scale of the bars: the tools of the matrix (at least 1). */
+  scale: number;
+  open: boolean;
+  /** The consulted version, when it is one of the rows. */
+  marked: string | null;
+};
+
+function tierOf(version: string): { id: string; label: string } {
+  const major = Math.floor(Number(version));
+  if (major >= FIRST_SINGLE_MAJOR) return { id: `${major}`, label: `${major}.x` };
+  const [from, to] = OLD_TIERS.find(([lowest]) => major >= lowest) ?? OLD_TIERS[OLD_TIERS.length - 1];
+  return { id: `${from}-${to}`, label: `${from}.x–${to}.x` };
+}
+
+/**
+ * The rows of the overview grouped by tier, newest first; a tier without versions does not exist. One
+ * tier is open: the one of the consulted version `fw` ("13.60"), or the one of the latest firmware when
+ * nothing is consulted or `fw` falls in a tier that does not exist.
+ */
+export function buildTiers(overview: Overview, fw: string | null): Tier[] {
+  const groups = new Map<string, { label: string; rows: CoverageRow[] }>();
+  for (const row of overview.rows) {
+    const { id, label } = tierOf(row.version);
+    const group = groups.get(id);
+    if (group) group.rows.push(row);
+    else groups.set(id, { label, rows: [row] });
+  }
+  // The rows come newest first and stop at the latest firmware, so the first tier is the latest one.
+  const consulted = fw === null ? null : tierOf(fw).id;
+  const openId = consulted !== null && groups.has(consulted) ? consulted : [...groups.keys()][0];
+  return [...groups].map(([id, { label, rows }]) => {
+    const counts = rows.map((r) => r.verified);
+    const minVerified = Math.min(...counts);
+    const maxVerified = Math.max(...counts);
+    return {
+      id,
+      label,
+      rows,
+      minVerified,
+      maxVerified,
+      countLabel: minVerified === maxVerified ? `${maxVerified}` : `${minVerified}–${maxVerified}`,
+      scale: Math.max(1, overview.total),
+      open: id === openId,
+      marked: rows.some((r) => r.version === fw) ? fw : null,
+    };
+  });
 }

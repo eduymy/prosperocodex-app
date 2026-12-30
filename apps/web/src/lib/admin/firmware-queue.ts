@@ -6,7 +6,7 @@
 import { format } from "../firmware";
 import { entryIdFromRepo, formatRange, type Detected } from "./firmware";
 import { queuePath, UNDO_WINDOW_MS, type QueueSlug } from "./review";
-import type { FIRMWARE_STATES } from "./validation";
+import type { State } from "../radar";
 
 /** Fields of the matrix form, as strings: they go through `parseFirmwareEntry` like a submitted form. */
 export type EntryFieldValues = {
@@ -30,7 +30,8 @@ export type MatrixRow = {
   repo_full_name: string | null;
   firmware_min: number | null;
   firmware_max: number | null;
-  state: (typeof FIRMWARE_STATES)[number];
+  /** As stored: an old row may still be "patched", which the form no longer saves. */
+  state: State;
   source_url: string;
   verified_at: string;
   notes: string | null;

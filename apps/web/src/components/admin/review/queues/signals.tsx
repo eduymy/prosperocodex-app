@@ -46,6 +46,8 @@ export const signalQueue = defineQueue<PendingSignal>({
   Item: ({ item: s, ctx }) => {
     const entry = s.entry;
     const name = entry?.name ?? s.entry_id;
+    // SPEC028 / D10: an old "patched" entry needs a state first, so it can only be edited.
+    const canApply = entry !== null && !s.newer && entry.state !== "patched";
     const next = entry ? signalEntryFields(entry, s, todayMadrid()) : null;
     const newRange = next && formatRange(next.firmware_min ? parse(next.firmware_min) : null, next.firmware_max ? parse(next.firmware_max) : null);
     return (
@@ -81,7 +83,7 @@ export const signalQueue = defineQueue<PendingSignal>({
             </dd>
           </div>
         </dl>
-        {entry && next && !s.newer && (
+        {entry && next && canApply && (
           <p className="rounded-lg border p-3">
             Al aplicar, <strong>{name}</strong> queda en <strong>{newRange}</strong> · {STATE_LABELS[entry.state]}, con la release como fuente y
             verificada hoy, {formatDate(next.verified_at)}. El resto no cambia.
@@ -98,16 +100,18 @@ export const signalQueue = defineQueue<PendingSignal>({
         )}
         {entry && !s.newer && (
           <div className="flex flex-wrap items-center gap-2">
-            <form action={applyFirmwareSignal} className="w-full sm:w-auto">
-              <input type="hidden" name="queue" value={ctx.queue} />
-              <input type="hidden" name="return_to" value={ctx.returnTo} />
-              <input type="hidden" name="entry_id" value={s.entry_id} />
-              <input type="hidden" name="source_url" value={s.source_url} />
-              <input type="hidden" name="fingerprint" value={signalFingerprint(entry, s)} />
-              <SubmitButton size="lg" className={DECISION} pendingText="Aplicando…">
-                Aplicar<span className="sr-only"> señal a {name}</span>
-              </SubmitButton>
-            </form>
+            {canApply && (
+              <form action={applyFirmwareSignal} className="w-full sm:w-auto">
+                <input type="hidden" name="queue" value={ctx.queue} />
+                <input type="hidden" name="return_to" value={ctx.returnTo} />
+                <input type="hidden" name="entry_id" value={s.entry_id} />
+                <input type="hidden" name="source_url" value={s.source_url} />
+                <input type="hidden" name="fingerprint" value={signalFingerprint(entry, s)} />
+                <SubmitButton size="lg" className={DECISION} pendingText="Aplicando…">
+                  Aplicar<span className="sr-only"> señal a {name}</span>
+                </SubmitButton>
+              </form>
+            )}
             <Button asChild size="lg" variant="outline" className={DECISION}>
               <Link href={fromQueue(applyHref(s), ctx.queue, ctx.returnTo)}>
                 Editar antes<span className="sr-only"> de aplicar la señal a {name}</span>

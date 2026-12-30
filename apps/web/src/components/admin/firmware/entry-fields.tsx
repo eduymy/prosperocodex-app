@@ -33,6 +33,8 @@ export function EntryFields({ defaults, repos, categories, readOnlyId, openMore,
   const control = (name: string) => (invalid?.field === name ? invalid.control : {});
   const message = (name: string) => (invalid?.field === name ? invalid.message : null);
   const current = defaults.repo_full_name;
+  // SPEC028 / D10: an old "patched" row is not turned into "works" by the first option; the admin chooses.
+  const retiredState = !(FIRMWARE_STATES as readonly string[]).includes(defaults.state);
   const repoOptions = current && !repos.some((r) => r.toLowerCase() === current.toLowerCase()) ? [current, ...repos] : repos;
   return (
     <>
@@ -54,10 +56,14 @@ export function EntryFields({ defaults, repos, categories, readOnlyId, openMore,
       <div data-field className="flex flex-col gap-1.5 sm:col-span-2">
         <Label className={`${FIELD}`}>
           Estado
-          <NativeSelect name="state" {...control("state")} defaultValue={defaults.state} className="w-full">
+          <NativeSelect name="state" {...control("state")} defaultValue={retiredState ? "" : defaults.state} className="w-full">
+            {retiredState && <NativeSelectOption value="">Elige un estado</NativeSelectOption>}
             {FIRMWARE_STATES.map((s) => <NativeSelectOption key={s} value={s}>{STATE_LABELS[s]}</NativeSelectOption>)}
           </NativeSelect>
         </Label>
+        {retiredState && (
+          <p className="text-sm text-muted-foreground">Esta entrada tiene un estado que ya no se usa. Elige uno para poder guardarla.</p>
+        )}
         {message("state")}
       </div>
       <div data-field className="flex flex-col gap-1.5 sm:col-span-2">

@@ -4,10 +4,15 @@ import { formatRange, repoUrl, staleWarning, type RadarEntry } from "@/lib/radar
 import { LatestRelease } from "./latest-release";
 import { nameLinkClass, RadarRow, textLinkClass } from "./radar-row";
 
-type Props = { entry: RadarEntry; staleAfterDays: number };
+type Props = {
+  entry: RadarEntry;
+  staleAfterDays: number;
+  /** In a summary that already counts by state: a badge only on what is still to be confirmed. */
+  badgeOnlyToConfirm?: boolean;
+};
 
 /** One verified tool: state (text, never only colour), range with its source and freshness, latest release. */
-export function RadarCard({ entry, staleAfterDays }: Props) {
+export function RadarCard({ entry, staleAfterDays, badgeOnlyToConfirm = false }: Props) {
   const href = entry.repo_full_name ? repoUrl(entry.repo_full_name) : entry.source_url;
   return (
     <RadarRow
@@ -16,7 +21,7 @@ export function RadarCard({ entry, staleAfterDays }: Props) {
           {entry.name}
         </a>
       }
-      badge={<StatusBadge kind="matrix" status={entry.state} />}
+      badge={badgeOnlyToConfirm && entry.state === "works" ? null : <StatusBadge kind="matrix" status={entry.state} />}
       firmware={
         <>
           <p className="font-mono text-sm">Firmware {formatRange(entry.firmware_min, entry.firmware_max)}</p>

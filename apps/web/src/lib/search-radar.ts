@@ -13,7 +13,7 @@ export type RadarAnswerData = {
   /** What the radar warns about this version, or that it has nothing verified for it. */
   message: string | null;
   items: RadarEntry[];
-  /** Verified rows of the version, patched included: what `/firmware/[version]` lists. */
+  /** Tools that cover the version: what `/firmware/[version]` lists as verified. */
   total: number;
   staleAfterDays: number;
 };
@@ -67,16 +67,14 @@ function isNamed(entry: RadarEntry, { singles, joined }: ReturnType<typeof query
 }
 
 /**
- * Named projects first; then what works before what is partial. Inside each of those, one project per
- * category in turn, so the few rows do not all come from the same one. Patched rows only show up when
- * the question names them: the block answers what works.
+ * Named projects first; then what works before what is still to be confirmed. Inside each of those, one
+ * project per category in turn, so the few rows do not all come from the same one.
  */
 function pick(entries: RadarEntry[], query: string): RadarEntry[] {
   const terms = queryTerms(query);
   const turns = new Map<string, number>();
   return entries
     .map((entry) => ({ entry, unnamed: isNamed(entry, terms) ? 0 : 1, rank: STATE_RANK[entry.state] }))
-    .filter(({ entry, unnamed }) => unnamed === 0 || entry.state !== "patched")
     .sort(
       (a, b) =>
         a.unnamed - b.unnamed ||
@@ -107,14 +105,16 @@ export function buildRadarAnswer(firmware: string, query: string, data: RadarDat
   const fw = normalizeVersion(firmware);
   if (fw === null || !data.ok || data.info === null) return null;
   const radar = buildRadar(fw, data.info, data.entries, data.signals);
-  const total = data.entries.length;
+  // A `patched` row that may remain has no support: it is not an answer (SPEC028 / D10).
+  const covering = data.entries.filter((e) => e.state !== "patched");
+  const total = covering.length;
   return {
     fw,
     message:
       total === 0 && radar.status !== "beyond_latest"
         ? `El radar no tiene proyectos verificados para ${fw}.`
         : statusMessage(radar),
-    items: radar.status === "beyond_latest" ? [] : pick(data.entries, query),
+    items: radar.status === "beyond_latest" ? [] : pick(covering, query),
     total: radar.status === "beyond_latest" ? 0 : total,
     staleAfterDays: radar.staleAfterDays,
   };

@@ -1,21 +1,20 @@
 "use client";
 
-import { Ban, CheckCircle2, CircleDashed, type LucideIcon } from "lucide-react";
+import { CheckCircle2, CircleDashed, type LucideIcon } from "lucide-react";
 import { useId, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { Bar, BarChart, ReferenceLine, XAxis, YAxis } from "recharts";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { matrixChartHeight, type MatrixData, type MatrixRow } from "@/lib/radar-matrix";
-import type { State } from "@/lib/radar";
+import type { VerifiedState } from "@/lib/radar";
 
 // Series colours are theme tokens: the dark tone of each state on the card in light mode and the
 // light tone in dark mode, always >= 3:1 against the card (WCAG 1.4.11).
 const CONFIG = {
   works: { label: "Funciona", color: "var(--success-foreground)" },
-  partial: { label: "Parcial", color: "var(--warning-foreground)" },
-  patched: { label: "Parcheado", color: "var(--destructive)" },
+  partial: { label: "Por confirmar", color: "var(--warning-foreground)" },
 } satisfies ChartConfig;
 
-const ICONS: Record<State, LucideIcon> = { works: CheckCircle2, partial: CircleDashed, patched: Ban };
+const ICONS: Record<VerifiedState, LucideIcon> = { works: CheckCircle2, partial: CircleDashed };
 
 const AXIS_WIDTH = 150;
 const NAME_MAX = 20;
@@ -54,8 +53,8 @@ function ToolTick({ x = 0, y = 0, payload, rows }: TickProps & { rows: Map<strin
 type ShapeProps = { x?: number; y?: number; width?: number; height?: number; payload?: MatrixRow; active?: boolean };
 
 /**
- * Range bar. The fill pattern also encodes the state: solid = works, hatched = partial,
- * dashed outline = patched. An arrow head marks "and later" (`firmware_max = null`).
+ * Range bar. The fill pattern also encodes the state: solid = works, hatched = to be confirmed.
+ * An arrow head marks "and later" (`firmware_max = null`).
  */
 function RangeShape({ x = 0, y = 0, width = 0, height = 0, payload, active }: ShapeProps) {
   if (!payload) return null;
@@ -90,7 +89,6 @@ function RangeShape({ x = 0, y = 0, width = 0, height = 0, payload, active }: Sh
         fill={payload.state === "works" ? color : payload.state === "partial" ? `url(#${patternId})` : "none"}
         stroke={color}
         strokeWidth={payload.state === "works" ? 0 : 2}
-        strokeDasharray={payload.state === "patched" ? "5 3" : undefined}
       />
       {payload.openEnded && (
         <path

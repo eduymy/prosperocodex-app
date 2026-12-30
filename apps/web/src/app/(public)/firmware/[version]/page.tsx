@@ -7,7 +7,7 @@ import { SiteHeader } from "@/components/site-header";
 import { DetectedBlock, UnrangedWarning } from "@/components/radar/detected-block";
 import { RadarResult } from "@/components/radar/radar-result";
 import { getRadarData } from "@/lib/get-radar";
-import { buildRadar, firmwarePath, normalizeVersion } from "@/lib/radar";
+import { buildRadar, buildUnsupported, firmwarePath, normalizeVersion } from "@/lib/radar";
 
 // The heading reads `params` outside <Suspense>; that only blocks on the URL (no I/O) and the
 // radar data still streams. Real 404/308 statuses come from src/proxy.ts, because this page is
@@ -31,9 +31,10 @@ async function Detail({ fw }: { fw: string }) {
     );
   }
   const radar = buildRadar(fw, data.info, data.entries, data.signals);
+  const unsupported = buildUnsupported(fw, data.info.latest_firmware, data.matrix);
   return (
     <div className="flex flex-col gap-6">
-      <RadarResult radar={radar} now={now} />
+      <RadarResult radar={radar} unsupported={unsupported} now={now} />
       {radar.status !== "beyond_latest" && <DetectedBlock fw={fw} />}
     </div>
   );
@@ -61,10 +62,9 @@ export default async function FirmwarePage({ params }: PageProps<"/firmware/[ver
             Qué funciona hoy según la matriz verificada. Cada dato enlaza a su fuente.
           </p>
         </header>
+        {/* One boundary: on its own, the warning could arrive first and be pushed down by the radar (CLS). */}
         <Suspense fallback={<p className="text-sm text-muted-foreground">Cargando radar…</p>}>
           <Detail fw={fw} />
-        </Suspense>
-        <Suspense fallback={null}>
           <UnrangedWarning />
         </Suspense>
       </main>

@@ -275,6 +275,9 @@ describe("firmware matrix", () => {
     expect(e({ firmware_max: "13.600" })).toMatch(/^Firmware máximo/);
     expect(e({ firmware_min: "14", firmware_max: "13.6" })).toMatch(/^Firmware: el mínimo/);
     expect(e({ state: "ok" })).toMatch(/^Estado/);
+    // SPEC028 / D10: the database still admits "patched", the panel no longer saves it.
+    expect(e({ state: "patched" })).toBe("Estado: elige funciona o por confirmar");
+    expect(e({ state: "partial" })).toBeNull();
     expect(e({ source_url: "http://example.com" })).toMatch(/^Fuente: debe empezar por https/);
     expect(e({ source_url: "nope" })).toMatch(/^Fuente: no es una URL/);
     expect(e({ verified_at: "2026-12-17" })).toMatch(/^Fecha de verificación: no puede ser futura/);

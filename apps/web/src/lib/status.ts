@@ -9,8 +9,9 @@ export const VALIDITY_STATUS = {
 
 export const MATRIX_STATUS = {
   works: { label: "Funciona", tone: "success" },
-  partial: { label: "Parcial", tone: "warning" },
-  patched: { label: "Parcheado", tone: "danger" },
+  partial: { label: "Por confirmar", tone: "warning" },
+  // SPEC028 / D10: no longer offered; a row that may remain is never shown as working.
+  patched: { label: "Sin soporte", tone: "neutral" },
 } as const satisfies Record<string, { label: string; tone: StatusTone }>;
 
 export type ValidityStatus = keyof typeof VALIDITY_STATUS;
