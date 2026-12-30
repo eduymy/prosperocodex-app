@@ -27,10 +27,12 @@ type Props = {
   hideLatest?: boolean;
   /** `/firmware`: the version in large, centred over the mark (SPEC025 / D6). */
   hero?: boolean;
+  /** Full-width card of the home page: the latest firmware sits beside the form instead of under it. */
+  wide?: boolean;
 };
 
 /** SPEC004 / RF6 — Compact "Radar de firmware" block (`?fw=`): the home page and `/firmware`. */
-export async function RadarBlock({ searchParams, action, chipHref, hideLatest = false, hero = false }: Props) {
+export async function RadarBlock({ searchParams, action, chipHref, hideLatest = false, hero = false, wide = false }: Props) {
   const raw = (await searchParams).fw;
   const input = Array.isArray(raw) ? raw[0] : raw;
   const fw = normalizeVersion(input);
@@ -51,17 +53,37 @@ export async function RadarBlock({ searchParams, action, chipHref, hideLatest = 
   const counts = radar ? countByState(radar) : null;
   const total = counts ? counts.works + counts.partial + counts.patched : 0;
 
+  const form = (
+    <FirmwareForm
+      value={fw ?? input}
+      versions={quickVersions(data.ranges)}
+      error={error}
+      action={action}
+      chipHref={chipHref}
+      hero={hero}
+      latest={data.info.latest_firmware.toFixed(2)}
+    />
+  );
+  if (wide && !radar) {
+    return (
+      <div className="@container">
+        <div className="grid gap-4 @2xl:grid-cols-2 @2xl:gap-8">
+          <div className="flex flex-col gap-3">{form}</div>
+          <div className="flex flex-col justify-center gap-1 @2xl:border-l @2xl:pl-8">
+            <p className="text-sm text-muted-foreground">Último firmware publicado por Sony</p>
+            <p className="font-mono text-3xl font-bold">{data.info.latest_firmware.toFixed(2)}</p>
+            <p className="text-sm text-muted-foreground">
+              Elige el de tu consola y mira qué funciona, con la fuente y la fecha de cada dato.
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="@container flex flex-col gap-4">
-      <FirmwareForm
-        value={fw ?? input}
-        versions={quickVersions(data.ranges)}
-        error={error}
-        action={action}
-        chipHref={chipHref}
-        hero={hero}
-        latest={data.info.latest_firmware.toFixed(2)}
-      />
+      {form}
       {radar && (
         <div className="flex flex-col gap-3" aria-live="polite">
           {message && <p className="text-sm">{message}</p>}

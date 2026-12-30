@@ -1,0 +1,48 @@
+import { StretchedTitle, Thumb, TodayMark, UnitBadges, When } from "@/components/alerts/alert-parts";
+import { OlderVersions } from "@/components/alerts/older-versions";
+import { StaggerItem } from "@/components/motion/reveal";
+import type { CardUnit } from "@/lib/alerts-groups";
+import { cn } from "@/lib/utils";
+
+/** Stacked edges under a group, so it reads as more than one alert. */
+const STACK =
+  "mb-3 bg-card shadow-[0_0_0_1px_var(--field-line),0_5px_0_-1px_var(--card),0_5px_0_0_var(--field-line),0_10px_0_-2px_var(--card),0_10px_0_-1px_var(--field-line)]";
+
+/** The visible part of a row: thumbnail, title (the source link), badges, source, age and firmware. */
+export function RowBody({ unit, now, lead }: { unit: CardUnit; now: Date; lead?: boolean }) {
+  const [alert] = unit.items;
+  return (
+    <div className="relative flex items-start gap-3 rounded-xl">
+      {/* With the text enlarged there is no room for both: the thumbnail is decorative and goes. */}
+      <Thumb alert={alert} lead={lead} className="@max-[15rem]:hidden" />
+      <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
+        <StretchedTitle alert={alert} className={cn("wrap-anywhere [&_a]:focus-visible:after:outline-offset-2", lead && "md:text-lg")} />
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          {unit.todayCount > 0 && <TodayMark />}
+          <UnitBadges unit={unit} />
+          <span className="text-xs wrap-anywhere text-muted-foreground">{alert.source}</span>
+        </div>
+        <When alert={alert} now={now} className="text-xs text-muted-foreground" />
+      </div>
+    </div>
+  );
+}
+
+/** Frame of a row: risk warnings have their own border, and a group of releases its stacked edges. */
+export function rowClass(unit: CardUnit) {
+  const risk = unit.kind === "releases" ? unit.riskCount > 0 : unit.items[0].type === "warning";
+  return cn(
+    "@container min-w-0 self-start rounded-2xl p-2",
+    unit.kind === "releases" ? STACK : "hover:bg-field-tint",
+    risk && "inset-ring inset-ring-destructive/60",
+  );
+}
+
+export function AlertRow({ unit, now }: { unit: CardUnit; now: Date }) {
+  return (
+    <StaggerItem as="li" className={rowClass(unit)}>
+      <RowBody unit={unit} now={now} />
+      {unit.kind === "releases" && <OlderVersions unit={unit} now={now} className="pt-1 @min-[15rem]:min-[22.5rem]:pl-23 @min-[15rem]:sm:pl-25" />}
+    </StaggerItem>
+  );
+}

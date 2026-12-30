@@ -3,7 +3,7 @@ import { Logo } from "@/components/brand/logo";
 import { Features } from "@/components/home/features";
 import { HeroMotionToggle } from "@/components/home/hero-motion-toggle";
 import { HomeCard } from "@/components/home/home-card";
-import { AlertsPreview, RankingPreview, SearchExamples } from "@/components/home/home-previews";
+import { AlertsPreview, RankingPreview } from "@/components/home/home-previews";
 import { HoverLift } from "@/components/motion/hover-lift";
 import { Stagger, StaggerItem } from "@/components/motion/reveal";
 import { RadarBlock } from "@/components/radar/radar-block";
@@ -58,39 +58,29 @@ export default function Home() {
         </section>
 
         <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-10 px-4 py-8 sm:px-8">
-          <Stagger className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <Stagger className="grid grid-cols-1 gap-4">
             <StaggerItem>
-              <HoverLift className="h-full rounded-xl">
-                <HomeCard id="card-buscar" title="Buscar" href="/buscar" linkLabel="Ir al buscador">
-                  <p className="text-sm text-muted-foreground">
-                    Resultados con fuente, fecha y rango de firmware. Prueba con:
-                  </p>
-                  <SearchExamples />
-                </HomeCard>
-              </HoverLift>
-            </StaggerItem>
-            <StaggerItem>
-              <HoverLift className="h-full rounded-xl">
-                <HomeCard id="card-radar" title="Radar de firmware" href="/firmware" linkLabel="Ver el radar">
-                  <Suspense fallback={fallback("Cargando radar…")}>
-                    <RadarBlock searchParams={NO_PARAMS} action="/firmware" chipHref={firmwarePath} />
-                  </Suspense>
-                </HomeCard>
-              </HoverLift>
-            </StaggerItem>
-            <StaggerItem className="lg:col-span-2">
               <HomeCard id="card-alertas" title="Alertas recientes" href="/alertas" linkLabel="Ver todas">
                 <Suspense fallback={fallback("Cargando alertas…")}>
                   <AlertsPreview />
                 </Suspense>
               </HomeCard>
             </StaggerItem>
-            <StaggerItem className="lg:col-span-2">
+            <StaggerItem>
               <HomeCard id="card-ranking" title="Top 3 apps activas" href="/ranking" linkLabel="Ver el ranking completo">
                 <Suspense fallback={fallback("Cargando ranking…")}>
                   <RankingPreview />
                 </Suspense>
               </HomeCard>
+            </StaggerItem>
+            <StaggerItem>
+              <HoverLift className="h-full rounded-xl">
+                <HomeCard id="card-radar" title="Radar de firmware" href="/firmware" linkLabel="Ver el radar">
+                  <Suspense fallback={fallback("Cargando radar…")}>
+                    <RadarBlock searchParams={NO_PARAMS} action="/firmware" chipHref={firmwarePath} wide />
+                  </Suspense>
+                </HomeCard>
+              </HoverLift>
             </StaggerItem>
           </Stagger>
 
