@@ -5,26 +5,16 @@ import { EntryFields } from "@/components/admin/firmware/entry-fields";
 import type { Entry } from "@/components/admin/firmware/types";
 import { Button } from "@/components/ui/button";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { formatRange, rejectedEditValues } from "@/lib/admin/firmware";
+import { formatRange, rejectedEditValues, signalPrefill, type FirmwareRange } from "@/lib/admin/firmware";
 import { formatDate } from "@/lib/admin/format";
 import { FIRMWARE_STATES } from "@/lib/admin/validation";
 import { categoryLabel, categoryMap, type RepoCategory } from "@/lib/categories";
 import { backToQueue, editFingerprint, editSignalsWarning, isMoreFieldsError, type SignalRef } from "@/lib/admin/firmware-queue";
 import { isReturnSlug, queueErrorField, reviewHref, signalKey, UNSUPPORTED_SLUG } from "@/lib/admin/review";
-import { format, parse } from "@/lib/firmware";
+import { format } from "@/lib/firmware";
 import { STATE_LABELS } from "@/lib/radar";
 
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
-
-/** Version from a query parameter, normalized to "13.60"; anything else is ignored. */
-function versionParam(v: string | undefined): string | undefined {
-  if (v === undefined) return undefined;
-  try {
-    return format(parse(v));
-  } catch {
-    return undefined;
-  }
-}
 
 function httpsParam(v: string | undefined): string | undefined {
   try {
@@ -40,7 +30,7 @@ type Props = {
   params: Record<string, string | string[] | undefined>;
   entries: Entry[];
   /** Pending signals of the whole matrix, newest first. */
-  signals: SignalRef[];
+  signals: (SignalRef & FirmwareRange)[];
   /** Full names of the tracked repos. */
   repos: string[];
   categories: RepoCategory[];
@@ -63,10 +53,12 @@ export function EntryForm({ params, entries, signals, repos, categories, today, 
   // SPEC021 / RF5: a rejected edit comes back with what was typed, not with what the database holds.
   const rejected = editing ? rejectedEditValues(params) : null;
   const applied = editing && !rejected && (params.min !== undefined || params.max !== undefined || params.fuente !== undefined);
-  const minParam = versionParam(first(params.min));
-  const maxRaw = first(params.max);
-  const maxParam = maxRaw === undefined ? undefined : maxRaw === "" ? "" : versionParam(maxRaw);
-  const sourceParam = httpsParam(first(params.fuente));
+  const entrySignals = editing ? signals.filter((s) => s.entry_id === editing.id) : [];
+  // SPEC032 / RF3: the link of a signal only says which one; what it proposes is computed here, so an old link
+  // never takes firmwares away.
+  const link = applied ? signalPrefill(editing, entrySignals, first(params.fuente)) : null;
+  const proposal = link?.kind === "apply" ? link : null;
+  const asField = (version: number | null) => (version === null ? "" : format(version));
   // SPEC017 / RF4: "Confirmar" / "Añadir a la matriz" open this form prefilled, and a failed save reopens it with
   // what was typed (`newEntryHref`), valid or not: saveFirmwareEntry validates everything again.
   const newId = first(params.nuevo);
@@ -81,11 +73,11 @@ export function EntryForm({ params, entries, signals, repos, categories, today, 
     name: editing?.name ?? typed("nombre") ?? "",
     kind: editing?.kind ?? (isPrefill ? knownKind(prefillKind) : undefined) ?? knownKind("exploit") ?? categories[0]?.slug ?? "",
     repo: editing?.repo_full_name ?? (isPrefill && prefillRepo && REPO.test(prefillRepo) ? prefillRepo : ""),
-    min: applied && minParam ? minParam : editing ? (editing.firmware_min === null ? "" : format(editing.firmware_min)) : (typed("min", 10) ?? ""),
-    max: applied && maxParam !== undefined ? maxParam : editing?.firmware_max != null ? format(editing.firmware_max) : (typed("max", 10) ?? ""),
+    min: proposal ? asField(proposal.firmware_min) : editing ? asField(editing.firmware_min) : (typed("min", 10) ?? ""),
+    max: proposal ? asField(proposal.firmware_max) : editing ? asField(editing.firmware_max) : (typed("max", 10) ?? ""),
     state: editing?.state ?? FIRMWARE_STATES.find((s) => s === typed("estado")) ?? "works",
-    source: applied && sourceParam ? sourceParam : (editing?.source_url ?? typed("fuente", 1000) ?? ""),
-    verified: applied || (checking && editing) ? today : (editing?.verified_at ?? (typed("verificado", 10) || today)),
+    source: proposal?.source_url ?? editing?.source_url ?? typed("fuente", 1000) ?? "",
+    verified: proposal || (checking && editing) ? today : (editing?.verified_at ?? (typed("verificado", 10) || today)),
     notes: editing?.notes ?? typed("notas", 1000) ?? "",
   };
   const defaults = rejected
@@ -102,11 +94,10 @@ export function EntryForm({ params, entries, signals, repos, categories, today, 
         notes: rejected.notes,
       }
     : stored;
-  // The signal that saving would apply: the one of the link, or the one still typed as source after a rejection.
-  const appliedUrl = applied ? first(params.fuente) : rejected && defaults.source !== editing?.source_url ? defaults.source : undefined;
+  // The signal the form already speaks about: the one of the link, or the one still typed as source after a rejection.
+  const appliedUrl = link && link.kind !== "gone" ? link.signal.source_url : rejected && defaults.source !== editing?.source_url ? defaults.source : undefined;
 
   // SPEC021 / D2: what saving this edit would hide.
-  const entrySignals = editing ? signals.filter((s) => s.entry_id === editing.id) : [];
   const warning = editSignalsWarning(entrySignals, defaults.verified, appliedUrl);
 
   // A rejected save: the focus goes to the field the message names, which says it too (WCAG 3.3.1).
@@ -193,9 +184,27 @@ export function EntryForm({ params, entries, signals, repos, categories, today, 
           La fecha de verificación es la de hoy (en «Más campos»). Comprueba la fuente antes de guardar.
         </p>
       )}
-      {applied && (
+      {proposal && (
         <p role="status" className="text-sm text-muted-foreground">
-          Formulario rellenado con los datos de la señal y la fecha de hoy. Revisa la fuente y pulsa Guardar para confirmar; no se ha guardado nada todavía.
+          Formulario rellenado con los datos de la señal y la fecha de hoy. Revisa la fuente y el rango y pulsa Guardar para confirmar; no se ha guardado nada
+          todavía.
+        </p>
+      )}
+      {link?.kind === "gone" && !params.error && (
+        <p role="status" className="rounded-lg border border-warning-foreground p-3 text-sm">
+          La señal de este enlace ya no está pendiente. El formulario muestra lo que hay guardado en la matriz.
+        </p>
+      )}
+      {link?.kind === "gap" && (
+        <p role="status" className="rounded-lg border border-warning-foreground p-3 text-sm wrap-anywhere">
+          La{" "}
+          <a href={link.signal.source_url} target={linkTarget} rel="noopener noreferrer" className="underline underline-offset-4">
+            release
+            {newTab}
+          </a>{" "}
+          declara {formatRange(link.signal.firmware_min, link.signal.firmware_max)} y entre ese rango y el de la matriz puede haber versiones que ninguno
+          declara. El formulario muestra lo guardado: si amplías el rango, cambia también la fuente y, en «Más campos», la fecha de verificación. Si guardas
+          sin cambios, la señal sigue pendiente.
         </p>
       )}
       {editing && rejected && (

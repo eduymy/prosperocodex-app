@@ -66,7 +66,7 @@ Que las categorías vivan en la BD y se editen desde el panel, que "Store" exist
     - `icon`;
     - `hue` (0–359);
     - `keywords text[]`;
-    - `sort_order`;
+    - `sort_order` (las pestañas del ranking van por número de repos y solo lo usan para desempatar, 30-12-2026);
     - `enabled`;
     - `updated_at`.
   - Semilla con las 8 actuales (con las etiquetas, iconos y tonos de hoy) y `store` ("Store"), con las palabras clave de D8.

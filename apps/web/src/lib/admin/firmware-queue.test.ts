@@ -108,25 +108,31 @@ describe("detectedEntryFields", () => {
 
 describe("signalEntryFields", () => {
   const signal = { entry_id: "kstuff", firmware_min: 4, firmware_max: null, source_url: "https://github.com/Owner/kstuff/releases/tag/v2" };
-  it("changes range, source and date and keeps the rest", () => {
+  const ends = (f: { firmware_min: string; firmware_max: string }) => [f.firmware_min, f.firmware_max];
+  it("widens the range, changes source and date and keeps the rest", () => {
     const fields = signalEntryFields(entry, signal, TODAY);
-    const prefill = params(applyHref(signal));
-    expect([fields.firmware_min, fields.firmware_max, fields.source_url]).toEqual(["min", "max", "fuente"].map((p) => prefill.get(p)));
+    expect(fields.source_url).toBe(params(applyHref(signal)).get("fuente"));
+    expect(ends(fields)).toEqual(["3.00", ""]);
     expect(fields).toMatchObject({ id: "kstuff", name: "kstuff", state: "partial", notes: "nota", verified_at: TODAY });
   });
-  it("keeps the current minimum and source when the signal gives none", () => {
-    const fields = signalEntryFields(entry, { firmware_min: null, firmware_max: 11, source_url: "http://example.com/x" }, TODAY);
-    expect(fields.firmware_min).toBe("3.00");
-    expect(fields.source_url).toBe(entry.source_url);
-  });
-  it("applies a signal to an entry without minimum", () => {
-    const fields = signalEntryFields({ ...entry, firmware_min: null }, { firmware_min: null, firmware_max: 11, source_url: signal.source_url }, TODAY);
-    expect([fields.firmware_min, fields.firmware_max]).toEqual(["", "11.00"]);
+  it("never takes a firmware away (CA3)", () => {
+    const fields = signalEntryFields({ ...entry, firmware_min: 13.6, firmware_max: 14.42 }, { ...signal, firmware_min: 14, firmware_max: 14.6 }, TODAY);
+    expect(ends(fields)).toEqual(["13.60", "14.60"]);
     expect(parseFirmwareEntry(fieldsForm(fields), TODAY, KINDS).ok).toBe(true);
   });
-  it("is rejected when the range would be inverted", () => {
-    const fields = signalEntryFields(entry, { firmware_min: null, firmware_max: 2, source_url: signal.source_url }, TODAY);
-    expect(parseFirmwareEntry(fieldsForm(fields), TODAY, KINDS).ok).toBe(false);
+  it("keeps the current source when the one of the signal is not https", () => {
+    const fields = signalEntryFields(entry, { firmware_min: null, firmware_max: 11, source_url: "http://example.com/x" }, TODAY);
+    expect(ends(fields)).toEqual(["", "11.00"]);
+    expect(fields.source_url).toBe(entry.source_url);
+  });
+  it("can be saved when the result covers every firmware", () => {
+    const fields = signalEntryFields({ ...entry, firmware_min: null, firmware_max: 13.6 }, { ...signal, firmware_min: 13.6 }, TODAY);
+    expect(ends(fields)).toEqual(["1.00", ""]);
+    expect(parseFirmwareEntry(fieldsForm(fields), TODAY, KINDS).ok).toBe(true);
+  });
+  it("leaves the range as it is when there is a gap", () => {
+    const fields = signalEntryFields(entry, { ...signal, firmware_min: 13, firmware_max: 14 }, TODAY);
+    expect(ends(fields)).toEqual(["3.00", "10.01"]);
   });
 });
 

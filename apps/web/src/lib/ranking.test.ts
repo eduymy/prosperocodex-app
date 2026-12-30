@@ -59,6 +59,13 @@ describe("categoryTabs", () => {
     ]);
   });
 
+  it("puts the categories with more repos first, and a tie in the order given", () => {
+    const used = [rows[0], rows[0], rows[1]];
+    const [most, one] = [rows[0].category, rows[1].category];
+    const tabs = categoryTabs([cat("none", 1), cat("empty", 2), cat(one, 3), cat(most, 4)], used);
+    expect(tabs.map((t) => t.slug)).toEqual([most, one, "none", "empty"]);
+  });
+
   it("falls back to the slugs present in the rows when the categories failed", () => {
     expect(categoryTabs(null, rows)).toEqual([
       { slug: "alpha", label: "alpha" },

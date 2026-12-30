@@ -38,7 +38,7 @@ async function RankingContent({ searchParams }: Props) {
     return <p className="text-sm text-muted-foreground">Todavía no hay datos de GitHub.</p>;
   }
 
-  // Tabs: the enabled categories in `sort_order`. A disabled one keeps its label in the rows but has no tab (D6).
+  // Tabs: the enabled categories, the most used first. A disabled one keeps its label in the rows but has no tab (D6).
   const tabs = categoryTabs(categories.ok ? categories.categories : null, result.rows);
   const labels = categories.ok ? categoryMap(categories.categories) : null;
   const parsed = parseCategory(param, tabs.map((t) => t.slug));

@@ -23,12 +23,73 @@ export function formatRange(min: number | null, max: number | null): string {
   return min === max ? format(min) : `${format(min)} – ${format(max)}`;
 }
 
-/** URL of the "Aplicar" link: opens the entry form filled with the signal (RF5). Min/max are sent only when known; an empty `max` means "en adelante". */
-export function applyHref(signal: { entry_id: string; firmware_min: number | null; firmware_max: number | null; source_url: string }): string {
-  const params = new URLSearchParams({ editar: signal.entry_id });
-  if (signal.firmware_min !== null) params.set("min", format(signal.firmware_min));
-  params.set("max", signal.firmware_max === null ? "" : format(signal.firmware_max));
-  params.set("fuente", signal.source_url);
+// ---- what a signal proposes (SPEC032) ---------------------------------------------------------
+
+/** A firmware range: no minimum is "from the start" and no maximum "and later". */
+export type FirmwareRange = { firmware_min: number | null; firmware_max: number | null };
+
+const FIRST_FIRMWARE = 1;
+const cents = (v: number) => Math.round(v * 100);
+
+/**
+ * Whether no firmware fits between `low` and `high` (`high` > `low`). There is no list of published versions, so
+ * the only safe answer is that they are one hundredth apart: anything further may hide a version (10.01 between
+ * 10.00 and 10.20, 7.61 between 7.60 and 8.00) and is left to "Editar antes".
+ */
+const follows = (low: number, high: number) => cents(high) - cents(low) <= 1;
+
+/** D4 — Joining both ranges would claim firmwares that neither of them declares. */
+export function hasFirmwareGap(a: FirmwareRange, b: FirmwareRange): boolean {
+  const apart = (low: number | null, high: number | null) => low !== null && high !== null && cents(high) > cents(low) && !follows(low, high);
+  return apart(a.firmware_max, b.firmware_min) || apart(b.firmware_max, a.firmware_min);
+}
+
+/** D3 — From the lowest minimum to the highest maximum; an open end wins. */
+export function joinRanges(a: FirmwareRange, b: FirmwareRange): FirmwareRange {
+  const max = a.firmware_max === null || b.firmware_max === null ? null : Math.max(a.firmware_max, b.firmware_max);
+  const min = a.firmware_min === null || b.firmware_min === null ? null : Math.min(a.firmware_min, b.firmware_min);
+  // Open at both ends is every firmware, and an entry needs one of the two: it starts at the first one.
+  return { firmware_min: min === null && max === null ? FIRST_FIRMWARE : min, firmware_max: max };
+}
+
+/**
+ * The range that applying a signal to an entry proposes. It never takes firmwares away: with a gap it stays as
+ * the matrix has it. A legacy "patched" entry lists no firmware that works, so the signal's range replaces it.
+ */
+export function signalProposal(entry: FirmwareRange & { state: string }, signal: FirmwareRange): FirmwareRange & { gap: boolean } {
+  if (entry.state === "patched") {
+    return { firmware_min: signal.firmware_min ?? entry.firmware_min, firmware_max: signal.firmware_max, gap: false };
+  }
+  if (hasFirmwareGap(entry, signal)) return { firmware_min: entry.firmware_min, firmware_max: entry.firmware_max, gap: true };
+  return { ...joinRanges(entry, signal), gap: false };
+}
+
+/** What the form shows for the signal a link names, by what the matrix and the view hold now. */
+export type SignalPrefill<S> =
+  | { kind: "gone" }
+  | { kind: "gap"; signal: S }
+  | ({ kind: "apply"; signal: S; source_url: string } & FirmwareRange);
+
+/**
+ * SPEC032 / RF3 — "gone" (no longer pending) and "gap" leave what is stored; "apply" widens the range and takes
+ * the signal as source (only an https one). Nothing of the link but the signal it names is used.
+ */
+export function signalPrefill<S extends FirmwareRange & { source_url: string }>(
+  entry: FirmwareRange & { state: string; source_url: string },
+  signals: readonly S[],
+  linkSource: string | undefined,
+): SignalPrefill<S> {
+  const signal = signals.find((s) => s.source_url === linkSource);
+  if (!signal) return { kind: "gone" };
+  const { firmware_min, firmware_max, gap } = signalProposal(entry, signal);
+  if (gap) return { kind: "gap", signal };
+  const source_url = signal.source_url.startsWith("https://") ? signal.source_url : entry.source_url;
+  return { kind: "apply", signal, firmware_min, firmware_max, source_url };
+}
+
+/** URL of "Editar antes": opens the entry form for a signal (RF5). It only names it: see `signalPrefill`. */
+export function applyHref(signal: { entry_id: string; source_url: string }): string {
+  const params = new URLSearchParams({ editar: signal.entry_id, fuente: signal.source_url });
   return `/admin/firmware?${params.toString()}#editar`;
 }
 

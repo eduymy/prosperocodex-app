@@ -4,7 +4,7 @@
  * The values are the ones the matrix form would be prefilled with, so both ways save the same.
  */
 import { format } from "../firmware";
-import { entryIdFromRepo, formatRange, type Detected } from "./firmware";
+import { entryIdFromRepo, formatRange, signalProposal, type Detected, type FirmwareRange } from "./firmware";
 import { queuePath, UNDO_WINDOW_MS, type ReturnSlug } from "./review";
 import type { State } from "../radar";
 
@@ -71,18 +71,19 @@ const isHttps = (url: string) => {
   }
 };
 
-/** The entry after applying a signal: its range (a missing minimum keeps the current one), its source, verified today. */
+/** The entry after applying a signal: the range widened by it (SPEC032 / D3), its source, verified today. */
 export function signalEntryFields(
   entry: MatrixRow,
-  signal: { firmware_min: number | null; firmware_max: number | null; source_url: string },
+  signal: FirmwareRange & { source_url: string },
   today: string,
 ): EntryFieldValues {
+  const proposal = signalProposal(entry, signal);
   return {
     id: entry.id,
     name: entry.name,
     kind: entry.kind,
     repo_full_name: entry.repo_full_name ?? "",
-    ...range(signal.firmware_min ?? entry.firmware_min, signal.firmware_max),
+    ...range(proposal.firmware_min, proposal.firmware_max),
     state: entry.state,
     source_url: isHttps(signal.source_url) ? signal.source_url : entry.source_url,
     verified_at: today,
@@ -183,6 +184,9 @@ export function editSignalsWarning<T extends SignalRef>(signals: readonly T[], v
         : "Ver las otras señales pendientes";
   return { text, link, newest: pending[0] };
 }
+
+export const GAP_SIGNAL =
+  "Entre el rango de la matriz y el de la release puede haber versiones que ninguno declara. No se ha guardado nada: usa «Editar antes» o descarta la señal.";
 
 export const NEWER_SIGNAL = "Hay una señal más reciente de esta entrada pendiente: revísala antes. No se ha guardado nada.";
 

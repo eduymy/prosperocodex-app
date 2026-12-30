@@ -18,7 +18,7 @@ Que solo llegue a la cola lo que amplía la matriz, y que aplicar una señal nun
 - **D1 — Una señal solo cuenta si declara algún firmware que la matriz no cubre.** Sin mínimo equivale a "desde 1.00". Sin máximo equivale a "hasta el último firmware publicado".
 - **D2 — Una release que declara menos no avisa.** Las notas suelen nombrar solo lo nuevo. Si una herramienta deja de admitir un firmware, no saldrá en esta cola y habrá que corregirlo a mano.
 - **D3 — "Aplicar" amplía.** El rango nuevo va del menor mínimo al mayor máximo de los dos. Para reducirlo está "Editar antes".
-- **D4 — Si entre los dos rangos queda un hueco, no se aplica directamente.** Con 4.00 – 9.00 y 13.00 – 14.00, unirlos afirmaría que funciona en 10.00. Solo se ofrecen "Editar antes" y descartar.
+- **D4 — Si entre los dos rangos queda un hueco, no se aplica directamente.** Con 4.00 – 9.00 y 13.00 – 14.00, unirlos afirmaría que funciona en 10.00. Solo se ofrecen "Editar antes" y descartar. No hay una lista de todos los firmwares publicados, así que cuenta como hueco cualquier separación en la que quepa una versión: 13.60 y 14.00 también se revisan a mano.
 
 ## Alcance
 **Dentro**: la vista `firmware_signals` y, con ella, la cola, los contadores, los avisos de la matriz y el "Pendiente de revisar" de la web pública; y lo que guarda "Aplicar".

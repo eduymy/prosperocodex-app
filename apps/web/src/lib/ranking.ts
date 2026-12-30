@@ -46,11 +46,18 @@ export const RANKING_COLUMNS =
   "commits_n, recency_n, recency_source, rank, category_rank, stars_delta";
 
 /**
- * Tabs of the filter: the enabled categories in `sort_order` (SPEC016 / D6; a disabled one has no tab even
- * if repos still use it). With no category data (`null`, the load failed) the tabs are the slugs present in `rows`.
+ * Tabs of the filter: the enabled categories, the ones with more repos first and then in `sort_order`
+ * (SPEC016 / D6; a disabled one has no tab even if repos still use it). With no category data (`null`, the load failed) the tabs are the slugs present in `rows`.
  */
 export function categoryTabs(categories: RepoCategory[] | null, rows: RankingRow[]): CategoryTab[] {
-  if (categories) return activeCategories(categories).map((c) => ({ slug: c.slug, label: c.label }));
+  if (categories) {
+    const repos = new Map<string, number>();
+    for (const { category } of rows) repos.set(category, (repos.get(category) ?? 0) + 1);
+    // `sort` is stable: a tie keeps the `sort_order`.
+    return activeCategories(categories)
+      .sort((a, b) => (repos.get(b.slug) ?? 0) - (repos.get(a.slug) ?? 0))
+      .map((c) => ({ slug: c.slug, label: c.label }));
+  }
   return [...new Set(rows.map((r) => r.category))].sort().map((slug) => ({ slug, label: slug }));
 }
 

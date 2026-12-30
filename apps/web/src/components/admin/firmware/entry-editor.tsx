@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { EditorResult, SaveEntry } from "@/components/admin/firmware/entry-dialog-form";
 import { EntryForm } from "@/components/admin/firmware/entry-form";
 import type { Entry } from "@/components/admin/firmware/types";
-import { todayMadrid } from "@/lib/admin/firmware";
+import { todayMadrid, type FirmwareRange } from "@/lib/admin/firmware";
 import { ENTRY_GONE, type SignalRef } from "@/lib/admin/firmware-queue";
 import { fetchAll } from "@/lib/admin/review";
 import { getCategories } from "@/lib/get-categories";
@@ -24,11 +24,11 @@ export async function entryEditor(supabase: SupabaseClient, params: Record<strin
           .maybeSingle(),
     supabase.from("github_repos").select("full_name").eq("tracked", true).order("full_name"),
     id === undefined
-      ? ([] as SignalRef[])
-      : fetchAll<SignalRef>((from, to) =>
+      ? ([] as (SignalRef & FirmwareRange)[])
+      : fetchAll<SignalRef & FirmwareRange>((from, to) =>
           supabase
             .from("firmware_signals")
-            .select("entry_id, source_url, published_at")
+            .select("entry_id, source_url, published_at, firmware_min, firmware_max")
             .eq("entry_id", id)
             .order("published_at", { ascending: false })
             .order("source_url")

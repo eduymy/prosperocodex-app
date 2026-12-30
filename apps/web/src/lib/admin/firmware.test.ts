@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   applyHref,
+  hasFirmwareGap,
+  joinRanges,
+  signalPrefill,
+  signalProposal,
   confirmHref,
   dismissalNote,
   entryIdFromRepo,
@@ -38,12 +42,81 @@ describe("formatRange", () => {
   });
 });
 
+const range = (firmware_min: number | null, firmware_max: number | null, state = "works") => ({ firmware_min, firmware_max, state });
+
+describe("joinRanges (SPEC032)", () => {
+  const join = (a: [number | null, number | null], b: [number | null, number | null]) => {
+    const r = joinRanges(range(...a), range(...b));
+    return [r.firmware_min, r.firmware_max];
+  };
+  it("goes from the lowest minimum to the highest maximum", () => {
+    expect(join([13.6, 14.42], [14, 14.6])).toEqual([13.6, 14.6]);
+    expect(join([13.6, 14.42], [12, 14.42])).toEqual([12, 14.42]);
+    expect(join([13.6, 14.42], [13.6, 14.42])).toEqual([13.6, 14.42]);
+  });
+  it("lets an open end win, on each side and from each range", () => {
+    expect(join([null, 13.6], [12, 14])).toEqual([null, 14]);
+    expect(join([12, 14], [null, 13.6])).toEqual([null, 14]);
+    expect(join([13.6, null], [12, 14])).toEqual([12, null]);
+    expect(join([12, 14], [14, null])).toEqual([12, null]);
+  });
+  it("starts at the first firmware when both ends are open", () => expect(join([null, 13.6], [14, null])).toEqual([1, null]));
+});
+
+describe("hasFirmwareGap (SPEC032 / D4)", () => {
+  const gap = (a: [number | null, number | null], b: [number | null, number | null]) => {
+    const forward = hasFirmwareGap(range(...a), range(...b));
+    expect(hasFirmwareGap(range(...b), range(...a))).toBe(forward);
+    return forward;
+  };
+  it("is none when the ranges overlap or touch", () => {
+    expect(gap([13.6, 14.42], [14, 14.6])).toBe(false);
+    expect(gap([7, 13.6], [13.6, 14])).toBe(false);
+    expect(gap([null, 13.6], [7, null])).toBe(false);
+  });
+  it("is none when no version fits in between", () => {
+    for (const [low, high] of [[10, 10.01], [14.41, 14.42]]) expect(gap([7, low], [high, null])).toBe(false);
+  });
+  it("is one when a version may fit in between", () => {
+    expect(gap([4, 9], [13, 14])).toBe(true);
+    for (const [low, high] of [[10, 10.2], [9, 9.2], [7.6, 8], [13.6, 14], [10, 10.02]]) expect(gap([null, low], [high, high])).toBe(true);
+  });
+});
+
+describe("signalProposal", () => {
+  it("keeps the matrix range when there is a gap", () => {
+    expect(signalProposal(range(4, 9), range(13, 14))).toEqual({ firmware_min: 4, firmware_max: 9, gap: true });
+  });
+  it("widens without taking firmwares away", () => {
+    expect(signalProposal(range(13.6, 14.42), range(14, 14.6))).toEqual({ firmware_min: 13.6, firmware_max: 14.6, gap: false });
+  });
+  it("replaces the range of a legacy patched entry", () => {
+    expect(signalProposal(range(4, 9, "patched"), range(null, 14))).toEqual({ firmware_min: 4, firmware_max: 14, gap: false });
+  });
+});
+
+describe("signalPrefill", () => {
+  const source = "https://github.com/a/b/releases/tag/v2";
+  const entry = { ...range(13.6, 14.42), source_url: "https://a.b/old" };
+  const signal = { firmware_min: 14, firmware_max: 14.6, source_url: source };
+  it("widens the range and takes the release as source", () => {
+    expect(signalPrefill(entry, [signal], source)).toEqual({ kind: "apply", signal, firmware_min: 13.6, firmware_max: 14.6, source_url: source });
+  });
+  it("uses nothing of a link whose signal is no longer pending", () => {
+    expect(signalPrefill(entry, [], source)).toEqual({ kind: "gone" });
+    expect(signalPrefill(entry, [signal], undefined)).toEqual({ kind: "gone" });
+  });
+  it("proposes neither range, source nor date with a gap", () => {
+    const far = { ...signal, firmware_min: 15, firmware_max: 16 };
+    expect(signalPrefill(entry, [far], source)).toEqual({ kind: "gap", signal: far });
+  });
+});
+
 describe("applyHref", () => {
-  it("builds the prefilled form link", () => {
-    expect(applyHref({ entry_id: "kstuff-ng", firmware_min: 1, firmware_max: 14, source_url: "https://github.com/a/b/releases/tag/v1.06" })).toBe(
-      "/admin/firmware?editar=kstuff-ng&min=1.00&max=14.00&fuente=https%3A%2F%2Fgithub.com%2Fa%2Fb%2Freleases%2Ftag%2Fv1.06#editar",
+  it("only names the entry and the signal", () => {
+    expect(applyHref({ entry_id: "kstuff-ng", source_url: "https://github.com/a/b/releases/tag/v1.06" })).toBe(
+      "/admin/firmware?editar=kstuff-ng&fuente=https%3A%2F%2Fgithub.com%2Fa%2Fb%2Freleases%2Ftag%2Fv1.06#editar",
     );
-    expect(applyHref({ entry_id: "x", firmware_min: null, firmware_max: null, source_url: "https://a.b" })).toContain("max=&");
   });
 });
 

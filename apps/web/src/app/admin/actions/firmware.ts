@@ -7,7 +7,7 @@ import type { EditorResult } from "@/components/admin/firmware/entry-dialog-form
 import { CACHE_TAGS } from "@/lib/cache-tags";
 import { editorParams, rejectedParams } from "@/lib/admin/entry-dialog";
 import { getCategories } from "@/lib/get-categories";
-import { DETECTED_COLUMNS, dismissalNote, isStale, newEntryHref, rejectedEditHref, todayMadrid, type Detected } from "@/lib/admin/firmware";
+import { DETECTED_COLUMNS, dismissalNote, hasFirmwareGap, isStale, newEntryHref, rejectedEditHref, todayMadrid, type Detected } from "@/lib/admin/firmware";
 import {
   appliedMessage,
   appliedReason,
@@ -20,6 +20,7 @@ import {
   detectedEntryFields,
   detectedFingerprint,
   editFingerprint,
+  GAP_SIGNAL,
   NEW_SIGNALS,
   NEWER_SIGNAL,
   newerSignal,
@@ -280,6 +281,8 @@ export async function applyFirmwareSignal(form: FormData) {
   if (entryError) fail(form, entryError);
   if (!entry) fail(form, GONE);
   if (text(form, "fingerprint") !== signalFingerprint(entry, signal)) fail(form, CHANGED);
+  // SPEC032 / RF4: also from a screen that still offered "Aplicar". A "patched" entry is refused below.
+  if (entry.state !== "patched" && hasFirmwareGap(entry, signal)) fail(form, GAP_SIGNAL);
   const today = todayMadrid();
   const kinds = await kindSlugs();
   if (!kinds) fail(form, CATEGORIES_ERROR);

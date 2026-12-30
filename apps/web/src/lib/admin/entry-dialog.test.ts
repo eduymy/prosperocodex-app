@@ -62,10 +62,9 @@ describe("editorParams", () => {
   it("takes the query of the link, without its anchor", () => expect(editorParams("/admin/firmware?editar=a%20b#editar")).toEqual({ editar: "a b" }));
   it("asks for a blank new entry", () => expect(editorParams("/admin/firmware?nuevo=#editar")).toEqual({ nuevo: "" }));
   it("keeps the data of a signal and the queue to go back to", () => {
-    const href = fromQueue(applyHref({ entry_id: "kstuff", firmware_min: null, firmware_max: 13.6, source_url: "https://x.test/r?a=1&b=2" }), "senales", "/admin/revisar/senales?pos=1");
+    const href = fromQueue(applyHref({ entry_id: "kstuff", source_url: "https://x.test/r?a=1&b=2" }), "senales", "/admin/revisar/senales?pos=1");
     expect(editorParams(href)).toEqual({
       editar: "kstuff",
-      max: "13.60",
       fuente: "https://x.test/r?a=1&b=2",
       cola: "senales",
       volver: "/admin/revisar/senales?pos=1",

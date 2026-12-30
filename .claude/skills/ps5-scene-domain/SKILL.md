@@ -28,7 +28,7 @@ La UI cita siempre la fuente con enlace y fecha, y avisa cuando la fuente es ant
 
 ## 3. Matriz verificada frente a señales (SPEC004, SPEC011, SPEC023)
 - **Solo cuenta como compatible lo que ha verificado una persona**: `firmware_compat`, con `source_url` y `verified_at`. Se edita en `/admin/firmware`. Su `kind` es una categoría de `repo_categories`.
-- Las **señales** (`firmware_signals`) son releases posteriores a la verificación que declaran otro rango. Son pistas "sin verificar" que se muestran aparte y nunca suman compatibilidad. El admin las aplica (tras revisar) o las descarta con motivo.
+- Las **señales** (`firmware_signals`) son releases posteriores a la verificación que declaran algún firmware que la matriz no cubre (SPEC032). Son pistas "sin verificar" que se muestran aparte y nunca suman compatibilidad. El admin las aplica (tras revisar) o las descarta con motivo. Aplicar **amplía** el rango y nunca quita firmwares; si entre los dos rangos cabe alguna versión, solo se puede editar a mano o descartar.
 - **Lo detectado** (SPEC017, ampliado en SPEC023) es una pista y nunca cuenta como compatible.
   - Qué es: la vista `radar_detected` y las funciones `radar_detected_for(fw)` y `radar_unranged()`; lo verificado sale de `radar_verified(fw)`. Recogen los repos seguidos de **todas** las categorías que aún no están en la matriz. `firmware_detected*`, `firmware_unranged_radar`, `firmware_radar` y `radar_kind` son anteriores a SPEC023: no los uses en código nuevo.
   - El rango sale de la release más reciente con rango o, si no hay, del README, marcado "según el README". `github-sync` guarda las 10 últimas releases y, si ninguna estable declara un rango, la más reciente de las anteriores que lo declare.

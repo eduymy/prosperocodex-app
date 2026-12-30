@@ -6,7 +6,7 @@ import type { Entry } from "@/components/admin/firmware/types";
 import { Flash } from "@/components/admin/flash";
 import { AdminGate } from "@/components/admin/gate";
 import { countQueues } from "@/components/admin/review/registry";
-import { todayMadrid } from "@/lib/admin/firmware";
+import { todayMadrid, type FirmwareRange } from "@/lib/admin/firmware";
 import type { SignalRef } from "@/lib/admin/firmware-queue";
 import { fetchAll, queuePath } from "@/lib/admin/review";
 import { getAdminSupabase } from "@/lib/admin/supabase";
@@ -49,10 +49,10 @@ async function Firmware({ searchParams }: { searchParams: PageProps<"/admin/firm
       .order("name"),
     supabase.from("github_repos").select("full_name").eq("tracked", true).order("full_name"),
     // Newest first: the links of the matrix and of the form go to the first signal of each entry.
-    fetchAll<SignalRef>((from, to) =>
+    fetchAll<SignalRef & FirmwareRange>((from, to) =>
       supabase
         .from("firmware_signals")
-        .select("entry_id, source_url, published_at")
+        .select("entry_id, source_url, published_at, firmware_min, firmware_max")
         .order("published_at", { ascending: false })
         .order("entry_id")
         .order("source_url")

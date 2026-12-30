@@ -6,7 +6,7 @@ import { DismissForm } from "@/components/admin/review/queues/dismiss-form";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { applyHref, formatRange, todayMadrid } from "@/lib/admin/firmware";
+import { applyHref, formatRange, signalProposal, todayMadrid } from "@/lib/admin/firmware";
 import { fromQueue, newerSignal, signalEntryFields, signalFingerprint, type MatrixRow } from "@/lib/admin/firmware-queue";
 import { formatDate, formatDateTime } from "@/lib/admin/format";
 import { fetchAll, reviewHref, signalKey } from "@/lib/admin/review";
@@ -49,7 +49,9 @@ export const signalQueue = defineQueue<PendingSignal>({
     const entry = s.entry;
     const name = entry?.name ?? s.entry_id;
     // SPEC028 / D10: an old "patched" entry needs a state first, so it can only be edited.
-    const canApply = entry !== null && !s.newer && entry.state !== "patched";
+    // SPEC032 / D4: with a gap between both ranges it can only be edited or dismissed.
+    const gap = entry !== null && signalProposal(entry, s).gap;
+    const canApply = entry !== null && !s.newer && entry.state !== "patched" && !gap;
     const next = entry ? signalEntryFields(entry, s, todayMadrid()) : null;
     const newRange = next && formatRange(next.firmware_min ? parse(next.firmware_min) : null, next.firmware_max ? parse(next.firmware_max) : null);
     return (
@@ -89,6 +91,11 @@ export const signalQueue = defineQueue<PendingSignal>({
           <p className="rounded-lg border p-3">
             Al aplicar, <strong>{name}</strong> queda en <strong>{newRange}</strong> · {STATE_LABELS[entry.state]}, con la release como fuente y
             verificada hoy, {formatDate(next.verified_at)}. El resto no cambia.
+          </p>
+        )}
+        {gap && !s.newer && (
+          <p className="rounded-lg border border-warning-foreground p-3">
+            Entre los dos rangos puede haber versiones que ninguno declara, así que no se puede aplicar directamente. Usa «Editar antes» o descarta la señal.
           </p>
         )}
         {s.newer && (
