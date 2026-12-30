@@ -118,5 +118,5 @@ export function alertFirmware(a: Pick<Alert, "firmwareMin" | "firmwareMax">): { 
 }
 
 export const emptyMessage = (ttlDays: number) => `Sin alertas en los últimos ${ttlDays} días.`;
-/** The cron is hourly, but GitHub skips many runs: in practice, every 5–8 h. Do not promise "cada hora". */
-export const REFRESH_MESSAGE = "Las alertas se revisan varias veces al día.";
+/** Supabase launches `ingest-alerts` every hour, checked over 24 h (SPEC024 / CA5). */
+export const REFRESH_MESSAGE = "Las alertas se revisan cada hora.";

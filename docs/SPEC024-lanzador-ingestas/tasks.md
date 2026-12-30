@@ -13,5 +13,5 @@ Va después de cerrar SPEC023.
 - [x] **T4 — Guía del token** (orquestador; RF6): crear, guardar y renovar.
 - [x] **T5 — Estado en el panel** (`frontend`; RF4; CA3): último lanzamiento en el inicio de `/admin`, con aviso si falla o falta el token. Lo prueba `qa` y lo revisa `ux-design`.
 - [x] **T6 — Despliegue 1** (orquestador y usuario; CA4): verificación completa, `/code-review`, commit y push con permiso, `migrate` (lo aprueba el usuario), token guardado por el usuario y primer lanzamiento comprobado. La web del panel sale después de la migración.
-- [ ] **T7 — Comprobación de 24 h** (orquestador; CA5).
+- [x] **T7 — Comprobación de 24 h** (orquestador; CA5): del 29-12 a las 12:17 UTC al 30-12 a las 12:17 UTC, 25 de alertas (una cada hora, sin huecos) y 4 de GitHub, todas en verde y sin contar los lanzamientos manuales.
 - [ ] **T8 — Texto "cada hora", despliegue 2 y cierre** (orquestador y usuario; RF5; CA6).
