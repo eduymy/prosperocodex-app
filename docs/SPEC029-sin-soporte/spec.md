@@ -13,6 +13,7 @@ Que el panel enseñe esa lista y se despache con pocos clics.
 - **D3 — Sin "posible parche"** (usuario, 30-12-2026). La idea original incluía detectar parches en releases y vídeos. Se descarta con el estado "Parcheado" (D10 de SPEC028).
 - **D4 — Orden** (usuario, 30-12-2026): después de SPEC028 y SPEC030, y antes de la guía y del lanzamiento.
 - **D5 — "Sigue sin soporte"** (usuario, 30-12-2026) es el nombre del botón, en lugar de "Sigue igual", que se entendía peor y ya se usa en la cola de desfasadas para reverificar un dato.
+- **D6 — "Corregir" en una ventana** (usuario, 30-12-2026, al probarla): se edita sobre la propia lista, sin ir a la página de Firmware, donde el formulario queda debajo de toda la matriz.
 
 ## Alcance
 **Dentro**: una cola nueva en `/admin/revisar` y su aviso en el inicio del panel.
@@ -21,7 +22,7 @@ Que el panel enseñe esa lista y se despache con pocos clics.
 
 ## Requisitos funcionales
 - **RF1 — Lista.** Las entradas de la matriz cuyo máximo es menor que el último firmware. Las que tienen "en adelante" no entran. Se calcula al consultar, así que aparece al cambiar el último firmware en Ajustes. Cada una enseña su rango, su última release y su fuente.
-- **RF2 — Acciones.** "Sigue sin soporte" la quita hasta el siguiente firmware, sin tocar la fecha de verificación, y se puede aplicar en lote. "Corregir" abre la entrada. Las dos se deshacen o corrigen como en las demás colas.
+- **RF2 — Acciones.** "Sigue sin soporte" la quita hasta el siguiente firmware, sin tocar la fecha de verificación, y se puede aplicar en lote. "Corregir" abre la entrada en una ventana sobre la lista (D6). Las dos se deshacen o corrigen como en las demás colas.
 - **RF3 — Bandeja.** El inicio del panel enseña cuántas quedan, sin contarlo como fallo.
 - **RF4 — Auditoría.** Cada decisión queda en el historial.
 
