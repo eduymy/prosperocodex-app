@@ -1,5 +1,5 @@
 # SPEC028 — Radar más compacto
-Estado: in-progress   ·   Depende de: SPEC013, SPEC023, SPEC025
+Estado: done   ·   Depende de: SPEC013, SPEC023, SPEC025
 
 ## Contexto
 Petición del usuario (30-12-2026). En `/firmware`:
@@ -20,7 +20,7 @@ Aprobadas por el usuario el 30-12-2026, con la maqueta de `ux-design`.
 - **D4 — Gráfica por tramos.** Desde 13.x, un tramo por versión principal; antes, 10.x–12.x, 7.x–9.x, 4.x–6.x y 1.x–3.x. Van del más reciente al más antiguo, en barras con la misma escala: una parte llega hasta la versión del tramo con menos herramientas y otra, distinta también en la forma, hasta la que más. Un tramo sin versiones no aparece. Hoy son 6 en lugar de 18 filas.
 - **D5 — El número de un tramo es un intervalo** ("13–16"), o una cifra si no varía. Un total daría a entender que todo funciona en cualquier versión del tramo.
 - **D6 — Tramo abierto.** El del último firmware o, si se ha consultado uno, el suyo, con la versión marcada. Si la versión consultada no está en la lista, se abre su tramo sin marcar ninguna.
-- **D7 — Sin botones de versión.** Se quitan los 18 que van bajo el campo: la gráfica, justo debajo, enlaza las mismas versiones. El campo sigue admitiendo cualquiera.
+- **D7 — Sin botones de versión.** Se quitan los 18 que van bajo el campo: la gráfica, justo debajo, enlaza las mismas versiones. El campo sigue admitiendo cualquiera. También se quitan de la tarjeta de la portada (usuario, 30-12-2026, tras el cierre), que enlaza en su lugar "Ver las herramientas por versión".
 - **D8 — El detalle, también plegado.** `/firmware/[version]` agrupa sus herramientas verificadas con las mismas categorías plegadas (D2, D3) y conserva todos sus datos. La matriz visual va también plegada, después de las categorías, porque abierta ocupaba unos 1.600 px.
 - **D9 — "Firmware sin confirmar", más corto.** A la vista queda lo esencial, que no se sabe si funcionan, y la explicación completa va dentro del desplegable.
 - **D10 — Dos estados: "Funciona" y "Por confirmar".** Una herramienta funciona en unas versiones y en otras no. "Parcheado" desaparece de la web y del panel. "Parcial" pasa a llamarse "Por confirmar": parece funcionar en ese firmware, pero no está confirmado al 100 %. No se pierde nada: a 30-12-2026 ninguna versión tiene parciales ni parcheadas. La maqueta es anterior a esta decisión.
@@ -29,7 +29,7 @@ Aprobadas por el usuario el 30-12-2026, con la maqueta de `ux-design`.
 ## Alcance
 **Dentro**: `/firmware`, con y sin `?fw=`, las listas de `/firmware/[version]`, y los nombres de los estados en toda la web y en el panel (D10).
 
-**Fuera**: los datos y las funciones del radar, la forma de la matriz visual del detalle, la tarjeta del radar de la portada, la API (conserva sus campos y valores) y el resto del panel. La BD sigue admitiendo los tres valores: no hay migración.
+**Fuera**: los datos y las funciones del radar, la forma de la matriz visual del detalle, la API (conserva sus campos y valores) y el resto del panel. La BD sigue admitiendo los tres valores: no hay migración.
 
 ## Requisitos funcionales
 - **RF1 — Tramos.** Según D4 a D6, con una función pura a partir del resumen actual de la matriz. Cada versión conserva sus cuentas (verificadas, funcionan y por confirmar) y su enlace al detalle.
