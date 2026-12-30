@@ -1,5 +1,5 @@
 # SPEC027 — Guía de uso
-Estado: in-progress   ·   Depende de: SPEC009, SPEC023, SPEC025, SPEC026
+Estado: in-progress   ·   Depende de: SPEC009, SPEC023, SPEC025, SPEC026, SPEC028
 
 ## Contexto
 Quien llega nuevo no sabe qué significan la vigencia, los rangos de firmware o los estados del radar, ni que puede escribir su firmware en la pregunta. Era el punto 8 de SPEC018 (D5); el usuario pidió el 29-12-2026 hacerla antes del lanzamiento, en una spec propia.
