@@ -12,8 +12,8 @@ select has_view('public', 'active_alerts', 'active_alerts exists');
 
 -- Constraints --------------------------------------------------------------------------------
 select throws_ok(
-  $$insert into public.alert_types (type, label, weight) values ('rumor', 'Rumor', 1)$$,
-  '23514', null, 'unknown alert type is rejected');
+  $$insert into public.alert_types (type, label, weight) values ('Bad Type', 'Rumor', 1)$$,
+  '23514', null, 'a badly formed alert type is rejected');
 select throws_ok(
   $$insert into public.alert_types (type, label, weight) values ('dns', 'DNS', 0)$$,
   '23514', null, 'non-positive weight is rejected');
@@ -28,14 +28,15 @@ select throws_ok(
 
 -- Fixture (rolled back) ----------------------------------------------------------------------
 delete from public.alerts;
-delete from public.alert_types;
 delete from public.alert_settings;
 insert into public.alert_settings (alert_ttl_days, half_life_hours, first_run_days, youtube_max_results)
 values (7, 24, 14, 10);
 insert into public.alert_types (type, label, weight, enabled) values
   ('firmware', 'Firmware nuevo', 1.5, true),
   ('exploit',  'Exploit o HEN',  1.0, true),
-  ('dns',      'Caída de DNS',   2.0, false);
+  ('dns',      'Caída de DNS',   2.0, false)
+on conflict (type) do update set
+  label = excluded.label, weight = excluded.weight, enabled = excluded.enabled;
 
 insert into public.alerts (dedupe_key, type, origin, title, source_name, source_url, published_at, expires_at, active, hidden)
 values
@@ -71,7 +72,8 @@ select throws_ok(
 -- CA9: access control ---------------------------------------------------------------------------
 set local role anon;
 select is((select count(*)::int from public.active_alerts), 2, 'anon reads active_alerts');
-select is((select count(*)::int from public.alert_types), 3, 'anon reads alert_types');
+select is((select count(*)::int from public.alert_types where type in ('firmware', 'exploit', 'dns')), 3,
+  'anon reads alert_types');
 select lives_ok($$select app_key, name, source_repo from public.catalog_apps$$, 'anon reads public catalog_apps columns');
 select throws_ok($$select raw from public.catalog_apps$$, '42501', null, 'anon cannot read catalog_apps.raw');
 select throws_ok($$select last_sha from public.catalog_sources$$, '42501', null, 'anon cannot read catalog_sources.last_sha');

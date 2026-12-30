@@ -39,10 +39,22 @@ def load_runtime(conn: psycopg.Connection) -> Runtime:
     ).fetchone()
     if row is None:
         raise NotConfiguredError("alert_settings is empty: apply the migrations (SPEC006 seeds it)")
+    # priority and phrases are read through to_jsonb so that the query also works before the
+    # SPEC033 migration is applied (the cron may run the new code first): they come back null and
+    # the classifier behaves as before.
     rules = tuple(
-        TypeRule(type=t, weight=w, keywords=tuple(k), enabled=e)
-        for t, w, k, e in conn.execute(
-            "select type, weight, keywords, enabled from public.alert_types order by type"
+        TypeRule(
+            type=t,
+            weight=w,
+            keywords=tuple(k),
+            enabled=e,
+            priority=priority,
+            phrases=tuple(phrases or ()),
+        )
+        for t, w, k, e, priority, phrases in conn.execute(
+            "select type, weight, keywords, enabled, "
+            "to_jsonb(t) -> 'priority', to_jsonb(t) -> 'phrases' "
+            "from public.alert_types t order by type"
         ).fetchall()
     )
     return Runtime(

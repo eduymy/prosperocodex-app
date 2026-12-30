@@ -7,12 +7,14 @@ Pending channels (SPEC006 / RF7, CA5) and the config_sync rules now done by trig
 
 import json
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from pathlib import Path
 
 import psycopg
 import pytest
 
 from workers.alerts.build import run_alerts_build
+from workers.alerts.store import load_runtime
 from workers.catalogs.sync import run_catalog_sync
 from workers.github.client import GitHubError
 from workers.youtube.client import Channel, QuotaExceededError, Video
@@ -524,3 +526,85 @@ def test_old_events_and_radar(conn):
         r[0] for r in conn.execute("select dedupe_key from public.alerts where origin = 'radar'")
     }
     assert keys == {"firmware:14.42", "patched:new-patch"}
+
+
+# ---- SPEC033: types in the database ---------------------------------------------------------
+
+
+def add_release(conn, repo, category):
+    conn.execute(
+        "insert into public.github_repos (full_name, category, tracked) values (%s, %s, true)",
+        (repo, category),
+    )
+    conn.execute(
+        "insert into public.documents (source_kind, external_id, source_url, title, content, "
+        "content_hash, published_at, last_verified_at) "
+        "values ('github', %s, %s, %s, 'notes', 'h', %s, %s)",
+        (f"{repo}:release:v1", f"https://github.com/{repo}", f"{repo} v1", NOW, NOW),
+    )
+
+
+def release_type(conn, repo):
+    return count(
+        conn, "select type from public.alerts where dedupe_key = %s", f"release:{repo}:release:v1"
+    )
+
+
+def test_releases_of_hen_repos_follow_the_hen_type(conn):
+    conn.execute(
+        "update public.alert_settings set release_alert_categories = array['exploit', 'hen']"
+    )
+    conn.execute(
+        "insert into public.alert_types (type, label, weight, priority) "
+        "values ('hen', 'HEN', 1.1, 6) "
+        "on conflict (type) do nothing"
+    )
+    conn.execute("update public.alert_types set enabled = false where type = 'hen'")
+    add_release(conn, "s33-hen/tool", "hen")
+    add_release(conn, "s33-exp/tool", "exploit")
+
+    run_alerts_build(conn, {}, NOW + timedelta(hours=1))
+    assert release_type(conn, "s33-hen/tool") == "exploit"
+
+    conn.execute("update public.alert_types set enabled = true where type = 'hen'")
+    run_alerts_build(conn, {}, NOW + timedelta(hours=1))
+    assert release_type(conn, "s33-hen/tool") == "hen"
+    assert release_type(conn, "s33-exp/tool") == "exploit"
+
+
+def test_runtime_loads_without_the_new_columns(conn):
+    """The cron may run the new worker before `migrate` is approved (rolled back DDL)."""
+    conn.execute("drop view public.active_alerts")
+    conn.execute("alter table public.alert_types drop column priority, drop column phrases")
+    rules = load_runtime(conn).rules
+    assert rules and all(r.priority is None and r.phrases == () for r in rules)
+
+
+def test_runtime_reads_priority_and_phrases(conn):
+    rules = {r.type: r for r in load_runtime(conn).rules}
+    assert rules["warning"].priority is not None
+    assert isinstance(rules["warning"].weight, Decimal)
+
+
+def test_hidden_alert_stays_hidden_after_its_type_is_deleted(conn):
+    conn.execute(
+        "insert into public.alert_types (type, label, weight, priority, keywords) "
+        "values ('s33-own', 'Propio', 1, 1, array['zz33'])"
+    )
+    run_youtube_sync(
+        conn,
+        FakeYouTube({"UU-moddedwarfare": [video("v1", "PS5 Jailbreak zz33")]}),
+        {},
+        frozenset(),
+        NOW,
+    )
+    run_alerts_build(conn, {}, NOW)
+    state = "select type, hidden, active from public.alerts where dedupe_key = 'video:v1'"
+    assert conn.execute(state).fetchone() == ("s33-own", False, True)
+
+    conn.execute("update public.alerts set hidden = true where dedupe_key = 'video:v1'")
+    conn.execute("delete from public.alert_types where type = 's33-own'")
+    assert conn.execute(state).fetchone() == ("video", True, False)
+
+    run_alerts_build(conn, {}, NOW)
+    assert conn.execute(state).fetchone() == ("exploit", True, True)

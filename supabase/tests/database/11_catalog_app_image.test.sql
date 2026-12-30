@@ -40,9 +40,9 @@ select is((select image_url from public.active_alerts where title = 'Img app'),
 select throws_ok($$select raw from public.catalog_apps$$, '42501', null, 'raw stays private');
 reset role;
 
-select is((select (array_agg(attname order by attnum))[array_length(array_agg(attname), 1)]
+select is((select (array_agg(attname::text order by attnum))[13:15]
              from pg_attribute where attrelid = 'public.active_alerts'::regclass and attnum > 0),
-  'image_url', 'image_url is the last column of active_alerts');
+  array['image_url', 'icon', 'tone'], 'later columns are only added at the end of active_alerts');
 
 select * from finish();
 rollback;

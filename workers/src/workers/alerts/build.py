@@ -14,7 +14,7 @@ from decimal import Decimal
 
 import psycopg
 
-from workers.alerts.classify import best_type, matches
+from workers.alerts.classify import best_type, classify, matches
 from workers.alerts.store import Runtime, load_runtime
 from workers.firmware import format as format_fw
 
@@ -59,13 +59,16 @@ def release_events(conn: psycopg.Connection, rt: Runtime, since: datetime) -> li
         """,
         (list(rt.release_alert_categories), since),
     ).fetchall()
+    # D7: the releases of a `hen` repo are "HEN y kstuff" when that type exists and is enabled.
+    hen_type = "hen" if any(r.type == "hen" and r.enabled for r in rt.rules) else "exploit"
+    by_category = {"exploit": "exploit", "hen": hen_type}
     events = []
     for doc_id, ext_id, title, content, url, published, status, fmin, fmax, repo, category in rows:
-        candidates = {"exploit" if category in ("exploit", "hen") else "release"}
+        candidates = {by_category.get(category, "release")}
         candidates |= set(matches(title, rt.rules))
         if status == "warning" or "warning" in matches(content, rt.rules):
             candidates.add("warning")  # prerelease or risky release notes
-        kind = best_type(candidates, rt.rules)
+        kind = best_type(candidates, rt.rules, title)
         if kind is None:
             continue
         name = repo.split("/", 1)[1]
@@ -153,7 +156,7 @@ def video_events(conn: psycopg.Connection, rt: Runtime, since: datetime) -> list
     ).fetchall()
     events = []
     for doc_id, video_id, title, url, published, status, fmin, fmax, channel in rows:
-        kind = best_type(matches(title, rt.rules), rt.rules)
+        kind = classify(title, rt.rules)
         if kind is None:
             continue
         events.append(
