@@ -10,4 +10,4 @@ Se empieza cuando `qa` termine con SPEC028, porque comparten la BD local. Hay mi
 - [x] **T6 — Revisión de diseño** (`ux-design`, después de T5; RNF4): la lista en bloque en móvil y ordenador, y el ranking con 400 repos.
 - [x] **T6b — Ranking por páginas** (orquestador; D11, RNF4; CA6).
 - [x] **T7 — Pruebas** (`qa`, después de `/code-review`; CA3, CA6): lotes, sensibles, errores parciales y deshacer; ranking, buscador y radar con 400 repos.
-- [ ] **T8 — Despliegue 2 y cierre** (orquestador y usuario; CA7): web, prueba real del usuario, y skills y docs al día.
+- [x] **T8 — Despliegue 2 y cierre** (orquestador y usuario; CA7): web, prueba real del usuario, y skills y docs al día.
