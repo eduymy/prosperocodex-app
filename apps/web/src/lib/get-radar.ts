@@ -9,7 +9,7 @@ export type RadarData =
   | {
       ok: true;
       info: FirmwareInfo | null;
-      /** The whole matrix: the quick selector and the tools without support (SPEC028). */
+      /** The whole matrix: the tiers and the tools without support (SPEC028). */
       matrix: MatrixTool[];
       entries: RadarEntry[];
       signals: Signal[];

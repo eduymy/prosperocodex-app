@@ -7,7 +7,6 @@ import {
   firmwarePath,
   formatRange,
   normalizeVersion,
-  quickVersions,
   releaseUrl,
   staleWarning,
   statusMessage,
@@ -161,19 +160,6 @@ describe("buildRadar", () => {
 describe("staleWarning", () => {
   it("mentions the threshold", () => {
     expect(staleWarning(30)).toBe("Dato con más de 30 días: puede estar desfasado.");
-  });
-});
-
-describe("quickVersions", () => {
-  it("lists every bound once, ascending", () => {
-    expect(
-      quickVersions([
-        { firmware_min: 7, firmware_max: 13.6 },
-        { firmware_min: 1, firmware_max: 13.6 },
-        { firmware_min: 10, firmware_max: null },
-        { firmware_min: null, firmware_max: 12 },
-      ]),
-    ).toEqual(["1.00", "7.00", "10.00", "12.00", "13.60"]);
   });
 });
 

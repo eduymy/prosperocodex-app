@@ -223,13 +223,3 @@ export function statusMessage(radar: Radar): string | null {
 
 export const staleWarning = (days: number) =>
   `Dato con más de ${days} días: puede estar desfasado.`;
-
-/** Chips for the quick selector: every range bound in the matrix, ascending and unique. */
-export function quickVersions(ranges: FirmwareRange[]): string[] {
-  const values = new Set<number>();
-  for (const r of ranges) {
-    if (r.firmware_min !== null) values.add(r.firmware_min);
-    if (r.firmware_max !== null) values.add(r.firmware_max);
-  }
-  return [...values].sort((a, b) => a - b).map(format);
-}

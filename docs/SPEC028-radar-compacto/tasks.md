@@ -8,4 +8,4 @@ Se empieza cuando SPEC026 esté publicada. No hay migración. La maqueta aprobad
 - [x] **T4 — Revisión de diseño** (`ux-design`; RNF1–RNF3; CA6): fidelidad a la maqueta, avisos a la vista, teclado, y alturas a 320, 375, 768 y 1280 px, en claro y oscuro.
 - [x] **T5 — Pruebas** (`qa`, después de `/code-review`; CA2–CA6, CA8, CA9): datos comparados con los de antes, casos sin datos y con error, CLS, JS por ruta y regresión de SPEC023 y SPEC025.
 - [x] **T6 — Despliegue y cierre** (orquestador y usuario; CA7): verificación completa, commit y push con permiso, prueba del usuario, y skills y docs al día.
-- [ ] **T7 — Portada sin botones de versión** (orquestador, tras el cierre; D7): enlace a los tramos de `/firmware` en su lugar. Sale con el siguiente despliegue de la web.
+- [x] **T7 — Portada sin botones de versión** (orquestador, tras el cierre; D7): enlace a los tramos de `/firmware` en su lugar. Sale con el siguiente despliegue de la web.

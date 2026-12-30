@@ -9,11 +9,8 @@ import { Stagger, StaggerItem } from "@/components/motion/reveal";
 import { RadarBlock } from "@/components/radar/radar-block";
 import { SearchForm } from "@/components/search/search-form";
 import { SiteHeader } from "@/components/site-header";
-import { firmwarePath } from "@/lib/radar";
 
 const fallback = (text: string) => <p className="text-sm text-muted-foreground">{text}</p>;
-// The radar card sends the form to `/firmware`, so it never reads this page's query string.
-const NO_PARAMS = Promise.resolve({});
 
 /** SPEC013 / D1, SPEC022 / D2 — Home: full-width indigo block with the search box, a preview card per section, and "Qué ofrece". */
 export default function Home() {
@@ -77,7 +74,7 @@ export default function Home() {
               <HoverLift className="h-full rounded-xl">
                 <HomeCard id="card-radar" title="Radar de firmware" href="/firmware" linkLabel="Ver el radar">
                   <Suspense fallback={fallback("Cargando radar…")}>
-                    <RadarBlock searchParams={NO_PARAMS} action="/firmware" chipHref={firmwarePath} wide />
+                    <RadarBlock />
                   </Suspense>
                 </HomeCard>
               </HoverLift>
