@@ -15,7 +15,7 @@ En orden de trabajo.
 | Orden | Spec | Título | Estado | Depende de | Qué aporta |
 |---|---|---|---|---|---|
 | 1 | [SPEC024](SPEC024-lanzador-ingestas/spec.md) | Ingestas puntuales, lanzadas desde Supabase | in-progress | SPEC002, SPEC005, SPEC014 | Supabase lanza las ingestas a su hora y el panel avisa si falla. Publicada: falta comprobar 24 h de ejecuciones y cerrar. |
-| 2 | [SPEC029](SPEC029-sin-soporte/spec.md) | Qué revisar cuando sale un firmware | draft | SPEC011, SPEC020, SPEC028 | El panel lista las herramientas que no llegan al último firmware, para repasarlas con pocos clics. |
+| 2 | [SPEC029](SPEC029-sin-soporte/spec.md) | Qué revisar cuando sale un firmware | in-progress | SPEC011, SPEC020, SPEC028 | El panel lista las herramientas que no llegan al último firmware, para repasarlas con pocos clics. |
 | 3 | [SPEC027](SPEC027-guia-de-uso/spec.md) | Guía de uso | in-progress | SPEC009, SPEC023, SPEC025, SPEC026, SPEC028 | Página `/guia` que enseña a buscar por firmware y a leer la vigencia, el radar, las alertas y el ranking. |
 | 4 | [SPEC018](SPEC018-lanzamiento/spec.md) | Lanzamiento público | draft | SPEC007, SPEC014, SPEC015, SPEC017, SPEC022, SPEC027 | Límite de uso, dominio propio, buscadores, "Acerca de", analítica sin cookies, cabeceras de seguridad y segundo factor en el panel. 0 € más el dominio (~10–15 €/año). |
 
