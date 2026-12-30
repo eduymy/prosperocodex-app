@@ -11,7 +11,7 @@ Que el panel enseñe esa lista y se despache con pocos clics.
 - **D1 — Solo una propuesta.** Nada cambia la matriz sin que lo decida una persona.
 - **D2 — "Sin soporte" es que nadie lo ha declarado**, no que se haya comprobado que no funciona.
 - **D3 — Sin "posible parche"** (usuario, 30-12-2026). La idea original incluía detectar parches en releases y vídeos. Se descarta con el estado "Parcheado" (D10 de SPEC028).
-- **D4 — Orden** (usuario, 30-12-2026): después de SPEC028 y antes de la guía y del lanzamiento.
+- **D4 — Orden** (usuario, 30-12-2026): después de SPEC028 y SPEC030, y antes de la guía y del lanzamiento.
 
 ## Alcance
 **Dentro**: una cola nueva en `/admin/revisar` y su aviso en el inicio del panel.

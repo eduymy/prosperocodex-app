@@ -1,5 +1,5 @@
 # SPEC026 — Alertas agrupadas
-Estado: in-progress   ·   Depende de: SPEC005, SPEC013
+Estado: done   ·   Depende de: SPEC005, SPEC013
 
 ## Contexto
 `/alertas` enseña todas las alertas activas en una rejilla de tarjetas con imagen. Cada una caduca a los 7 días (D4 de SPEC005), así que no crece sin límite, pero el 29-12-2026 había 64 a la vez:

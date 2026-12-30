@@ -9,4 +9,4 @@ Se empieza cuando SPEC025 esté publicada: las dos cambian la portada y comparte
 - [x] **T6 — Máximo por canal** (orquestador; D11; CA8): regla en las destacadas y en la portada, con tests y comprobación en el navegador.
 - [x] **T7 — Destacadas también en su día** (orquestador; D3; CA2): etiqueta "Destacada" en la lista, sin el enlace "más en Destacadas", y más separación entre los dos bloques.
 - [x] **T8 — Resumen de hoy pulsable** (orquestador; D7; CA9): enlace al día de hoy, con sus grupos abiertos.
-- [ ] **T5 — Despliegue y cierre** (orquestador y usuario; CA6): verificación completa, commit y push con permiso, prueba del usuario, y skill `ui-design-system` y docs al día.
+- [x] **T5 — Despliegue y cierre** (orquestador y usuario; CA6): verificación completa, commit y push con permiso, prueba del usuario, y skill `ui-design-system` y docs al día.
