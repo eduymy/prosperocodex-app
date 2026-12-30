@@ -1,7 +1,9 @@
+import { randomUUID } from "node:crypto";
 import { TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { applyCategorySuggestions, untrackRepo, updateRepoCategory } from "@/app/admin/actions/repos";
 import { OutOfRange, Pager, type ListParams } from "@/components/admin/repos/candidate-data";
+import { RowForm, RowList, RowNote } from "@/components/admin/row-actions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -146,7 +148,7 @@ export async function TrackedTab({ params }: { params: ListParams }) {
         </details>
       )}
       <OutOfRange list={{ outOfRange, asked: filters.page }} />
-      <p className="text-sm text-muted-foreground">
+      <p id="seguidos-lista" className="rounded-sm text-sm text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring">
         {total === 1 ? "1 repo seguido" : `${total} repos seguidos`}
         {filtered ? " con este filtro" : ""}. Las métricas se miran cada 6 h; el README y las releases se vuelven a leer si el repo ha cambiado.
       </p>
@@ -154,10 +156,12 @@ export async function TrackedTab({ params }: { params: ListParams }) {
         «Dejar de seguir» afecta solo a ese repo: sus documentos se quitan en la próxima sincronización. Uno del catálogo no vuelve a entrar solo.
       </p>
       {repos.length === 0 && <p className="text-sm text-muted-foreground">No hay repos en esta vista.</p>}
+      <RowList stamp={randomUUID()} headingId="seguidos-lista">
       <ul className="flex flex-col">
         {repos.map((r) => (
-          <li key={r.id} className="flex flex-col gap-1.5 border-b py-2.5 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
-            <div className="flex min-w-0 flex-col gap-1">
+          <li key={r.id} data-row={r.id} className="flex flex-col gap-1.5 border-b py-2.5 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between lg:gap-x-4">
+            <RowNote row={r.id} at="start" />
+            <div className="flex min-w-0 flex-col gap-1 lg:flex-1">
               <div className="flex flex-wrap items-baseline gap-2">
                 <a href={r.html_url ?? `https://github.com/${r.full_name}`} rel="noopener noreferrer" className="min-w-0 font-medium break-all underline-offset-4 hover:underline">
                   {r.full_name}
@@ -179,14 +183,14 @@ export async function TrackedTab({ params }: { params: ListParams }) {
               )}
             </div>
             <div className="flex shrink-0 flex-wrap items-end gap-2 sm:gap-4">
-              <form action={updateRepoCategory} className="flex items-end gap-2">
+              <RowForm action={updateRepoCategory} name="updateRepoCategory" row={r.id} label={r.full_name} className="flex items-end gap-2">
                 <input type="hidden" name="id" value={r.id} />
                 <input type="hidden" name="return_to" value={here} />
                 <div className="flex flex-col gap-1.5">
                   <Label htmlFor={`cat-${r.id}`} className="sr-only">
                     Categoría
                   </Label>
-                  <NativeSelect id={`cat-${r.id}`} aria-label={`Categoría de ${r.full_name}`} name="category" defaultValue={r.category} size="sm">
+                  <NativeSelect data-row-focus id={`cat-${r.id}`} aria-label={`Categoría de ${r.full_name}`} name="category" defaultValue={r.category} size="sm">
                     {selectorOptions(cats.categories, r.category).map((c) => (
                       <NativeSelectOption key={c.slug} value={c.slug}>
                         {c.label}
@@ -197,8 +201,8 @@ export async function TrackedTab({ params }: { params: ListParams }) {
                 <SubmitButton size="sm" variant="outline" pendingText="Guardando…" aria-label={`Guardar categoría de ${r.full_name}`}>
                   Guardar
                 </SubmitButton>
-              </form>
-              <form action={untrackRepo} className="flex flex-wrap items-center gap-2">
+              </RowForm>
+              <RowForm action={untrackRepo} name="untrackRepo" row={r.id} label={r.full_name} className="flex flex-wrap items-center gap-2">
                 <input type="hidden" name="id" value={r.id} />
                 <input type="hidden" name="return_to" value={here} />
                 {/* SPEC012 / D4: no confirmation for what can be followed again. A catalog one never comes
@@ -221,11 +225,13 @@ export async function TrackedTab({ params }: { params: ListParams }) {
                     Dejar de seguir
                   </SubmitButton>
                 )}
-              </form>
+              </RowForm>
             </div>
+            <RowNote row={r.id} at="end" />
           </li>
         ))}
       </ul>
+      </RowList>
       <Pager page={page} size={TRACKED_PAGE_SIZE} total={total} href={(p) => trackedHref({ ...filters, page: p })} />
     </div>
   );

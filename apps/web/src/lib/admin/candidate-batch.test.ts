@@ -5,6 +5,7 @@ import {
   batchAction,
   batchSummary,
   heldReasonText,
+  sensitiveReason,
   keptForm,
   parseSelection,
   readRows,
@@ -100,5 +101,22 @@ describe("heldReasonText", () => {
     expect(heldReasonText("stars", null)).toBe("Pocas estrellas");
     expect(heldReasonText("lure", 50)).toBe("Posible cebo");
     expect(heldReasonText("unknown", 50)).toBe("Sin datos todavía");
+  });
+});
+
+describe("sensitiveReason", () => {
+  it("names the sensitive topics that found it", () => {
+    expect(sensitiveReason(["topic:ps5", "topic:ps5-jailbreak"], ["ps5-jailbreak"], false)).toBe(
+      "Es sensible porque lo encontró un tema sensible del descubrimiento (ps5-jailbreak).",
+    );
+  });
+
+  it("says when the mark comes from a catalog, also with a topic", () => {
+    expect(sensitiveReason(["catalog:x"], [], true)).toContain("en un catálogo");
+    expect(sensitiveReason(["topic:a", "catalog:x"], ["a"], true)).toContain(" y porque ");
+  });
+
+  it("does not make a reason up", () => {
+    expect(sensitiveReason(["topic:ps5"], [], false)).toContain("no consta el motivo");
   });
 });

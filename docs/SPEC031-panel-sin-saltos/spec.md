@@ -1,5 +1,5 @@
 # SPEC031 — Panel sin saltos
-Estado: approved   ·   Depende de: SPEC011, SPEC020, SPEC021, SPEC029, SPEC030
+Estado: in-progress   ·   Depende de: SPEC011, SPEC020, SPEC021, SPEC029, SPEC030
 
 ## Contexto
 Muchas acciones del panel sacan al administrador de donde está. "Editar" lleva a un formulario que queda debajo de toda la matriz, y otras acciones vuelven al principio de la página. El usuario pidió el 30-12-2026 revisar dónde conviene una ventana en lugar de ir de una sección a otra.

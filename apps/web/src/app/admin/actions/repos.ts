@@ -31,6 +31,13 @@ export async function approveCandidate(form: FormData) {
   const id = text(form, "id");
   const category = parseCategory(form, await categorySlugs(path, "active"));
   invalid(path, category);
+  const expected = text(form, "expected_state");
+  if (expected) {
+    const { data, error } = await supabase.from("github_candidates").select("state").eq("id", id).maybeSingle();
+    const message = dbError(error);
+    if (message) back(path, { error: message });
+    if ((data as { state: string } | null)?.state !== expected) back(path, { error: "No se ha cambiado nada: el candidato ya estaba resuelto." });
+  }
   const { error } = await supabase.rpc("admin_approve_candidate", { candidate_id: id, category: category.value });
   await finish(path, error, "Candidato aprobado: se ingerirá en la próxima sincronización de GitHub.", REPO_TAGS);
 }
@@ -174,8 +181,8 @@ export async function undoCandidateBatch(form: FormData) {
   return reportBack(path, { action: "undo", ...result, batchId: null });
 }
 
-/** A held sensitive candidate is decided on its own: `admin_ignore_batch` refuses the sensitive ones. */
-export async function ignoreHeldCandidate(form: FormData) {
+/** A sensitive candidate, pending or held, is decided on its own: `admin_ignore_batch` refuses them. */
+export async function ignoreSensitiveCandidate(form: FormData) {
   const supabase = await adminClient();
   const path = returnTo(form, "/admin/repos?estado=held");
   const ids = parseIds(form);

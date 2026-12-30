@@ -37,7 +37,8 @@ export function HashAnchor() {
     let stop: (() => void) | undefined;
     const onClick = (event: MouseEvent) => {
       const link = (event.target as Element).closest<HTMLAnchorElement>('a[href*="#"]');
-      if (!link || event.ctrlKey || event.metaKey || event.shiftKey || link.pathname !== window.location.pathname) return;
+      // A link that opens a window (SPEC031) goes nowhere.
+      if (!link || link.hasAttribute("aria-haspopup") || event.ctrlKey || event.metaKey || event.shiftKey || link.pathname !== window.location.pathname) return;
       const target = [...document.querySelectorAll<HTMLElement>(`[id="${CSS.escape(link.hash.slice(1))}"]`)].find(
         (el) => el.getClientRects().length > 0,
       );

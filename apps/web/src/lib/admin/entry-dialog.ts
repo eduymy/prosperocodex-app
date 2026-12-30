@@ -9,6 +9,15 @@ export const isPlainClick = (e: { button: number; ctrlKey: boolean; metaKey: boo
 /** `redirect()` of a server action called from code: the router already navigates, it is not a failure. */
 export const isRedirect = (error: unknown) => String((error as { digest?: unknown } | null)?.digest ?? "").startsWith("NEXT_REDIRECT");
 
+/**
+ * The form a link to the matrix page asks for: the same params the page takes from its URL, so the window and
+ * the page without JS show the same one.
+ */
+export const editorParams = (href: string): Record<string, string> => Object.fromEntries(new URL(href, "http://local").searchParams);
+
+/** What is said next to the row once its window has closed. */
+export const savedMessage = (creates: boolean, name: string) => `Entrada ${creates ? "creada" : "actualizada"}: ${name}.`;
+
 /** The query of the URL the matrix page would get after a rejected save: the dialog renders the form from it. */
 export function rejectedParams(path: string, error: string): Record<string, string> {
   const params = new URLSearchParams(path.split("?")[1] ?? "");

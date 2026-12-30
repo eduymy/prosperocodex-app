@@ -18,7 +18,7 @@ Que ninguna acción del panel pierda información sin avisar, y que Firmware y R
 ## Decisiones (aprobadas por el usuario el 28-12-2026)
 - **D1 — Reverificar con señales pendientes.** El botón "Reverificar hoy" se sustituye por un enlace a la señal, igual que en la cola de desfasadas, y el servidor también se niega.
 - **D2 — Editar con señales pendientes.** Se permite, porque es una corrección a propósito, pero el formulario avisa antes de guardar de cuántas señales dejarán de verse y las enlaza.
-- **D3 — Pendientes en el móvil.** La lista deja la casilla, el nombre, la descripción recortada y la actividad. Para aprobar uno se usa "Revisar", que abre ese candidato en su cola. En pantalla ancha no cambia nada.
+- **D3 — Pendientes en el móvil.** La lista deja la casilla, el nombre, la descripción recortada y la actividad. Para aprobar uno se usa "Revisar", que abre ese candidato en su cola. En pantalla ancha no cambia nada. *(Cambia con SPEC031: un sensible pendiente se decide también en su fila de Repos.)*
 
 ## Alcance
 **Dentro**: los siete puntos del contexto.
@@ -30,7 +30,7 @@ Que ninguna acción del panel pierda información sin avisar, y que Firmware y R
 - **RF2 — Reverificar y editar.** Según D1 y D2. La comprobación se hace en el servidor en el momento de guardar.
 - **RF3 — Página fuera de rango.** En las listas de candidatos se muestra la primera página con un aviso, igual que en el historial.
 - **RF4 — `/buscar` sin avisos.** La página se prerenderiza sin el aviso, sin cambiar los resultados, el filtro de fechas ni la caché.
-- **RF5 — "Nueva entrada" plegada.** Se abre al pulsarla, al editar, al llegar desde "Editar antes" y cuando hay un error, sin perder lo escrito.
+- **RF5 — "Nueva entrada" plegada.** Se abre al pulsarla, al editar, al llegar desde "Editar antes" y cuando hay un error, sin perder lo escrito. *(Cambia con SPEC031: se abre en una ventana.)*
 - **RF6 — Matriz en tarjetas.** En pantallas estrechas, cada entrada es una tarjeta con sus datos y sus botones a la vista. Es el mismo HTML con otra presentación, sin duplicar el contenido.
 - **RF7 — Pendientes compactos en el móvil.** Según D3.
 

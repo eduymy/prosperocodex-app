@@ -1,7 +1,9 @@
+import { randomUUID } from "node:crypto";
 import { Suspense } from "react";
 import { saveAlertSettings, saveAlertType, setAlertHidden } from "@/app/admin/actions/settings";
 import { Flash } from "@/components/admin/flash";
 import { AdminGate } from "@/components/admin/gate";
+import { RowForm, RowList, RowNote } from "@/components/admin/row-actions";
 import { SectionLink } from "@/components/admin/section-link";
 import { Advanced, CheckField, CheckGroup, FormError, SUMMARY, TextareaField, TextField } from "@/components/admin/settings/fields";
 import { readDraft } from "@/components/admin/settings/read-draft";
@@ -214,9 +216,11 @@ async function Alerts({ searchParams }: { searchParams: PageProps<"/admin/ajuste
       <section aria-labelledby="activas" className="flex flex-col gap-3">
         <h2 id="activas" className="text-lg font-semibold">Alertas activas</h2>
         <p className="text-sm text-muted-foreground">Ocultar una alerta la quita de la web; puedes volver a mostrarla.</p>
+        <RowList stamp={randomUUID()} headingId="activas">
         <ul className="flex flex-col">
           {(alerts.data as AlertRow[]).map((a) => (
-            <li key={a.dedupe_key} className="flex flex-wrap items-center justify-between gap-2 border-b py-2">
+            <li key={a.dedupe_key} data-row={a.dedupe_key} className="flex flex-wrap items-center justify-between gap-2 border-b py-2">
+              <RowNote row={a.dedupe_key} at="start" />
               <span className="text-sm">
                 <span className="text-xs font-medium">{(types.data as AlertType[]).find((t) => t.type === a.type)?.label ?? a.type}:</span>{" "}
                 <a href={a.source_url} rel="noopener noreferrer" className="underline-offset-4 hover:underline">
@@ -227,17 +231,19 @@ async function Alerts({ searchParams }: { searchParams: PageProps<"/admin/ajuste
                 </span>
                 {a.hidden && <Badge variant="outline" className="ml-1">Oculta</Badge>}
               </span>
-              <form action={setAlertHidden}>
+              <RowForm action={setAlertHidden} name="setAlertHidden" row={a.dedupe_key} label={a.title}>
                 <input type="hidden" name="dedupe_key" value={a.dedupe_key} />
                 <input type="hidden" name="hidden" value={String(!a.hidden)} />
-                <SubmitButton size="sm" variant="outline" pendingText={a.hidden ? "Mostrando…" : "Ocultando…"}>
+                <SubmitButton data-row-focus size="sm" variant="outline" pendingText={a.hidden ? "Mostrando…" : "Ocultando…"}>
                   {a.hidden ? "Mostrar" : "Ocultar"}
                   <span className="sr-only"> alerta {a.title}</span>
                 </SubmitButton>
-              </form>
+              </RowForm>
+              <RowNote row={a.dedupe_key} at="end" />
             </li>
           ))}
         </ul>
+        </RowList>
       </section>
     </>
   );

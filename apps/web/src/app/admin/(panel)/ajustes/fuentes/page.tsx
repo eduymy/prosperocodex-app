@@ -1,7 +1,9 @@
+import { randomUUID } from "node:crypto";
 import { Suspense } from "react";
 import { cancelChannelRequest, removeCatalog, removeChannel, requestChannel, saveCatalog, toggleChannel } from "@/app/admin/actions/settings";
 import { Flash } from "@/components/admin/flash";
 import { AdminGate } from "@/components/admin/gate";
+import { RowForm, RowList, RowNote } from "@/components/admin/row-actions";
 import { SectionLink } from "@/components/admin/section-link";
 import { CheckField, FormError, SelectField, SUMMARY, TextareaField, TextField } from "@/components/admin/settings/fields";
 import { readDraft } from "@/components/admin/settings/read-draft";
@@ -86,9 +88,11 @@ async function Sources({ searchParams }: { searchParams: PageProps<"/admin/ajust
       <section aria-labelledby="canales" className="flex flex-col gap-3">
         <h2 id="canales" className="text-lg font-semibold">Canales de YouTube</h2>
         <p className="text-sm text-muted-foreground">De los canales activos se leen los vídeos nuevos. Quitar un canal borra también sus vídeos y alertas.</p>
+        <RowList stamp={randomUUID()} headingId="canales">
         <ul className="flex flex-col">
           {(channels.data as Channel[]).map((c) => (
-            <li key={c.channel_id} className="flex flex-col gap-2 border-b py-3">
+            <li key={c.channel_id} data-row={c.channel_id} className="flex flex-col gap-2 border-b py-3">
+              <RowNote row={c.channel_id} at="start" />
               <p className="flex flex-wrap items-center gap-2">
                 <a href={`https://www.youtube.com/${c.handle}`} rel="noopener noreferrer" className="font-medium underline-offset-4 hover:underline">
                   {c.name}
@@ -101,15 +105,15 @@ async function Sources({ searchParams }: { searchParams: PageProps<"/admin/ajust
               <p className="text-xs">{c.review_note}</p>
               {c.last_error && <p className="text-xs text-destructive">Error: {c.last_error}</p>}
               <div className="flex flex-wrap items-center gap-3">
-                <form action={toggleChannel}>
+                <RowForm action={toggleChannel} name="toggleChannel" row={c.channel_id} label={c.name}>
                   <input type="hidden" name="channel_id" value={c.channel_id} />
                   <input type="hidden" name="enabled" value={String(!c.enabled)} />
-                  <SubmitButton size="sm" variant="outline" pendingText={c.enabled ? "Desactivando…" : "Activando…"}>
+                  <SubmitButton data-row-focus size="sm" variant="outline" pendingText={c.enabled ? "Desactivando…" : "Activando…"}>
                     {c.enabled ? "Desactivar" : "Activar"}
                     <span className="sr-only"> {c.name}</span>
                   </SubmitButton>
-                </form>
-                <form action={removeChannel}>
+                </RowForm>
+                <RowForm action={removeChannel} name="removeChannel" row={c.channel_id} label={c.name}>
                   <input type="hidden" name="channel_id" value={c.channel_id} />
                   <ConfirmDialog
                     size="sm"
@@ -121,32 +125,40 @@ async function Sources({ searchParams }: { searchParams: PageProps<"/admin/ajust
                     Quitar
                     <span className="sr-only"> {c.name}</span>
                   </ConfirmDialog>
-                </form>
+                </RowForm>
               </div>
+              <RowNote row={c.channel_id} at="end" />
             </li>
           ))}
         </ul>
+        </RowList>
+        {/* Also around the title: with the last request gone, what was done is still said. */}
+        <RowList stamp={randomUUID()} headingId="canales">
         {(requests.data as Request[]).length > 0 && (
           <>
             <h3 className="font-medium">Pendientes de resolver</h3>
             <ul className="flex flex-col gap-2">
               {(requests.data as Request[]).map((r) => (
-                <li key={r.handle} className="flex flex-wrap items-center gap-3 text-sm">
+                // Focused as a whole: its only button cancels the request.
+                <li key={r.handle} data-row={r.handle} data-row-focus tabIndex={-1} className="flex flex-wrap items-center gap-3 rounded-sm text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  <RowNote row={r.handle} at="start" />
                   <span>
                     {r.handle} ({r.name}) · pedido {formatDateTime(r.requested_at)}
                     {r.last_error && <span className="text-destructive"> · {r.last_error}</span>}
                   </span>
-                  <form action={cancelChannelRequest}>
+                  <RowForm action={cancelChannelRequest} name="cancelChannelRequest" row={r.handle} label={r.handle}>
                     <input type="hidden" name="handle" value={r.handle} />
                     <SubmitButton size="sm" variant="outline" pendingText="Cancelando…">
                       Cancelar<span className="sr-only"> {r.handle}</span>
                     </SubmitButton>
-                  </form>
+                  </RowForm>
+                  <RowNote row={r.handle} at="end" />
                 </li>
               ))}
             </ul>
           </>
         )}
+        </RowList>
         <Card>
           <CardContent>
             <form key={newChannel.draft?.nonce ?? ""} action={requestChannel} noValidate className="flex flex-col gap-4">
@@ -175,11 +187,13 @@ async function Sources({ searchParams }: { searchParams: PageProps<"/admin/ajust
       <section aria-labelledby="catalogos" className="flex flex-col gap-3">
         <h2 id="catalogos" className="text-lg font-semibold">Catálogos homebrew</h2>
         <p className="text-sm text-muted-foreground">Solo informativos: nunca se guardan ni se muestran enlaces de descarga.</p>
+        <RowList stamp={randomUUID()} headingId="catalogos">
         <ul className="flex flex-col gap-2">
           {(catalogs.data as Catalog[]).map((c) => {
             const state = formState(draft, formKey("catalog", c.id));
             return (
-              <li key={c.id} className="flex flex-col gap-1">
+              <li key={c.id} data-row={c.id} className="flex flex-col gap-1">
+                <RowNote row={c.id} at="start" />
                 <details key={state.draft?.nonce ?? ""} className="rounded-md border" open={!!state.draft}>
                   <summary className={SUMMARY}>
                     <span className="sr-only">Editar catálogo </span>
@@ -190,7 +204,7 @@ async function Sources({ searchParams }: { searchParams: PageProps<"/admin/ajust
                   </summary>
                   <div className="flex flex-col gap-4 border-t p-3">
                     <CatalogForm state={state} catalog={c} />
-                    <form action={removeCatalog} className="border-t pt-4">
+                    <RowForm action={removeCatalog} name="removeCatalog" row={c.id} label={c.name} className="border-t pt-4">
                       <input type="hidden" name="id" value={c.id} />
                       <ConfirmDialog
                         size="sm"
@@ -201,14 +215,16 @@ async function Sources({ searchParams }: { searchParams: PageProps<"/admin/ajust
                       >
                         Quitar catálogo {c.id}
                       </ConfirmDialog>
-                    </form>
+                    </RowForm>
                   </div>
                 </details>
                 {c.last_error && <p className="text-xs break-words text-destructive">✗ Error de {c.id}: {c.last_error}</p>}
+                <RowNote row={c.id} at="end" />
               </li>
             );
           })}
         </ul>
+        </RowList>
         <h3 className="font-medium">Nuevo catálogo</h3>
         <Card>
           <CardContent>

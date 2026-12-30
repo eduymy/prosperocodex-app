@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Suspense } from "react";
 import { DismissalsSection } from "@/components/admin/firmware/dismissals-section";
 import { EntryForm } from "@/components/admin/firmware/entry-form";
 import { MatrixSection } from "@/components/admin/firmware/matrix-section";
@@ -70,27 +69,30 @@ async function Firmware({ searchParams }: { searchParams: PageProps<"/admin/firm
   const today = todayMadrid();
   const staleDays = info?.stale_after_days ?? 30;
 
+  // SPEC031 / D4: a link asks for the form (also without JS). Above the matrix, not after scrolling through it.
+  const formAsked = ["editar", "nuevo", "cola"].some((name) => params[name] !== undefined);
+
   return (
     <div className="flex flex-col gap-8">
       <PendingLine />
+      {formAsked && <EntryForm params={params} entries={entries} signals={signals} repos={repos} categories={cats.categories} today={today} />}
       <MatrixSection entries={entries} signals={signals} categories={cats.categories} today={today} staleDays={staleDays} />
-      <EntryForm params={params} entries={entries} signals={signals} repos={repos} categories={cats.categories} today={today} />
       <DismissalsSection entries={entries} />
     </div>
   );
 }
 
-/** SPEC011 / RF7 — Firmware matrix: entries, the entry form and dismissals (SPEC020: the queues live in /admin/revisar). */
+/**
+ * SPEC011 / RF7 — Firmware matrix: entries, the entry form when a link asks for it and dismissals (SPEC020: the
+ * queues live in /admin/revisar). No <Suspense>: what streams into one needs JavaScript to be shown, and the
+ * form has to work without it (SPEC031 / D4). The panel already lets navigations block (`instant` in its layout).
+ */
 export default function FirmwarePage({ searchParams }: PageProps<"/admin/firmware">) {
   return (
     <>
       <h1 className="text-2xl font-semibold">Firmware</h1>
-      <Suspense fallback={null}>
-        <Flash searchParams={searchParams} />
-      </Suspense>
-      <Suspense fallback={<p className="text-sm text-muted-foreground">Cargando…</p>}>
-        <AdminGate>{() => <Firmware searchParams={searchParams} />}</AdminGate>
-      </Suspense>
+      <Flash searchParams={searchParams} />
+      <AdminGate>{() => <Firmware searchParams={searchParams} />}</AdminGate>
     </>
   );
 }

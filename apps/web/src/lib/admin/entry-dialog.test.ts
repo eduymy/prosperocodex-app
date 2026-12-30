@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { isPlainClick, isRedirect, isSignedOut, rejectedParams, withTimeout } from "./entry-dialog";
-import { rejectedEditHref, rejectedEditValues } from "./firmware";
+import { editorParams, isPlainClick, isRedirect, isSignedOut, rejectedParams, savedMessage, withTimeout } from "./entry-dialog";
+import { applyHref, confirmHref, rejectedEditHref, rejectedEditValues, type Detected } from "./firmware";
 import { fromQueue } from "./firmware-queue";
 
 const click = { button: 0, ctrlKey: false, metaKey: false, shiftKey: false, altKey: false, defaultPrevented: false };
@@ -55,5 +55,39 @@ describe("withTimeout", () => {
     expect(await first).toEqual({ late: true });
     answer(5);
     expect(await request).toBe(5);
+  });
+});
+
+describe("editorParams", () => {
+  it("takes the query of the link, without its anchor", () => expect(editorParams("/admin/firmware?editar=a%20b#editar")).toEqual({ editar: "a b" }));
+  it("asks for a blank new entry", () => expect(editorParams("/admin/firmware?nuevo=#editar")).toEqual({ nuevo: "" }));
+  it("keeps the data of a signal and the queue to go back to", () => {
+    const href = fromQueue(applyHref({ entry_id: "kstuff", firmware_min: null, firmware_max: 13.6, source_url: "https://x.test/r?a=1&b=2" }), "senales", "/admin/revisar/senales?pos=1");
+    expect(editorParams(href)).toEqual({
+      editar: "kstuff",
+      max: "13.60",
+      fuente: "https://x.test/r?a=1&b=2",
+      cola: "senales",
+      volver: "/admin/revisar/senales?pos=1",
+    });
+  });
+  it("keeps the proposed data of something detected", () => {
+    const detected = { repo_full_name: "o/tool", name: "tool", kind: "tools", firmware_min: 7, firmware_max: null, source_url: "https://x.test/r" } as Detected;
+    expect(editorParams(fromQueue(confirmHref(detected), "detectado", "/admin/revisar/detectado"))).toMatchObject({
+      nuevo: "tool",
+      nombre: "tool",
+      tipo: "tools",
+      repo: "o/tool",
+      min: "7.00",
+      max: "",
+      cola: "detectado",
+    });
+  });
+});
+
+describe("savedMessage", () => {
+  it("says what was done", () => {
+    expect(savedMessage(false, "kstuff")).toBe("Entrada actualizada: kstuff.");
+    expect(savedMessage(true, "kstuff")).toBe("Entrada creada: kstuff.");
   });
 });

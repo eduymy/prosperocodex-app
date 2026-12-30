@@ -1,5 +1,5 @@
 # SPEC029 — Qué revisar cuando sale un firmware
-Estado: in-progress   ·   Depende de: SPEC011, SPEC020, SPEC028
+Estado: done   ·   Depende de: SPEC011, SPEC020, SPEC028
 
 ## Contexto
 Cuando Sony publica un firmware hay que repasar a mano las herramientas cuyo máximo se queda por debajo, por si alguna ya lo admite. El panel solo ayuda si una release declara otro rango (cola de señales) o si el dato tiene más de 30 días (desfasadas). Con los datos del 30-12-2026, 25 de las 38 herramientas no llegan a la 14.42.

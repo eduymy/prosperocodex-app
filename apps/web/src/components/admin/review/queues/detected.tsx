@@ -1,16 +1,17 @@
-import Link from "next/link";
 import { confirmDetected, dismissDetected, undoDetectedDismissal, undoDetectedEntry } from "@/app/admin/actions/firmware";
+import { EntryEdit } from "@/components/admin/firmware/entry-edit";
 import { DECISION, defineQueue } from "@/components/admin/review/queue";
 import { DismissForm } from "@/components/admin/review/queues/dismiss-form";
 import { LatestRelease } from "@/components/admin/review/queues/latest-release";
 import { TONE_CLASSES } from "@/components/status-badge";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { confirmHref, DETECTED_COLUMNS, dismissalNote, formatRange, todayMadrid, type Detected } from "@/lib/admin/firmware";
 import { detectedEntryFields, detectedFingerprint, fromQueue } from "@/lib/admin/firmware-queue";
 import { formatDate } from "@/lib/admin/format";
 import { fetchAll, sortDetected } from "@/lib/admin/review";
+import { cn } from "@/lib/utils";
 
 /** A detected repo and the matrix identifiers already taken, which decide the one it would get. */
 type PendingDetected = Detected & { takenIds: string[] };
@@ -100,11 +101,15 @@ export const detectedQueue = defineQueue<PendingDetected>({
               Confirmar<span className="sr-only"> {d.repo_full_name}</span>
             </SubmitButton>
           </form>
-          <Button asChild size="lg" variant="outline" className={DECISION}>
-            <Link href={fromQueue(confirmHref(d, d.takenIds), ctx.queue, ctx.returnTo)}>
-              Editar antes<span className="sr-only"> de confirmar {d.repo_full_name}</span>
-            </Link>
-          </Button>
+          <EntryEdit
+            id={d.repo_full_name}
+            name={d.repo_full_name}
+            creates
+            href={fromQueue(confirmHref(d, d.takenIds), ctx.queue, ctx.returnTo)}
+            className={cn(buttonVariants({ size: "lg", variant: "outline" }), DECISION)}
+          >
+            Editar antes<span className="sr-only"> de confirmar {d.repo_full_name}</span>
+          </EntryEdit>
         </div>
         <DismissForm
           action={dismissDetected}

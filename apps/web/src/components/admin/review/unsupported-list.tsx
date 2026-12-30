@@ -34,8 +34,6 @@ type Row = ReviewRow & { stale: boolean };
 const editOf = (row: Row) => ({
   id: row.id,
   name: row.name,
-  queue: UNSUPPORTED_SLUG as typeof UNSUPPORTED_SLUG,
-  returnTo: PATH,
   href: fromQueue(`/admin/firmware?editar=${encodeURIComponent(row.id)}#editar`, UNSUPPORTED_SLUG, PATH),
 });
 

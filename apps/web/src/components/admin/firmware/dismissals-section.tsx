@@ -1,5 +1,8 @@
+import { randomUUID } from "node:crypto";
 import { restoreDetected, restoreFirmwareSignal } from "@/app/admin/actions/firmware";
 import type { Entry } from "@/components/admin/firmware/types";
+import { RowForm, RowList, RowNote } from "@/components/admin/row-actions";
+import type { RowActionName } from "@/app/admin/actions/row";
 import { Card, CardContent } from "@/components/ui/card";
 import { SubmitButton } from "@/components/ui/submit-button";
 import {
@@ -22,16 +25,19 @@ function DismissalList({
   empty,
   items,
   action,
+  name,
 }: {
   id: string;
   title: string;
   empty: string;
   items: DismissalItem[];
   action: (form: FormData) => Promise<void>;
+  name: RowActionName;
 }) {
   return (
     <div className="flex flex-col gap-2">
       <h3 id={id} className="font-medium">{title} ({items.length})</h3>
+      <RowList stamp={randomUUID()} headingId={id}>
       {items.length === 0 ? (
         <p className="text-sm text-muted-foreground">{empty}</p>
       ) : (
@@ -39,8 +45,9 @@ function DismissalList({
           <CardContent>
             <ul aria-labelledby={id} className="flex flex-col">
               {items.map((item) => (
-                <li key={item.key} className="flex flex-col items-start gap-2 border-t py-3 first:border-t-0 sm:flex-row sm:justify-between sm:gap-4">
-                  <div className="flex min-w-0 flex-col gap-1 text-sm wrap-anywhere">
+                <li key={item.key} data-row={item.key} className="flex flex-col items-start gap-2 border-t py-3 first:border-t-0 sm:flex-row sm:flex-wrap sm:justify-between sm:gap-x-4">
+                  <RowNote row={item.key} at="start" />
+                  <div className="flex min-w-0 flex-col gap-1 text-sm wrap-anywhere sm:flex-1">
                     <p className="font-medium">{item.name}</p>
                     <p>
                       {item.what} ·{" "}
@@ -56,20 +63,22 @@ function DismissalList({
                     <p>Motivo: {item.reason}</p>
                     <p className="text-muted-foreground">Descartado {formatDateTime(item.dismissedAt)}</p>
                   </div>
-                  <form action={action}>
+                  <RowForm action={action} name={name} row={item.key} label={item.name}>
                     {Object.entries(item.fields).map(([name, value]) => (
                       <input key={name} type="hidden" name={name} value={value} />
                     ))}
-                    <SubmitButton size="sm" variant="outline" pendingText="Restaurando…">
+                    <SubmitButton data-row-focus size="sm" variant="outline" pendingText="Restaurando…">
                       Restaurar<span className="sr-only"> {item.restoreLabel}</span>
                     </SubmitButton>
-                  </form>
+                  </RowForm>
+                  <RowNote row={item.key} at="end" />
                 </li>
               ))}
             </ul>
           </CardContent>
         </Card>
       )}
+      </RowList>
     </div>
   );
 }
@@ -116,6 +125,7 @@ export async function DismissalsSection({ entries }: { entries: Entry[] }) {
         empty="No hay señales descartadas."
         items={signalDismissalItems(signals, names, (docsRes?.data ?? []) as DismissedDoc[])}
         action={restoreFirmwareSignal}
+        name="restoreFirmwareSignal"
       />
       <DismissalList
         id="descartes-detectado"
@@ -123,6 +133,7 @@ export async function DismissalsSection({ entries }: { entries: Entry[] }) {
         empty="No hay nada detectado descartado."
         items={detectedDismissalItems((detectedRes.data ?? []) as unknown as DetectedDismissalRow[])}
         action={restoreDetected}
+        name="restoreDetected"
       />
     </section>
   );

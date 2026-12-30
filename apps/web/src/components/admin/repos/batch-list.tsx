@@ -1,20 +1,18 @@
 import { TriangleAlert } from "lucide-react";
-import Link from "next/link";
-import { decideCandidates, ignoreHeldCandidate } from "@/app/admin/actions/repos";
-import { ApproveForm } from "@/components/admin/repos/approve-form";
+import { randomUUID } from "node:crypto";
+import { decideCandidates } from "@/app/admin/actions/repos";
 import { BatchBar } from "@/components/admin/repos/batch-bar";
 import { CandidateSearch, loadCandidates, OutOfRange, Pager, type Candidate, type ListParams } from "@/components/admin/repos/candidate-data";
 import { readBatchReport } from "@/components/admin/repos/batch-report";
+import { IgnoreReason } from "@/components/admin/repos/ignore-reason";
+import { SensitiveDecision } from "@/components/admin/repos/sensitive-decision";
+import { RowList, RowNote } from "@/components/admin/row-actions";
 import { TONE_CLASSES } from "@/components/status-badge";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
-import { SubmitButton } from "@/components/ui/submit-button";
 import { BATCH_PAGE_SIZE, categoryField, heldReasonText, LURE_WARNING } from "@/lib/admin/candidate-batch";
-import { IGNORE_REASONS, OTHER_REASON } from "@/lib/admin/candidate-review";
 import { formatDate } from "@/lib/admin/format";
-import { reviewHref } from "@/lib/admin/review";
 import { getAdminSupabase } from "@/lib/admin/supabase";
 import { preselectedSlug, suggestionText } from "@/lib/category-suggestion";
 
@@ -27,9 +25,10 @@ function About({ c, held, minStars }: { c: Candidate; held: boolean; minStars: n
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-0.5 wrap-anywhere">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <a href={c.html_url ?? `https://github.com/${c.full_name}`} rel="noopener noreferrer" className="min-w-0 py-0.5 font-medium underline underline-offset-4">
+        <a href={c.html_url ?? `https://github.com/${c.full_name}`} target="_blank" rel="noopener noreferrer" className="min-w-0 py-0.5 font-medium underline underline-offset-4">
           <span className="font-normal text-muted-foreground">{c.full_name.slice(0, slash)}</span>
           {c.full_name.slice(slash)}
+          <span className="sr-only"> (se abre en otra pestaña)</span>
         </a>
         {c.sensitive && (
           <Badge className={TONE_CLASSES.warning}>
@@ -51,7 +50,8 @@ function About({ c, held, minStars }: { c: Candidate; held: boolean; minStars: n
           <span>{LURE_WARNING}</span>
         </p>
       )}
-      <p className="line-clamp-2 text-sm" title={c.description ?? undefined}>
+      {/* An open sensitive one shows it whole inside. */}
+      <p className="line-clamp-2 text-sm group-has-[details[open]]/row:hidden" title={c.description ?? undefined}>
         {c.description ?? <span className="text-muted-foreground">Sin descripción.</span>}
       </p>
       <p className="flex gap-1 text-xs text-muted-foreground">
@@ -63,42 +63,6 @@ function About({ c, held, minStars }: { c: Candidate; held: boolean; minStars: n
           {c.matched_by.join(", ") || "—"}
         </span>
       </p>
-    </div>
-  );
-}
-
-/**
- * The frequent reasons of the queue plus "Otro", whose text shows with CSS (works without JS). In the bar
- * (no `name`) the labels sit beside their field and are only read out on a phone.
- */
-function IgnoreReason({ id, chosen, other, name }: { id: string; chosen?: string; other?: string; name?: string }) {
-  const suffix = name ? <span className="sr-only"> de {name}</span> : null;
-  const field = name ? "flex w-full max-w-xs flex-col gap-1" : "flex w-full items-center gap-2 sm:w-auto";
-  const label = name ? "text-xs" : "text-xs max-sm:sr-only";
-  return (
-    <div className={`group/reason flex min-w-0 flex-1 flex-wrap items-end gap-2 ${name ? "basis-48" : "basis-32"}`}>
-      <div className={field}>
-        <Label htmlFor={`${id}-reason`} className={label}>
-          Motivo para ignorar{suffix}
-        </Label>
-        <NativeSelect id={`${id}-reason`} name="reason_choice" defaultValue={chosen ?? ""} size="sm" className={name ? "w-full" : "w-full sm:w-64"}>
-          <NativeSelectOption value="">{name ? "Elige un motivo…" : "Motivo para ignorar…"}</NativeSelectOption>
-          {IGNORE_REASONS.map((reason) => (
-            <NativeSelectOption key={reason} value={reason}>
-              {reason}
-            </NativeSelectOption>
-          ))}
-          <NativeSelectOption value={OTHER_REASON} data-other>
-            Otro
-          </NativeSelectOption>
-        </NativeSelect>
-      </div>
-      <div className={`hidden group-has-[[data-other]:checked]/reason:flex ${name ? "w-full max-w-xs flex-col gap-1" : "w-full items-center gap-2 sm:w-64"}`}>
-        <Label htmlFor={`${id}-other`} className={`${label} shrink-0`}>
-          Otro motivo{suffix}
-        </Label>
-        <Input id={`${id}-other`} name="reason_other" defaultValue={other} maxLength={300} placeholder={name ? undefined : "Escribe el motivo"} className="h-7" />
-      </div>
     </div>
   );
 }
@@ -127,11 +91,19 @@ export async function BatchList({ state, params }: { state: "pending" | "held"; 
   const batch = rows.filter((c) => !c.sensitive);
   const offered = categoryOptions.map((o) => o.slug);
 
+  // The topics of the sensitive groups, to say why each one is marked.
+  let sensitiveTopics: string[] = [];
+  if (sensitive.length > 0) {
+    const supabase = await getAdminSupabase();
+    const { data } = await supabase.from("github_topic_groups").select("topics").eq("sensitive", true);
+    sensitiveTopics = ((data ?? []) as { topics: string[] }[]).flatMap((g) => g.topics);
+  }
+
   return (
     <div className="flex flex-col gap-4">
       <CandidateSearch state={state} q={list.q} />
       <OutOfRange list={list} />
-      <p className="text-sm text-muted-foreground">
+      <p id="candidatos-lista" className="rounded-sm text-sm text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring">
         {total === 1 ? "1 candidato" : `${total} candidatos`}
         {held
           ? `. No cuentan como pendientes: entran solos en la cola ${minStars === null ? "al llegar al mínimo de estrellas" : `al llegar a ${minStars} estrellas`}, salvo los posibles cebos.`
@@ -140,48 +112,38 @@ export async function BatchList({ state, params }: { state: "pending" | "held"; 
 
       {rows.length === 0 && <p className="text-sm text-muted-foreground">No hay candidatos en esta vista.</p>}
 
-      {sensitive.length > 0 && (
-        <section aria-labelledby="sensibles" className="flex flex-col gap-2">
-          <h3 id="sensibles" className="text-base font-semibold">
-            Sensibles: se deciden de uno en uno
-          </h3>
-          <p className="text-sm text-muted-foreground">Antes de aprobarlos, comprueba que no enlazan juegos ni PKGs.</p>
-          <ul className="flex flex-col border-t">
-            {sensitive.map((c) => (
-              <li key={c.id} className="flex flex-col gap-3 border-b py-3">
-                <About c={c} held={held} minStars={minStars} />
-                {held ? (
-                  <div className="flex flex-col gap-3">
-                    <ApproveForm c={c} here={here} match={matches.get(c.id) ?? null} categoryOptions={categoryOptions} />
-                    <form action={ignoreHeldCandidate} className="flex flex-wrap items-end gap-2">
-                      <input type="hidden" name="id" value={c.id} />
-                      <input type="hidden" name="return_to" value={here} />
-                      <IgnoreReason id={`held-${c.id}`} name={c.full_name} />
-                      <SubmitButton size="sm" variant="outline" pendingText="Ignorando…" aria-label={`Ignorar ${c.full_name}`}>
-                        Ignorar
-                      </SubmitButton>
-                    </form>
-                  </div>
-                ) : (
-                  <div>
-                    <Link
-                      href={reviewHref("candidatos", { pos: 0, item: c.id })}
-                      prefetch={false}
-                      className="inline-flex min-h-6 items-center rounded-sm text-sm underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                      Decidir este<span className="sr-only">: {c.full_name}</span> →
-                    </Link>
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      {/* Outside the condition: what was done with the last one is still said once it is gone. */}
+      <RowList stamp={randomUUID()} headingId="candidatos-lista">
+        {sensitive.length > 0 && (
+          <section aria-labelledby="sensibles" className="flex flex-col gap-2">
+            <h3 id="sensibles" className="text-base font-semibold">
+              Sensibles: se deciden de uno en uno
+            </h3>
+            <p className="text-sm text-muted-foreground">Antes de aprobarlos, comprueba que no enlazan juegos ni PKGs.</p>
+            <ul className="flex flex-col border-t">
+              {sensitive.map((c) => (
+                <li key={c.id} data-row={c.id} className="group/row flex flex-col gap-2 border-b py-3">
+                  <RowNote row={c.id} at="start" />
+                  <About c={c} held={held} minStars={minStars} />
+                  <SensitiveDecision
+                    c={c}
+                    here={here}
+                    match={matches.get(c.id) ?? null}
+                    categoryOptions={categoryOptions}
+                    sensitiveTopics={sensitiveTopics}
+                  />
+                  <RowNote row={c.id} at="end" />
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </RowList>
 
       {batch.length > 0 && (
-        // Remounted after each batch, so no tick or choice carries over by accident.
-        <form key={`${report?.nonce ?? ""}|${here}`} id={FORM} action={decideCandidates} className="flex flex-col gap-3">
+        // Remounted after each batch, so no tick or choice carries over by accident. By the URL and not by the
+        // report, whose cookie expires: deciding a sensitive one must not clear what is ticked.
+        <form key={`${params.lote ?? ""}|${here}`} id={FORM} action={decideCandidates} className="flex flex-col gap-3">
           <input type="hidden" name="return_to" value={here} />
           <ul aria-label="Candidatos para decidir en bloque" className="flex flex-col border-t">
             {batch.map((c) => {

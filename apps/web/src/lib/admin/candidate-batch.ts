@@ -102,3 +102,16 @@ export function batchSummary({ action, done, failed, error }: Pick<BatchReport, 
   const later = action === "approve" && done > 0 ? " Se ingerirán en la próxima sincronización de GitHub." : "";
   return `${head}${tail}.${later}`;
 }
+
+/**
+ * SPEC031 / RF3 — Why a candidate is marked as sensitive, from what was stored: the topics that found it
+ * and the mark of the catalog. The settings may have changed since, so it can be unknown.
+ */
+export function sensitiveReason(matchedBy: readonly string[], sensitiveTopics: readonly string[], fromCatalog: boolean): string {
+  const topics = matchedBy.flatMap((m) => (m.startsWith("topic:") && sensitiveTopics.includes(m.slice(6)) ? [m.slice(6)] : []));
+  const why = [
+    ...(topics.length > 0 ? [`lo encontró un tema sensible del descubrimiento (${topics.join(", ")})`] : []),
+    ...(fromCatalog ? ["en un catálogo es de una categoría sensible o usa un término sensible"] : []),
+  ];
+  return why.length > 0 ? `Es sensible porque ${why.join(" y porque ")}.` : "Se marcó como sensible al descubrirlo; con los ajustes de hoy no consta el motivo.";
+}

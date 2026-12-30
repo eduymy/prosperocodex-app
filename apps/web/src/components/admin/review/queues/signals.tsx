@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { applyFirmwareSignal, dismissFirmwareSignal, undoSignalDismissal } from "@/app/admin/actions/firmware";
+import { EntryEdit } from "@/components/admin/firmware/entry-edit";
 import { DECISION, defineQueue } from "@/components/admin/review/queue";
 import { DismissForm } from "@/components/admin/review/queues/dismiss-form";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { applyHref, formatRange, todayMadrid } from "@/lib/admin/firmware";
 import { fromQueue, newerSignal, signalEntryFields, signalFingerprint, type MatrixRow } from "@/lib/admin/firmware-queue";
@@ -11,6 +12,7 @@ import { formatDate, formatDateTime } from "@/lib/admin/format";
 import { fetchAll, reviewHref, signalKey } from "@/lib/admin/review";
 import { parse } from "@/lib/firmware";
 import { STATE_LABELS, type Signal } from "@/lib/radar";
+import { cn } from "@/lib/utils";
 
 export type PendingSignal = Signal & { entry: MatrixRow | null; newer: Signal | null };
 
@@ -112,11 +114,14 @@ export const signalQueue = defineQueue<PendingSignal>({
                 </SubmitButton>
               </form>
             )}
-            <Button asChild size="lg" variant="outline" className={DECISION}>
-              <Link href={fromQueue(applyHref(s), ctx.queue, ctx.returnTo)}>
-                Editar antes<span className="sr-only"> de aplicar la señal a {name}</span>
-              </Link>
-            </Button>
+            <EntryEdit
+              id={s.entry_id}
+              name={name}
+              href={fromQueue(applyHref(s), ctx.queue, ctx.returnTo)}
+              className={cn(buttonVariants({ size: "lg", variant: "outline" }), DECISION)}
+            >
+              Editar antes<span className="sr-only"> de aplicar la señal a {name}</span>
+            </EntryEdit>
           </div>
         )}
         <DismissForm

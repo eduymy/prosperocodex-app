@@ -26,6 +26,7 @@ export type Candidate = {
   state: CandidateState;
   ignored_reason: string | null;
   held_reason: string | null;
+  catalog_exception: boolean;
 };
 
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
@@ -47,7 +48,7 @@ export async function loadCandidates(state: CandidateState, params: ListParams, 
     const { from, to } = pageOf(String(page), size);
     const query = supabase
       .from("github_candidates")
-      .select("id, full_name, description, html_url, stars, pushed_at, topics, matched_by, sensitive, state, ignored_reason, held_reason", { count: "exact" })
+      .select("id, full_name, description, html_url, stars, pushed_at, topics, matched_by, sensitive, state, ignored_reason, held_reason, catalog_exception", { count: "exact" })
       .eq("state", state)
       .order("sensitive", { ascending: false })
       .order("stars", { ascending: false, nullsFirst: false })

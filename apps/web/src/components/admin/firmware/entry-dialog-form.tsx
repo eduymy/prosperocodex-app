@@ -5,7 +5,7 @@ import { createContext, useContext, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 
 /** What the dialog actions return: the form to show, why it was rejected, or the name of what was saved. */
-export type EditorResult = { form: ReactNode | null; error: ReactNode | null; saved?: { name: string } };
+export type EditorResult = { form: ReactNode | null; error: ReactNode | null; saved?: { id: string; name: string } };
 export type SaveEntry = (data: FormData) => Promise<EditorResult>;
 
 export const EntryDialogContext = createContext<{

@@ -45,7 +45,7 @@ type Props = {
   repos: string[];
   categories: RepoCategory[];
   today: string;
-  /** SPEC029 / D6 — Inside the dialog of an existing entry: no heading, and saved without leaving the page. */
+  /** SPEC029 / D6 — Inside a dialog: no heading, and saved without leaving the page. */
   dialog?: { save: SaveEntry };
 };
 
@@ -108,12 +108,10 @@ export function EntryForm({ params, entries, signals, repos, categories, today, 
   // SPEC021 / D2: what saving this edit would hide.
   const entrySignals = editing ? signals.filter((s) => s.entry_id === editing.id) : [];
   const warning = editSignalsWarning(entrySignals, defaults.verified, appliedUrl);
-  // SPEC021 / RF5: folded unless something brought the admin to the form. A rejected save always carries `editar` or `nuevo`.
-  const open = editId !== undefined || isPrefill || queue !== null;
 
   // A rejected save: the focus goes to the field the message names, which says it too (WCAG 3.3.1).
   const error = first(params.error);
-  const badField = error && open ? (queueErrorField(error) ?? (error.startsWith("Ya existe") ? "id" : undefined)) : undefined;
+  const badField = error ? (queueErrorField(error) ?? (error.startsWith("Ya existe") ? "id" : undefined)) : undefined;
   const errorId = dialog ? "dialog-editar-error" : "editar-error";
   const invalid = badField
     ? {
@@ -124,8 +122,9 @@ export function EntryForm({ params, entries, signals, repos, categories, today, 
     : undefined;
 
   const heading = (
-    <h2 id="editar-titulo" className="inline text-lg font-semibold wrap-anywhere">{editing ? `Editar ${editing.name}` : "Nueva entrada"}</h2>
+    <h2 id="editar-titulo" className="text-lg font-semibold wrap-anywhere">{editing ? `Editar ${editing.name}` : "Nueva entrada"}</h2>
   );
+  const submitLabel = editing ? "Guardar cambios" : "Crear entrada";
   // From the dialog, a link must not take what was typed with it.
   const linkTarget = dialog ? "_blank" : undefined;
   const newTab = dialog && <span className="sr-only"> (se abre en otra pestaña)</span>;
@@ -147,7 +146,8 @@ export function EntryForm({ params, entries, signals, repos, categories, today, 
           repos={repos}
           categories={categories}
           readOnlyId={!!editing}
-          openMore={isMoreFieldsError(error) || (!!editId && !editing)}
+          // A blank new entry has to be given an identifier and a name: they are not left folded.
+          openMore={isMoreFieldsError(error) || (!!editId && !editing) || (!editing && !defaults.id)}
           invalid={invalid}
         />
         {editing && warning && (
@@ -163,13 +163,13 @@ export function EntryForm({ params, entries, signals, repos, categories, today, 
         {/* In the dialog the buttons stay at hand while the fields scroll. */}
         <div className={dialog ? "sticky bottom-0 -mx-4 flex flex-wrap gap-2 border-t bg-popover px-4 py-3 sm:col-span-2 [&>*]:h-auto [&>*]:min-h-8 [&>*]:max-w-full [&>*]:whitespace-normal" : "flex gap-2 sm:col-span-2"}>
           {dialog ? (
-            <EntryDialogSubmit>Guardar cambios</EntryDialogSubmit>
+            <EntryDialogSubmit>{submitLabel}</EntryDialogSubmit>
           ) : (
-            <SubmitButton pendingText={editing ? "Guardando…" : "Creando…"}>{editing ? "Guardar cambios" : "Crear entrada"}</SubmitButton>
+            <SubmitButton pendingText={editing ? "Guardando…" : "Creando…"}>{submitLabel}</SubmitButton>
           )}
           {dialog ? (
             <EntryDialogCancel />
-          ) : (editing || queue) && (
+          ) : (
             <Button asChild variant="outline">
               <Link href={queue ? backToQueue(queue, returnTo) : "/admin/firmware"}>Cancelar</Link>
             </Button>
@@ -181,7 +181,7 @@ export function EntryForm({ params, entries, signals, repos, categories, today, 
   const notices = (
     <>
       {editId && !editing && <p role="alert">No existe la entrada «{editId}».</p>}
-      {isPrefill && !params.error && (
+      {prefill && !params.error && (
         <p role="status" className="text-sm text-muted-foreground">
           Formulario rellenado desde lo detectado, con la fecha de hoy y el estado «Funciona».{" "}
           {defaults.min || defaults.max ? "Revisa la fuente y el rango" : "Completa el rango de firmware (mínimo, máximo o los dos)"} y pulsa Crear entrada; no se ha guardado
@@ -236,20 +236,10 @@ export function EntryForm({ params, entries, signals, repos, categories, today, 
   if (dialog) return body;
 
   return (
-    // Focusable so that "Editar" in a row leaves the keyboard here (see `HashAnchor`).
+    // Focusable so that a link to `#editar` leaves the keyboard here (see `HashAnchor`).
     <section aria-labelledby="editar-titulo" id="editar" tabIndex={-1} className="scroll-mt-4 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring">
-      {/* Only the idle "Nueva entrada" folds: with a form in use, "Editar" in its row always lands on it open. */}
-      {open ? (
-        <>
-          {heading}
-          {body}
-        </>
-      ) : (
-        <details>
-          <summary className="cursor-pointer rounded-sm py-1 outline-none focus-visible:ring-2 focus-visible:ring-ring">{heading}</summary>
-          {body}
-        </details>
-      )}
+      {heading}
+      {body}
     </section>
   );
 }

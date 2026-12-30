@@ -7,4 +7,4 @@ Hay migración: despliegue en dos pasos.
 - [x] **T3 — Revisión de diseño** (`ux-design`, después de T2; RNF2; CA3).
 - [x] **T4 — Pruebas** (`qa`, después de `/code-review`; CA2, CA3).
 - [x] **T4b — "Corregir" en una ventana** (`frontend`; D6, RNF2; CA2): guardar, errores y cancelar sin salir de la lista ni perder lo marcado.
-- [ ] **T5 — Despliegue y cierre** (orquestador y usuario; CA4): migración con `migrate`, web, prueba del usuario, y skills y docs al día.
+- [x] **T5 — Despliegue y cierre** (orquestador y usuario; CA4): migración con `migrate`, web, prueba del usuario, y skills y docs al día.

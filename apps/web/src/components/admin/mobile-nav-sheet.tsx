@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, type RefObject } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef, type RefObject } from "react";
 import { PanelNav } from "@/components/admin/panel-nav";
 import { Logo } from "@/components/brand/logo";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
@@ -17,6 +18,14 @@ export function MobileNavSheet({
   triggerRef: RefObject<HTMLButtonElement | null>;
 }) {
   const contentRef = useRef<HTMLDivElement>(null);
+  const pathname = usePathname();
+  const shownPath = useRef(pathname);
+  // Closed once the section has arrived: until then its link says it is loading.
+  useEffect(() => {
+    if (shownPath.current === pathname) return;
+    shownPath.current = pathname;
+    onOpenChange(false);
+  }, [pathname, onOpenChange]);
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent

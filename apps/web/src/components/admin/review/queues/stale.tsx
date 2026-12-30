@@ -1,15 +1,17 @@
 import Link from "next/link";
 import { confirmStaleEntry } from "@/app/admin/actions/firmware";
+import { EntryEdit } from "@/components/admin/firmware/entry-edit";
 import type { Entry } from "@/components/admin/firmware/types";
 import { DECISION, defineQueue } from "@/components/admin/review/queue";
 import { StatusBadge } from "@/components/status-badge";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { formatRange, isStale, todayMadrid } from "@/lib/admin/firmware";
 import { entryFingerprint, fromQueue, pendingSignalsText } from "@/lib/admin/firmware-queue";
 import { formatDate } from "@/lib/admin/format";
 import { fetchAll, reviewHref, signalKey } from "@/lib/admin/review";
 import { categoryLabel, categoryMap, type RepoCategory } from "@/lib/categories";
+import { cn } from "@/lib/utils";
 
 type StaleEntry = Entry & { kindLabel: string; signals: { entry_id: string; source_url: string }[] };
 
@@ -86,11 +88,14 @@ export const staleQueue = defineQueue<StaleEntry>({
             </SubmitButton>
           </form>
         )}
-        <Button asChild size="lg" variant="outline" className={DECISION}>
-          <Link href={fromQueue(`/admin/firmware?editar=${encodeURIComponent(e.id)}#editar`, ctx.queue, ctx.returnTo)}>
-            Editar<span className="sr-only"> {e.name}</span>
-          </Link>
-        </Button>
+        <EntryEdit
+          id={e.id}
+          name={e.name}
+          href={fromQueue(`/admin/firmware?editar=${encodeURIComponent(e.id)}#editar`, ctx.queue, ctx.returnTo)}
+          className={cn(buttonVariants({ size: "lg", variant: "outline" }), DECISION)}
+        >
+          Editar<span className="sr-only"> {e.name}</span>
+        </EntryEdit>
       </div>
     </div>
   ),
