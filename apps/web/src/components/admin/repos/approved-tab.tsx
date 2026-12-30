@@ -1,5 +1,6 @@
 import { unapproveCandidate } from "@/app/admin/actions/repos";
-import { CandidateList, type ListParams } from "@/components/admin/repos/candidate-list";
+import type { ListParams } from "@/components/admin/repos/candidate-data";
+import { CandidateList } from "@/components/admin/repos/candidate-list";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SubmitButton } from "@/components/ui/submit-button";

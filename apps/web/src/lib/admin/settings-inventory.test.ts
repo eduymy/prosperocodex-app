@@ -39,7 +39,15 @@ const CASES: [name: string, parse: (form: Form) => Result<unknown>, values: Reco
   ],
   ["topic group", parseTopicGroup, { name: "ps5", topics: "ps5", sensitive: "on", enabled: "on" }],
   ["text query", parseTextQuery, { query: "ps5", enabled: "on" }],
-  ["discovery", parseDiscoverySettings, same("1", "max_age_days max_results_per_query min_stars summary_limit")],
+  [
+    "discovery",
+    parseDiscoverySettings,
+    {
+      ...same("1", "max_age_days max_results_per_query min_stars summary_limit queue_min_stars"),
+      sensitive_terms: "store",
+      lure_phrases: "pre-configured setup",
+    },
+  ],
   ["alert type", parseAlertType, { label: "A", enabled: "on", keywords: "", weight: "1" }],
   [
     "alert settings",

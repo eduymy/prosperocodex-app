@@ -4,6 +4,7 @@ import { AlertTriangle } from "lucide-react";
 import { Suspense } from "react";
 import { CategoryTabs } from "@/components/ranking/category-tabs";
 import { RankingList } from "@/components/ranking/ranking-list";
+import { RankingPager } from "@/components/ranking/ranking-pager";
 import { ScoreExplainer } from "@/components/ranking/score-explainer";
 import { SiteHeader } from "@/components/site-header";
 import { getActivityTrends } from "@/lib/get-activity-trend";
@@ -11,7 +12,7 @@ import { getCategories } from "@/lib/get-categories";
 import { getRankingRows } from "@/lib/get-ranking";
 import { getScoreSettings } from "@/lib/get-score-settings";
 import { categoryLabel, categoryMap } from "@/lib/categories";
-import { buildRanking, categoryTabs, parseCategory } from "@/lib/ranking";
+import { buildRanking, categoryTabs, paginate, parseCategory } from "@/lib/ranking";
 
 export const metadata: Metadata = {
   title: "Ranking · Prospero Codex",
@@ -21,7 +22,7 @@ export const metadata: Metadata = {
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 async function RankingContent({ searchParams }: Props) {
-  const param = (await searchParams).categoria;
+  const { categoria: param, pagina } = await searchParams;
   const [result, scoreSettings, categories] = await Promise.all([getRankingRows(), getScoreSettings(), getCategories()]);
   await io(); // "hace X" must be computed per request, not baked into the shell
   const now = new Date();
@@ -43,8 +44,9 @@ async function RankingContent({ searchParams }: Props) {
   const parsed = parseCategory(param, tabs.map((t) => t.slug));
   const category = parsed === "invalid" ? null : parsed; // unknown category → "Todas", with a notice
   const ranking = buildRanking(result.rows, category);
+  const list = paginate(ranking.items, pagina);
   // All repos, whatever the category filter, so the cached query is the same for every tab.
-  const activity = await getActivityTrends(result.rows.map((r) => r.full_name).sort(), result.trendWindowDays);
+  const activity = await getActivityTrends(result.trendWindowDays);
   const trends = activity.ok ? activity.trends : {};
 
   return (
@@ -52,7 +54,7 @@ async function RankingContent({ searchParams }: Props) {
       {scoreSettings.ok && <ScoreExplainer settings={scoreSettings.settings} updatedAt={ranking.updatedAt} now={now} />}
 
       <section aria-labelledby="top-apps" className="flex flex-col gap-4">
-        <h2 id="top-apps" className="text-xl font-semibold">
+        <h2 id="top-apps" tabIndex={-1} className="text-xl font-semibold focus:outline-none">
           {category ? `Top apps activas · ${labels ? categoryLabel(labels, category) : category}` : "Top apps activas"}
         </h2>
         {parsed === "invalid" && (
@@ -62,14 +64,24 @@ async function RankingContent({ searchParams }: Props) {
           </p>
         )}
         <CategoryTabs tabs={tabs} active={category} />
-        {ranking.items.length > 0 ? (
-          <RankingList items={ranking.items} trendWindowDays={result.trendWindowDays} now={now} trends={trends} categories={labels} />
+        {list.missing && (
+          <p role="status" className="text-sm">
+            Esa página no existe: se muestra la primera.
+          </p>
+        )}
+        {list.items.length > 0 ? (
+          <>
+            {/* The key remounts the staggered list, so the rows of another page are revealed. */}
+            <RankingList key={`${category ?? ""}:${list.page}`} items={list.items} trendWindowDays={result.trendWindowDays} now={now} trends={trends} categories={labels} />
+            <RankingPager category={category} page={list.page} pages={list.pages} />
+          </>
         ) : (
           <p className="text-sm text-muted-foreground">No hay apps activas en esta categoría.</p>
         )}
       </section>
 
-      {ranking.archived.length > 0 && (
+      {/* After the ranked ones: at the end of the last page. */}
+      {list.page === list.pages && ranking.archived.length > 0 && (
         <section aria-labelledby="archived-apps" className="flex flex-col gap-2">
           <h2 id="archived-apps" className="text-lg font-semibold">
             Archivados

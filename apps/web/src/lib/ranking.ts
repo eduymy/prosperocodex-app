@@ -67,9 +67,26 @@ export function parseCategory(
   return validSlugs.includes(value) ? value : "invalid";
 }
 
-/** Href of the ranking filtered by category (`null` → all). Shareable: the filter lives in the URL. */
-export function rankingHref(category: string | null, basePath = "/ranking"): string {
-  return category === null ? basePath : `${basePath}?categoria=${encodeURIComponent(category)}`;
+/** Href of the ranking by category (`null` → all) and page. Shareable: both live in the URL. */
+export function rankingHref(category: string | null, basePath = "/ranking", page = 1): string {
+  const query = [
+    category === null ? "" : `categoria=${encodeURIComponent(category)}`,
+    page > 1 ? `pagina=${page}` : "",
+  ].filter(Boolean);
+  return query.length > 0 ? `${basePath}?${query.join("&")}` : basePath;
+}
+
+/** Apps per page of `/ranking` (SPEC030 / D11). */
+export const RANKING_PAGE_SIZE = 25;
+
+/** The page asked in `?pagina=`. One that does not exist, or is not a number, falls back to the first (`missing`). */
+export function paginate<T>(items: readonly T[], param: string | string[] | undefined, size = RANKING_PAGE_SIZE) {
+  const pages = Math.max(1, Math.ceil(items.length / size));
+  const raw = Array.isArray(param) ? param[0] : param;
+  const asked = !raw ? 1 : /^[1-9]\d{0,5}$/.test(raw) ? Number(raw) : null;
+  const missing = asked === null || asked > pages;
+  const page = missing ? 1 : asked;
+  return { items: items.slice((page - 1) * size, page * size), page, pages, missing };
 }
 
 /** Splits the view rows into the ranked list (optionally by category) and the archived ones. */

@@ -42,6 +42,7 @@ Tiene tres fases, cada una idempotente. Usa Gemini para la primera y la última 
 - **Filtros**, antes de puntuar; NULL o array vacío = sin filtro: `source_kinds` (`readme`, `release`, `video`, `transcripcion`, `manual`), `published_after`, `statuses` (por defecto `active` y `warning`; `deprecated` no entra nunca), `repo` (`owner/repo`) y `channel` (helper `security definer` `channel_document_ids`, porque `anon` no lee `documents.raw`). Con `transcripts_enabled = false` excluye `youtube_transcript`.
 - **Firmware**: `is_valid_for_firmware` antes de puntuar. Si no queda nada, segunda pasada sin filtro con `firmware_match = false`.
 - **Ajustes sin efecto en esta función** (columnas conservadas): `w_text`, `w_vector`, `rrf_k` (solo las usa `search_chunks_filtered`), `index_max_calls_per_run` y `transcript_max_embeddings_per_day` (embeddings). RF9 los retira del panel.
+- **Estimación de firmware** (SPEC030): además del tope por ejecución, 100 llamadas al día (`MAX_CALLS_PER_DAY`, contadas en `ai_daily_usage`). Primero lo más reciente, y al final los documentos cuya petición falló (`documents.llm_failed_at`).
 
 ## 5. Web
 - `src/lib/get-search.ts`: `getSearchData` llama a `search_sources` (y a `search_correct` si no hay filas) y lee `stale_warning_days`, con `cacheTag(CACHE_TAGS.search)`, que el panel invalida al guardar. Ninguna llamada externa. `degraded` se conserva en la API y es siempre `false`.

@@ -21,6 +21,7 @@ export function back(path: string, message: { ok: string } | { error: string }):
   const params = new URLSearchParams(query);
   params.delete("ok");
   params.delete("error");
+  params.delete("lote");
   if ("ok" in message) params.set("ok", message.ok);
   else params.set("error", message.error);
   redirect(`${base}?${params.toString()}`);

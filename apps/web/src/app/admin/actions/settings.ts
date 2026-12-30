@@ -112,7 +112,7 @@ export async function saveDiscoverySettings(form: FormData) {
   const r = parseDiscoverySettings(form);
   if (!r.ok) return reject(path, key, form, r);
   const { error } = await supabase.from("github_discovery_settings").update(r.value).eq("id", 1);
-  await finishForm(path, key, form, error, "Ajustes de descubrimiento guardados.");
+  await finishForm(path, key, form, error, "Ajustes de descubrimiento guardados. La cola de candidatos se recalcula al momento si cambian las estrellas o las frases de cebo.");
 }
 
 export async function saveTopicGroup(form: FormData) {

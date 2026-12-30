@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   lines,
+  normalizeTerm,
   text,
   parseAlertSettings,
   parseAlertType,
@@ -95,7 +96,7 @@ describe("categories admin form", () => {
 
 describe("discovery", () => {
   it("validates settings ranges", () => {
-    const base = { max_age_days: "180", max_results_per_query: "100", min_stars: "10", summary_limit: "50" };
+    const base = { max_age_days: "180", max_results_per_query: "100", min_stars: "10", summary_limit: "50", queue_min_stars: "50" };
     expect(parseDiscoverySettings(form(base)).ok).toBe(true);
     expect(err(parseDiscoverySettings(form({ ...base, max_results_per_query: "2000" })))).toMatch(/^Resultados por búsqueda/);
     expect(err(parseDiscoverySettings(form({ ...base, min_stars: "x" })))).toMatch(/^Estrellas mínimas/);
@@ -338,5 +339,34 @@ describe("text", () => {
     const typed = `${"a".repeat(994)}\n\n\n\n\nb`;
     expect(typed).toHaveLength(1000);
     expect(text(form({ notes: typed.replace(/\n/g, "\r\n") }), "notes")).toBe(typed);
+  });
+});
+
+describe("discovery: queue settings (SPEC030)", () => {
+  const parse = (values: Record<string, string>) => {
+    const form = new FormData();
+    const all = { max_age_days: "1", max_results_per_query: "1", min_stars: "10", summary_limit: "1", queue_min_stars: "50", sensitive_terms: "", lure_phrases: "", ...values };
+    for (const [name, value] of Object.entries(all)) form.set(name, value);
+    return parseDiscoverySettings(form);
+  };
+
+  it("accepts empty lists and takes one term per line, in lower case", () => {
+    expect(parse({})).toMatchObject({ ok: true, value: { queue_min_stars: 50, sensitive_terms: [], lure_phrases: [] } });
+    expect(parse({ sensitive_terms: "Store\r\n real debrid \r\nstore" })).toMatchObject({ ok: true, value: { sensitive_terms: ["store", "real debrid"] } });
+  });
+
+  it("limits the minimum to 0–100000", () => {
+    expect(parse({ queue_min_stars: "0" })).toMatchObject({ ok: true });
+    for (const bad of ["-1", "100001", "x"]) {
+      expect(parse({ queue_min_stars: bad })).toMatchObject({ ok: false, field: "queue_min_stars" });
+    }
+  });
+
+  it("rejects what the database rejects: short once normalized, too long or too many", () => {
+    for (const term of ["ab", "!!!", "a-!", "x".repeat(101)]) {
+      expect(parse({ lure_phrases: term })).toMatchObject({ ok: false, field: "lure_phrases" });
+    }
+    expect(parse({ sensitive_terms: Array.from({ length: 101 }, (_, i) => `term ${i}`).join("\n") })).toMatchObject({ ok: false, field: "sensitive_terms" });
+    expect(normalizeTerm("  Tíenda--Ñandú ")).toBe("tienda nandu");
   });
 });

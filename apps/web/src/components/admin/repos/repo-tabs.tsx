@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 export const REPO_TABS = [
   ["seguidos", "Seguidos"],
   ["pending", "Pendientes"],
+  ["held", "En espera"],
   ["approved", "Aprobados"],
   ["ignored", "Ignorados"],
 ] as const;
@@ -12,6 +13,7 @@ export type RepoTab = (typeof REPO_TABS)[number][0];
 export const REPO_TAB_TITLES: Record<RepoTab, string> = {
   seguidos: "Repos seguidos",
   pending: "Candidatos pendientes de revisar",
+  held: "Candidatos en espera",
   approved: "Candidatos aprobados",
   ignored: "Candidatos ignorados",
 };

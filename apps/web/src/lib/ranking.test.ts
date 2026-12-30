@@ -6,6 +6,7 @@ import {
   formatScore,
   formatTrend,
   parseCategory,
+  paginate,
   rankingHref,
   type RankingRow,
 } from "./ranking";
@@ -175,5 +176,32 @@ describe("rankingHref", () => {
     expect(rankingHref("hen")).toBe("/ranking?categoria=hen");
     expect(rankingHref("hen", "/")).toBe("/?categoria=hen");
     expect(rankingHref("a b")).toBe("/ranking?categoria=a%20b");
+  });
+
+  it("adds the page only from the second one", () => {
+    expect(rankingHref(null, "/ranking", 1)).toBe("/ranking");
+    expect(rankingHref(null, "/ranking", 2)).toBe("/ranking?pagina=2");
+    expect(rankingHref("hen", "/ranking", 3)).toBe("/ranking?categoria=hen&pagina=3");
+  });
+});
+
+describe("paginate", () => {
+  const items = Array.from({ length: 51 }, (_, i) => i + 1);
+
+  it("cuts pages of 25 and the rest", () => {
+    expect(paginate(items, undefined)).toMatchObject({ page: 1, pages: 3, missing: false });
+    expect(paginate(items, "2").items).toEqual(items.slice(25, 50));
+    expect(paginate(items, ["3"]).items).toEqual([51]);
+    expect(paginate(items.slice(0, 50), "2").pages).toBe(2);
+  });
+
+  it("falls back to the first page when the asked one does not exist", () => {
+    for (const bad of ["4", "0", "-1", "1.5", "abc", "99999999"]) {
+      expect(paginate(items, bad)).toMatchObject({ page: 1, missing: true });
+    }
+  });
+
+  it("has one empty page without items", () => {
+    expect(paginate([], undefined)).toEqual({ items: [], page: 1, pages: 1, missing: false });
   });
 });

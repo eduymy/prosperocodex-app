@@ -41,8 +41,8 @@ export function AppRow({ app, position, trendWindowDays, now, activity, category
 
   return (
     <HoverLift lift={2} className="@container rounded-lg border bg-card text-card-foreground">
-      <div className="grid grid-cols-[2.5rem_minmax(0,1fr)] gap-x-3 gap-y-2 p-4 @max-[16rem]:grid-cols-[1.75rem_minmax(0,1fr)] @max-[16rem]:gap-x-2 lg:grid-cols-[2.5rem_minmax(0,1fr)_9rem_10rem_6rem_11rem] lg:items-center @max-[13rem]:flex @max-[13rem]:flex-col">
-        <span className="row-span-5 font-mono text-lg tabular-nums text-muted-foreground lg:row-span-1">
+      <div className="grid grid-cols-[2.5rem_minmax(0,1fr)] gap-x-3 gap-y-1.5 p-3 lg:p-4 @max-[16rem]:grid-cols-[1.75rem_minmax(0,1fr)] @max-[16rem]:gap-x-2 lg:grid-cols-[2.5rem_minmax(0,1fr)_9rem_10rem_6rem_11rem] lg:items-center @max-[13rem]:flex @max-[13rem]:flex-col">
+        <span className="row-span-3 font-mono text-lg tabular-nums text-muted-foreground lg:row-span-1">
           {position !== undefined ? `#${position}` : ""}
         </span>
 
@@ -58,7 +58,7 @@ export function AppRow({ app, position, trendWindowDays, now, activity, category
             className="size-10 shrink-0 rounded-md border @max-[16rem]:size-8"
           />
           <div className="max-w-full flex-1 wrap-break-word">
-            <div className="flex flex-wrap items-baseline gap-x-2">
+            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
               <a
                 href={app.html_url ?? `https://github.com/${app.full_name}`}
                 className="max-w-full rounded-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
@@ -66,8 +66,6 @@ export function AppRow({ app, position, trendWindowDays, now, activity, category
                 {name}
               </a>
               <span className="text-xs text-muted-foreground">{owner}</span>
-            </div>
-            <div className="mt-1 flex flex-wrap gap-2">
               <Badge variant="secondary" className={WRAPPING_BADGE}>
                 {categoryLabel}
               </Badge>
@@ -81,11 +79,13 @@ export function AppRow({ app, position, trendWindowDays, now, activity, category
           </div>
         </div>
 
-        <div className="col-start-2 lg:col-start-auto">
+        <div className="col-start-2 flex flex-wrap items-center gap-x-4 gap-y-1 lg:contents">
+        {/* Empty for an archived app: only a cell of the wide grid. */}
+        <div className={app.archived ? "max-lg:hidden" : "max-w-full min-w-0"}>
           {!app.archived && <ScoreBar score={app.score} />}
         </div>
 
-        <dl className="col-start-2 flex flex-wrap gap-x-4 text-sm lg:col-start-auto">
+        <dl className="flex flex-wrap gap-x-4 text-sm">
           <div>
             <dt className="sr-only">Estrellas</dt>
             <dd className="tabular-nums">★ {formatNumber(app.stars)}</dd>
@@ -97,8 +97,10 @@ export function AppRow({ app, position, trendWindowDays, now, activity, category
             </dd>
           </div>
         </dl>
+        </div>
 
-        <div className="col-start-2 lg:col-start-auto">
+        <div className="col-start-2 flex flex-wrap items-center gap-x-4 gap-y-1 lg:contents">
+        <div className={activity ? undefined : "max-lg:sr-only"}>
           {activity ? (
             <>
               <ActivitySparkline trend={activity} />
@@ -114,7 +116,7 @@ export function AppRow({ app, position, trendWindowDays, now, activity, category
           )}
         </div>
 
-        <div className="col-start-2 text-sm wrap-anywhere lg:col-start-auto">
+        <div className="min-w-0 flex-1 basis-28 text-sm wrap-anywhere">
           {app.latest_release_at ? (
             <p>
               <span className="font-mono">{app.latest_release_tag}</span>{" "}
@@ -131,6 +133,7 @@ export function AppRow({ app, position, trendWindowDays, now, activity, category
           {trend && (
             <p className={app.stars_delta! > 0 ? "text-success-foreground" : "text-destructive"}>{trend}</p>
           )}
+        </div>
         </div>
       </div>
     </HoverLift>

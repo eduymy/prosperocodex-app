@@ -27,6 +27,7 @@ Reglas:
 - El punto de entrada está en `workers/src/workers/jobs/<fuente>.py`, con la firma `(conn, stats, settings)`. Lo ejecuta `cli.py` dentro de `db.tracked_run`, que crea la fila en `ingestion_runs` y la cierra con `items_seen`, `items_upserted`, el estado y el error redactado.
 - **Idempotencia**: upsert con `on conflict (...) do update set ... where (cols) is distinct from (excluded cols)`. Una segunda ejecución no cambia nada y cuenta 0 escritos.
 - **Fallo parcial**: cada fuente o elemento va en su `try`. Un fallo se cuenta (`failed`), se anota en la fuente (`last_error`) y se sigue. El job solo falla si fallan **todas** las fuentes (ver `catalogs/sync.py`, `run_catalog_sync`).
+- **Leer solo lo que cambia** (SPEC030): `github-sync` pide las métricas de todos en lote y relee README y releases solo si cambia `content_signature` o toca repaso (de 3 a 7 días), con un tope de 480 s y 700 llamadas por ejecución. Lo que no cabe sigue en la siguiente.
 - **Nunca se sobrescriben datos buenos con vacíos ni con datos rotos**:
   - un formato inesperado lanza un error de formato (`CatalogFormatError` en `catalogs/parsers.py`); ese elemento se cuenta como `invalid` y se salta;
   - una respuesta vacía o incompleta de la API no borra lo que ya hay;

@@ -64,7 +64,7 @@ No hay YAML de configuración ni listas hardcodeadas. Si necesitas repos, topics
 |---|---|---|
 | Repos seguidos | `github_repos` (`tracked`, `category`) | `/admin/repos` |
 | Categorías de repos | `repo_categories` (SPEC016) | `/admin/ajustes/categorias` |
-| Cola de candidatos | `github_candidates` (`state`: `pending`, `approved` o `ignored`; un aprobado por error se ignora con `admin_unapprove_candidate`, que también deja de seguir el repo, SPEC019; "Deshacer" usa `admin_reopen_candidate`, SPEC020) | `/admin/revisar/candidatos`, y la lista completa en `/admin/repos` |
+| Cola de candidatos | `github_candidates` (`state`: `pending`, `held` (en espera, con `held_reason`), `approved` o `ignored`; SPEC030: los repos de ProsperoStore se siguen solos con `follow_catalog_apps()`, salvo tiendas y descargas, y el resto entra en la cola desde `queue_min_stars`, 50, con `recompute_candidate_queue()`; un aprobado por error se ignora con `admin_unapprove_candidate`, que también deja de seguir el repo, SPEC019; "Deshacer" usa `admin_reopen_candidate`, SPEC020) | `/admin/revisar/candidatos`, y la lista completa en `/admin/repos` |
 | Descubrimiento | `github_discovery_settings`, `github_topic_groups`, `github_text_queries` | `/admin/ajustes/descubrimiento` |
 | Alertas | `alert_settings`, `alert_types` | `/admin/ajustes/alertas` |
 | Fuentes de alertas | `youtube_channels`, `youtube_channel_requests`, `catalog_sources` | `/admin/ajustes/fuentes` |

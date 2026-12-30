@@ -1,12 +1,17 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
 import { updateTag } from "next/cache";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { bulkIgnoreResult, decisionBlocker, parseIgnoreChoice } from "@/lib/admin/candidate-review";
+import { decisionBlocker, parseIgnoreChoice } from "@/lib/admin/candidate-review";
+import { encodeReport, REPORT_COOKIE } from "@/lib/admin/batch-report";
+import { approveItems, batchAction, keptForm, parseSelection, readRows, type BatchReport, type BatchRow } from "@/lib/admin/candidate-batch";
+import { untrackMessage } from "@/lib/admin/tracked-repos";
 import { clearQueueDraft, keepQueueDraft } from "@/lib/admin/queue-draft";
 import { isOwnRecentDecision, parseUndoForm, queueErrorField, reviewDoneUrl, reviewErrorUrl, reviewUndoneUrl } from "@/lib/admin/review";
 import { CACHE_TAGS } from "@/lib/cache-tags";
-import { parseCategory, parseIds, parseRepoIds, parseReason, text } from "@/lib/admin/validation";
+import { parseCategory, parseIds, parseRepoIds, parseReason, parseUuid, text } from "@/lib/admin/validation";
 import { adminClient, back, categorySlugs, dbError, finish, invalid, returnTo, type Tag } from "./shared";
 
 /**
@@ -28,20 +33,6 @@ export async function approveCandidate(form: FormData) {
   invalid(path, category);
   const { error } = await supabase.rpc("admin_approve_candidate", { candidate_id: id, category: category.value });
   await finish(path, error, "Candidato aprobado: se ingerirá en la próxima sincronización de GitHub.", REPO_TAGS);
-}
-
-export async function ignoreCandidates(form: FormData) {
-  const supabase = await adminClient();
-  const path = returnTo(form, "/admin/repos?estado=pending");
-  const ids = parseIds(form);
-  invalid(path, ids);
-  const reason = parseReason(form);
-  invalid(path, reason);
-  const { data, error } = await supabase.rpc("admin_ignore_candidates", { ids: ids.value, reason: reason.value });
-  const message = dbError(error);
-  if (message) back(path, { error: message });
-  // SPEC021 / RF1: the function returns how many it changed.
-  back(path, bulkIgnoreResult(typeof data === "number" ? data : ids.value.length, ids.value.length));
 }
 
 // SPEC019: errcodes of admin_unapprove_candidate.
@@ -75,9 +66,10 @@ export async function updateRepoCategory(form: FormData) {
 export async function untrackRepo(form: FormData) {
   const supabase = await adminClient();
   const path = returnTo(form, "/admin/repos");
-  // Reversible (the repo can be followed again), so no confirmation is required (SPEC012 / D4).
-  const { error } = await supabase.from("github_repos").update({ tracked: false }).eq("id", text(form, "id"));
-  await finish(path, error, "Repo retirado: sus documentos se quitan en la próxima sincronización.", REPO_TAGS);
+  // Reversible from the database, so no confirmation is required (SPEC012 / D4); the catalog ones ask
+  // for it in the page (SPEC030 / D10), because they never come back on their own.
+  const { data, error } = await supabase.from("github_repos").update({ tracked: false }).eq("id", text(form, "id")).select("origin").maybeSingle();
+  await finish(path, error, untrackMessage((data as { origin: string } | null)?.origin ?? null), REPO_TAGS);
 }
 
 /** SPEC016 / RF5, D9: re-classify in bulk the repos ticked in the suggestion preview. */
@@ -92,6 +84,108 @@ export async function applyCategorySuggestions(form: FormData) {
   const n = typeof data === "number" ? data : 0;
   if (n === 0) back(path, { ok: "No había cambios pendientes: esos repos ya tienen la categoría sugerida o han dejado de seguirse." });
   await finish(path, null, n === 1 ? "1 repo reclasificado." : `${n} repos reclasificados.`, [...REPO_TAGS, CACHE_TAGS.alerts]);
+}
+
+// ---- batches and held candidates (SPEC030 / RF2, RF3) ----------------------------------------
+
+/** Comes back to the list with the report of the batch in a cookie (`?lote=`). */
+async function reportBack(path: string, report: Omit<BatchReport, "nonce">): Promise<never> {
+  const nonce = randomUUID().slice(0, 8);
+  (await cookies()).set(REPORT_COOKIE, encodeReport({ nonce, ...report }), {
+    httpOnly: true,
+    sameSite: "strict",
+    secure: process.env.NODE_ENV === "production",
+    path: "/admin/repos",
+    maxAge: 600,
+  });
+  const [base, query = ""] = path.split("?");
+  const params = new URLSearchParams(query);
+  params.delete("ok");
+  params.delete("error");
+  params.set("lote", nonce);
+  redirect(`${base}?${params}#lote`);
+}
+
+/** The two buttons of the bulk bar (`op`): approve or ignore the ticked candidates. */
+export async function decideCandidates(form: FormData) {
+  const supabase = await adminClient();
+  const path = returnTo(form, "/admin/repos?estado=pending");
+  const action = batchAction(text(form, "op"));
+  if (!action) back(path, { error: "Acción no válida." });
+  const selection = parseSelection(form);
+  const keep = keptForm(form, selection.ok ? selection.value : []);
+  const rejected = (error: string) => reportBack(path, { action, done: 0, batchId: null, failed: [], error, keep });
+  if (!selection.ok) return rejected(`${selection.error}.`);
+
+  if (action === "ignore") {
+    const reason = parseIgnoreChoice(form);
+    if (!reason.ok) return rejected(reason.error);
+    const { data, error } = await supabase.rpc("admin_ignore_batch", { ids: selection.value, reason: reason.value });
+    const message = dbError(error);
+    if (message) return rejected(message);
+    const result = readRows("ignore", (data ?? []) as BatchRow[]);
+    return reportBack(path, { action, ...result, ...(result.failed.length > 0 && { keep }) });
+  }
+
+  const slugs = await categorySlugs(path, "active");
+  const { items, missing } = approveItems(form, selection.value, slugs);
+  // The ones without a category are not sent: they are named in the report.
+  let skipped: BatchRow[] = [];
+  if (missing.length > 0) {
+    const { data, error } = await supabase.from("github_candidates").select("id, full_name").in("id", missing);
+    const message = dbError(error);
+    if (message) return rejected(message);
+    const names = new Map(((data ?? []) as { id: string; full_name: string }[]).map((c) => [c.id, c.full_name]));
+    skipped = missing.map((id) => ({ candidate_id: id, full_name: names.get(id) ?? null, result: "no_category" }));
+  }
+  let rows: BatchRow[] = [];
+  if (items.length > 0) {
+    const { data, error } = await supabase.rpc("admin_approve_batch", { items });
+    const message = dbError(error);
+    if (message) return rejected(message);
+    rows = (data ?? []) as BatchRow[];
+  }
+  const result = readRows("approve", [...rows, ...skipped]);
+  if (result.done > 0) for (const tag of REPO_TAGS) updateTag(tag);
+  return reportBack(path, { action, ...result, ...(result.failed.length > 0 && { keep }) });
+}
+
+// Errcodes of admin_undo_batch.
+const UNDO_BATCH_ERRORS: Record<string, string> = {
+  P0002: "El lote ya no existe.",
+  "55000": "El lote ya estaba deshecho.",
+};
+
+export async function undoCandidateBatch(form: FormData) {
+  const supabase = await adminClient();
+  const path = returnTo(form, "/admin/repos?estado=pending");
+  const batch = parseUuid(form, "batch");
+  if (!batch.ok) back(path, { error: batch.error });
+  const { data, error } = await supabase.rpc("admin_undo_batch", { batch: batch.value });
+  const message = (error?.code ? UNDO_BATCH_ERRORS[error.code] : undefined) ?? dbError(error);
+  if (message) {
+    // Any other failure can be retried: the report keeps the batch, or its button would be lost.
+    const retry = !(error?.code && error.code in UNDO_BATCH_ERRORS);
+    return reportBack(path, { action: "undo", done: 0, batchId: retry ? batch.value : null, failed: [], error: message });
+  }
+  const result = readRows("undo", (data ?? []) as BatchRow[]);
+  // Undoing an approval stops tracking its repos.
+  for (const tag of REPO_TAGS) updateTag(tag);
+  return reportBack(path, { action: "undo", ...result, batchId: null });
+}
+
+/** A held sensitive candidate is decided on its own: `admin_ignore_batch` refuses the sensitive ones. */
+export async function ignoreHeldCandidate(form: FormData) {
+  const supabase = await adminClient();
+  const path = returnTo(form, "/admin/repos?estado=held");
+  const ids = parseIds(form);
+  invalid(path, ids);
+  const reason = parseIgnoreChoice(form);
+  if (!reason.ok) back(path, { error: reason.error });
+  const { data, error } = await supabase.rpc("admin_ignore_candidates", { ids: [ids.value[0]], reason: reason.value });
+  // The function returns how many it changed.
+  if (!error && data === 0) back(path, { error: "El candidato ya estaba resuelto: recarga la página." });
+  await finish(path, error, "Candidato ignorado.");
 }
 
 // ---- review queue of candidates (SPEC020 / RF3, RF4) -----------------------------------------
@@ -148,7 +242,7 @@ export async function ignoreReviewCandidate(form: FormData) {
 // Errcodes of admin_reopen_candidate.
 const REOPEN_ERRORS: Record<string, string> = {
   P0002: "El candidato ya no existe.",
-  "55000": "El candidato ya está pendiente: no hay nada que deshacer.",
+  "55000": "El candidato ya está sin decidir: no hay nada que deshacer.",
 };
 
 export async function reopenReviewCandidate(form: FormData) {
@@ -162,7 +256,7 @@ export async function reopenReviewCandidate(form: FormData) {
   ]);
   const candidate = row.data as { state: string; reviewed_by: string | null; reviewed_at: string | null } | null;
   if (!candidate) redirect(reviewErrorUrl("candidatos", from, dbError(row.error) ?? REOPEN_ERRORS.P0002));
-  if (candidate.state === "pending") redirect(reviewErrorUrl("candidatos", from, REOPEN_ERRORS["55000"]));
+  if (candidate.state === "pending" || candidate.state === "held") redirect(reviewErrorUrl("candidatos", from, REOPEN_ERRORS["55000"]));
   const decision = { by: candidate.reviewed_by, at: candidate.reviewed_at };
   if (!isOwnRecentDecision(decision, { userId: user.data.user?.id ?? "", now: Date.now() })) {
     redirect(reviewErrorUrl("candidatos", from, "Desde aquí solo se deshace lo que has decidido tú en la última hora. Cámbialo en Repos."));

@@ -112,6 +112,11 @@ export function parseReason(form: Form): Result<string> {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+export function parseUuid(form: Form, name: string): Result<string> {
+  const value = text(form, name);
+  return UUID.test(value) ? ok(value) : fail("Identificador: no es válido");
+}
+
 export function parseIds(form: Form): Result<string[]> {
   const ids = form.getAll("id").filter((v): v is string => typeof v === "string" && UUID.test(v));
   return ids.length ? ok([...new Set(ids)]) : fail("Selección: marca al menos un candidato");
@@ -125,14 +130,45 @@ export function parseRepoIds(form: Form): Result<string[]> {
 
 // ---- discovery (RF15) ------------------------------------------------------------------------
 
-export type DiscoverySettings = { max_age_days: number; max_results_per_query: number; min_stars: number; summary_limit: number };
+export type DiscoverySettings = {
+  max_age_days: number;
+  max_results_per_query: number;
+  min_stars: number;
+  summary_limit: number;
+  queue_min_stars: number;
+  sensitive_terms: string[];
+  lure_phrases: string[];
+};
+
+/** `match_normalize` of the database: lower case, accents folded, every run of other characters one space. */
+export function normalizeTerm(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/[áàäéèëíìïóòöúùüñç]/g, (c) => "aaaeeeiiiooouuunc"["áàäéèëíìïóòöúùüñç".indexOf(c)])
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+/** Same limits as `valid_match_terms`: at most 100 terms of 3 (once normalized) to 100 characters. One per line. */
+function matchTerms(form: Form, name: string, label: string): Result<string[]> {
+  const terms = lines(text(form, name).toLowerCase());
+  if (terms.length > 100) return fail(`${label}: máximo 100 (hay ${terms.length})`, name);
+  const short = terms.find((t) => normalizeTerm(t).length < 3);
+  if (short !== undefined) return fail(`${label}: «${short}» es demasiado corto, mínimo 3 letras o números`, name);
+  const long = terms.find((t) => [...t].length > 100);
+  if (long !== undefined) return fail(`${label}: máximo 100 caracteres cada uno («${long.slice(0, 40)}…»)`, name);
+  return ok(terms);
+}
 
 export const parseDiscoverySettings = (form: Form) =>
   collect<DiscoverySettings>({
     max_age_days: int(form, "max_age_days", "Antigüedad máxima (días)", 1),
     max_results_per_query: int(form, "max_results_per_query", "Resultados por búsqueda", 1, 1000),
-    min_stars: int(form, "min_stars", "Estrellas mínimas", 0),
+    min_stars: int(form, "min_stars", "Estrellas mínimas para buscar", 0),
     summary_limit: int(form, "summary_limit", "Candidatos en el resumen", 1),
+    queue_min_stars: int(form, "queue_min_stars", "Estrellas para entrar en la cola", 0, 100000),
+    sensitive_terms: matchTerms(form, "sensitive_terms", "Términos sensibles"),
+    lure_phrases: matchTerms(form, "lure_phrases", "Frases de cebo"),
   });
 
 export type TopicGroup = { name: string; sensitive: boolean; topics: string[]; enabled: boolean };

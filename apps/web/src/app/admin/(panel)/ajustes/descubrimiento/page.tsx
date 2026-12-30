@@ -61,7 +61,7 @@ async function Discovery({ searchParams }: { searchParams: PageProps<"/admin/aju
   const supabase = await getAdminSupabase();
   const draft = await readDraft(searchParams);
   const [settings, groups, queries] = await Promise.all([
-    supabase.from("github_discovery_settings").select("max_age_days, max_results_per_query, min_stars, summary_limit").eq("id", 1).maybeSingle(),
+    supabase.from("github_discovery_settings").select("max_age_days, max_results_per_query, min_stars, summary_limit, queue_min_stars, sensitive_terms, lure_phrases").eq("id", 1).maybeSingle(),
     supabase.from("github_topic_groups").select("name, sensitive, topics, enabled").order("name"),
     supabase.from("github_text_queries").select("id, query, enabled").order("query"),
   ]);
@@ -69,10 +69,10 @@ async function Discovery({ searchParams }: { searchParams: PageProps<"/admin/aju
     return <p role="alert">No se ha podido cargar la configuración de descubrimiento.</p>;
   }
   const s = settings.data;
-  const fields: [keyof typeof s, string, string][] = [
+  const fields: ["max_age_days" | "max_results_per_query" | "min_stars" | "summary_limit", string, string][] = [
     ["max_age_days", "Antigüedad máxima (días)", "Solo se proponen repos con cambios subidos en los últimos días que pongas."],
     ["max_results_per_query", "Resultados por búsqueda", "Cuántos repos se leen como máximo en cada búsqueda."],
-    ["min_stars", "Estrellas mínimas", "Los repos con menos estrellas no se proponen."],
+    ["min_stars", "Estrellas mínimas para buscar", "Qué se encuentra: las búsquedas en GitHub descartan los repos con menos estrellas. No decide qué llega a la cola."],
     ["summary_limit", "Candidatos en el resumen", "Cuántos candidatos nuevos lista el resumen de cada ejecución en GitHub."],
   ];
   const settingsForm = formState(draft, formKey("discovery"));
@@ -183,19 +183,45 @@ async function Discovery({ searchParams }: { searchParams: PageProps<"/admin/aju
       </section>
 
       <section aria-labelledby="ajustes" className="flex flex-col gap-3">
-        <h2 id="ajustes" className="text-lg font-semibold">Límites de la búsqueda</h2>
+        <h2 id="ajustes" className="text-lg font-semibold">Cola de candidatos y límites de la búsqueda</h2>
         <form key={`${settingsForm.draft?.nonce ?? ""}${JSON.stringify(s)}`} action={saveDiscoverySettings} noValidate className="flex flex-col gap-4">
           <FormError state={settingsForm} />
+          <TextField
+            state={settingsForm}
+            name="queue_min_stars"
+            label="Estrellas para entrar en la cola"
+            help={`Qué llega a la cola: un candidato con menos se queda en espera. Si lo bajas, vuelven los que ya lleguen. No cambia lo que se busca: eso lo decide «Estrellas mínimas para buscar» (en Avanzado, ahora ${s.min_stars}).`}
+            type="number"
+            min={0}
+            max={100000}
+            saved={s.queue_min_stars}
+          />
+          <TextareaField
+            state={settingsForm}
+            name="sensitive_terms"
+            label="Términos sensibles (uno por línea)"
+            help="Detectan tiendas y apps de descargas del catálogo: no se siguen solas, van a la cola como sensibles. Hasta 100, de 3 a 100 caracteres; se comparan como palabras completas."
+            rows={6}
+            saved={s.sensitive_terms.join("\n")}
+          />
+          <TextareaField
+            state={settingsForm}
+            name="lure_phrases"
+            label="Frases de cebo (una por línea)"
+            help="Un repo cuya descripción tenga una de estas frases queda en espera, tenga las estrellas que tenga. Hasta 100, de 3 a 100 caracteres."
+            rows={4}
+            saved={s.lure_phrases.join("\n")}
+          />
           <Advanced state={settingsForm} names={fields.map(([name]) => name)} context="de la búsqueda">
             <div className="flex flex-wrap items-start gap-4">
               {fields.map(([name, label, help]) => (
                 <TextField key={name} state={settingsForm} name={name} label={label} help={help} type="number" min={0} saved={s[name]} />
               ))}
             </div>
-            <div>
-              <SubmitButton pendingText="Guardando…">Guardar ajustes</SubmitButton>
-            </div>
           </Advanced>
+          <div>
+            <SubmitButton pendingText="Guardando…">Guardar ajustes</SubmitButton>
+          </div>
         </form>
       </section>
     </>

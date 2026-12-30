@@ -11,6 +11,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { NativeSelectOption } from "@/components/ui/native-select";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { formKey, formState, type FormState } from "@/lib/admin/form-draft";
+import { fetchAll } from "@/lib/admin/review";
 import { getAdminSupabase } from "@/lib/admin/supabase";
 import type { RepoCategory } from "@/lib/categories";
 import { CATEGORY_ICONS, categoryIcon } from "@/lib/category-icons";
@@ -73,10 +74,11 @@ async function Categories({ searchParams }: { searchParams: PageProps<"/admin/aj
   const supabase = await getAdminSupabase();
   const draft = await readDraft(searchParams);
   const cats = await getCategories();
-  const { data: repoRows, error } = await supabase.from("github_repos").select("category");
-  if (!cats.ok || error) return <p role="alert">No se han podido cargar las categorías.</p>;
+  // Every row: PostgREST answers at most 1000 per request.
+  const repoRows = await fetchAll<{ category: string }>((from, to) => supabase.from("github_repos").select("category").order("id").range(from, to)).catch(() => null);
+  if (!cats.ok || !repoRows) return <p role="alert">No se han podido cargar las categorías.</p>;
   const counts = new Map<string, number>();
-  for (const r of (repoRows ?? []) as { category: string }[]) counts.set(r.category, (counts.get(r.category) ?? 0) + 1);
+  for (const r of repoRows) counts.set(r.category, (counts.get(r.category) ?? 0) + 1);
   const created = formState(draft, formKey("category"));
 
   return (

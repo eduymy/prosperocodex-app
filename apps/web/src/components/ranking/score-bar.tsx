@@ -6,11 +6,11 @@ import { formatScore } from "@/lib/ranking";
 export function ScoreBar({ score }: { score: number }) {
   const width = Math.max(0, Math.min(100, score));
   return (
-    <div className="flex items-center gap-2">
-      <div aria-hidden="true" className="h-2 w-24 overflow-hidden rounded-full bg-muted ring-1 ring-input">
+    <div className="flex min-w-0 items-center gap-2">
+      <div aria-hidden="true" className="h-2 w-24 min-w-0 overflow-hidden rounded-full bg-muted ring-1 ring-input">
         <GrowBar className="block h-full rounded-full bg-foreground" style={{ width: `${width}%` }} />
       </div>
-      <span className="w-10 text-right font-mono text-sm tabular-nums">
+      <span className="min-w-10 shrink-0 text-right font-mono text-sm tabular-nums">
         <span className="sr-only">Score </span>
         <AnimatedNumber value={score} decimals={1} finalText={formatScore(score)} />
       </span>

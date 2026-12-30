@@ -29,6 +29,7 @@ Propuestas y aprobadas por el usuario el 30-12-2026:
 - **D8 — Solo se vuelve a leer lo que ha cambiado.** La ingesta de GitHub tarda casi 5 minutos con 57 repos y se corta a los 20. Con 390 no cabe. Las métricas se piden en lote para todos, y el README y las releases solo si el repo ha cambiado desde la última lectura, con un repaso completo cada 7 días.
 - **D9 — Los cebos no llegan.** Un repo cuya descripción contiene una frase de la lista de cebos queda en espera, tenga las estrellas que tenga. La lista se edita en el panel.
 - **D10 — Lo automático se puede deshacer.** Un repo seguido por el catálogo se deja de seguir desde el panel, y no vuelve a entrar.
+- **D11 — El ranking va por páginas de 25** (usuario, 30-12-2026), también dentro de cada categoría, con la posición real de cada app. Con unos 350 repos, `/ranking` pasó a pesar 3,6 MB y a medir unos 80.000 px en el móvil. Los archivados van al final de la última página.
 
 ## Alcance
 **Dentro**: descubrimiento, sincronización de catálogos, lectura de GitHub, cola de candidatos, `/admin/repos` y los ajustes de descubrimiento.
@@ -55,7 +56,7 @@ Propuestas y aprobadas por el usuario el 30-12-2026:
 - **CA3** — Aprobar e ignorar en bloque, con categorías distintas, un sensible que no se deja marcar, un error parcial y deshacer el lote (pgTAP y navegador).
 - **CA4** — Un repo sin cambios no pide README ni releases, y uno con cambios sí (pytest).
 - **CA5** — "Firmware sin confirmar" no crece con las apps del catálogo (pgTAP).
-- **CA6** — RNF1 y RNF4 medidos, revisión de `ux-design` y verificación completa en verde.
+- **CA6** — `/ranking` enseña 25 apps por página, en todas y por categoría; una página que no existe avisa y enseña la primera (vitest y navegador). RNF1 y RNF4 medidos, revisión de `ux-design` y verificación completa en verde.
 - **CA7** — Producción: la cola baja de 648 a menos de 200 sin que el usuario toque nada, la ingesta termina a tiempo, y el usuario despacha una página en bloque.
 
 ## Preguntas abiertas

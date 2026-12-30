@@ -50,7 +50,7 @@ export async function RankingPreview() {
   }
   const ranking = buildRanking(result.rows, null);
   // Same query as `/ranking`, so both pages share the cached trends.
-  const activity = await getActivityTrends(result.rows.map((r) => r.full_name).sort(), result.trendWindowDays);
+  const activity = await getActivityTrends(result.trendWindowDays);
   return (
     <RankingList
       items={ranking.items.slice(0, PREVIEW_LIMIT)}

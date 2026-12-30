@@ -226,12 +226,12 @@
 }
 
 /* The sticky bulk bar must not cover the focused control (WCAG 2.4.11). */
-html:has(#bulk-ignore) {
-  scroll-padding-bottom: 9rem;
+html:has(#candidate-batch) {
+  scroll-padding-bottom: 14rem;
 }
 @media (min-width: 1024px) {
-  html:has(#bulk-ignore) {
-    scroll-padding-bottom: 6rem;
+  html:has(#candidate-batch) {
+    scroll-padding-bottom: 10rem;
   }
 }
 
