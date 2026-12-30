@@ -14,11 +14,10 @@ En orden de trabajo.
 
 | Orden | Spec | Título | Estado | Depende de | Qué aporta |
 |---|---|---|---|---|---|
-| 1 | [SPEC024](SPEC024-lanzador-ingestas/spec.md) | Ingestas puntuales, lanzadas desde Supabase | in-progress | SPEC002, SPEC005, SPEC014 | Supabase lanza las ingestas a su hora y el panel avisa si falla. Publicada: falta comprobar 24 h de ejecuciones y cerrar. |
-| 2 | [SPEC029](SPEC029-sin-soporte/spec.md) | Qué revisar cuando sale un firmware | in-progress | SPEC011, SPEC020, SPEC028 | El panel lista las herramientas que no llegan al último firmware, para repasarlas con pocos clics. |
-| 3 | [SPEC031](SPEC031-panel-sin-saltos/spec.md) | Panel sin saltos | approved | SPEC011, SPEC020, SPEC021, SPEC029, SPEC030 | Editar herramientas en una ventana, y decidir en cada fila sin volver arriba ni cambiar de sección. |
-| 4 | [SPEC027](SPEC027-guia-de-uso/spec.md) | Guía de uso | in-progress | SPEC009, SPEC023, SPEC025, SPEC026, SPEC028 | Página `/guia` que enseña a buscar por firmware y a leer la vigencia, el radar, las alertas y el ranking. |
-| 5 | [SPEC018](SPEC018-lanzamiento/spec.md) | Lanzamiento público | draft | SPEC007, SPEC014, SPEC015, SPEC017, SPEC022, SPEC027 | Límite de uso, dominio propio, buscadores, "Acerca de", analítica sin cookies, cabeceras de seguridad y segundo factor en el panel. 0 € más el dominio (~10–15 €/año). |
+| 1 | [SPEC029](SPEC029-sin-soporte/spec.md) | Qué revisar cuando sale un firmware | in-progress | SPEC011, SPEC020, SPEC028 | El panel lista las herramientas que no llegan al último firmware, para repasarlas con pocos clics. |
+| 2 | [SPEC031](SPEC031-panel-sin-saltos/spec.md) | Panel sin saltos | approved | SPEC011, SPEC020, SPEC021, SPEC029, SPEC030 | Editar herramientas en una ventana, y decidir en cada fila sin volver arriba ni cambiar de sección. |
+| 3 | [SPEC027](SPEC027-guia-de-uso/spec.md) | Guía de uso | in-progress | SPEC009, SPEC023, SPEC025, SPEC026, SPEC028 | Página `/guia` que enseña a buscar por firmware y a leer la vigencia, el radar, las alertas y el ranking. |
+| 4 | [SPEC018](SPEC018-lanzamiento/spec.md) | Lanzamiento público | draft | SPEC007, SPEC014, SPEC015, SPEC017, SPEC022, SPEC027 | Límite de uso, dominio propio, buscadores, "Acerca de", analítica sin cookies, cabeceras de seguridad y segundo factor en el panel. 0 € más el dominio (~10–15 €/año). |
 
 ## Hechas
 
@@ -26,6 +25,7 @@ De la más reciente a la más antigua, según la fecha de cierre.
 
 | Cierre | Spec | Título | Qué aportó |
 |---|---|---|---|
+| 30-12-2026 | [SPEC024](SPEC024-lanzador-ingestas/spec.md) | Ingestas puntuales, lanzadas desde Supabase | Supabase lanza las alertas cada hora y GitHub cada 6 h, y el panel avisa si falla. |
 | 30-12-2026 | [SPEC030](SPEC030-candidatos-manejables/spec.md) | Candidatos manejables | Los repos de ProsperoStore se siguen solos, el resto entra en la cola desde 50 estrellas y se decide en bloque. Ranking por páginas. |
 | 30-12-2026 | [SPEC028](SPEC028-radar-compacto/spec.md) | Radar más compacto | Herramientas por versión en tramos, listas plegadas por categorías, dos estados ("Funciona" y "Por confirmar") y las que no tienen soporte a la vista. |
 | 30-12-2026 | [SPEC026](SPEC026-alertas-agrupadas/spec.md) | Alertas agrupadas | Destacadas con un máximo por canal, todas las alertas por días y agrupadas por proyecto, y portada con 5. |

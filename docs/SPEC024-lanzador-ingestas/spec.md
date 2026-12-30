@@ -1,5 +1,5 @@
 # SPEC024 — Ingestas puntuales, lanzadas desde Supabase
-Estado: in-progress   ·   Depende de: SPEC002, SPEC005, SPEC014
+Estado: done   ·   Depende de: SPEC002, SPEC005, SPEC014
 
 ## Contexto
 Las ingestas las lanza el programador de GitHub Actions, que no garantiza la hora: retrasa y se salta ejecuciones. `ingest-alerts` está programada cada hora y, entre el 27 y el 29-12-2026, se ejecutó cada 5–8 h, siempre sin errores. `ingest-github` (cada 6 h) también llega tarde y a horas irregulares.
