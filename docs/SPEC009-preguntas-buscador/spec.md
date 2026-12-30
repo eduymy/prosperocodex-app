@@ -1,5 +1,5 @@
 # SPEC009 — Preguntas en el buscador
-Estado: in-progress   ·   Depende de: SPEC007, SPEC011, SPEC015, SPEC017, SPEC022
+Estado: done   ·   Depende de: SPEC007, SPEC011, SPEC015, SPEC017, SPEC022
 
 ## Contexto
 Esta spec iba a ser un chat a dos columnas, con respuesta generada y vídeos relacionados. El 28-12-2026 el usuario decidió sustituirlo por mejoras en el buscador: los vídeos y sus transcripciones ya salen en `/buscar`, el radar ya responde qué funciona en cada firmware, y un texto generado podía sonar seguro partiendo de fuentes de otro firmware y gastaba cuota de Gemini.

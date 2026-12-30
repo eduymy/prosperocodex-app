@@ -14,9 +14,9 @@ Se empieza cuando SPEC022 esté cerrada. La migración va antes que la web, en s
 - [x] **T9 — Pruebas** (`qa`; CA1–CA7, CA9, CA10): criterios en el navegador, regresión de los filtros de SPEC015, JS y registro sin avisos.
 - [x] **T10 — Revisión de diseño** (`ux-design`; RNF3, CA7): aviso, sugerencia y bloque del radar a 375 y 1280 px, en claro y oscuro, con teclado.
 - [x] **T10b — Fragmentos limpios** (`frontend`; salió en T10): sin HTML ni Markdown en crudo, y sin resaltar palabras vacías ni trozos de palabra.
-- [ ] **T11 — Web en producción** (orquestador y usuario; CA5, CA7, CA8): verificación completa, `/code-review`, commit y push con permiso, y revisión de las once preguntas con el usuario.
+- [x] **T11 — Web en producción** (orquestador y usuario; CA5, CA7, CA8): verificación completa, `/code-review`, commit y push con permiso, y revisión de las once preguntas con el usuario.
 - [x] **T11b — Repositorios primero** (`backend`; salió de la prueba del usuario; D9, D10, CA14, RNF1): nombres separados o juntos y repositorios antes que vídeos, en una migración nueva compatible con la web publicada.
 - [x] **T11c — Completar la página** (`backend`; salió al comprobar T11b en producción; D9, RNF1): si un nombre unido deja pocas tarjetas ("relapse exploit" daba una), el resto se completa con las palabras sueltas, por debajo.
 - [x] **T11d — Canal de cada vídeo** (`frontend`, cuando termine T2b de SPEC025, que toca la misma tarjeta; RF10; CA15): nombre y enlace del canal en la tarjeta, en "Solo este canal", en el filtro activo y en la API.
 - [x] **T11e — Primera búsqueda tras un rato sin uso** (orquestador; RNF1): la base de datos gratuita se enfría y la primera consulta roza el corte de 3 s. La web la repite una vez y registra el error, sin la pregunta.
-- [ ] **T12 — Retirada de los embeddings** (`backend` y `frontend`, después de T11; RF9, D7; CA12): `index` deja de calcularlos, fuera los ajustes sobrantes del panel y skill `hybrid-rag` al día. El usuario borra `GEMINI_API_KEY` de Vercel. Cierre de la spec.
+- [x] **T12 — Retirada de los embeddings** (`backend` y `frontend`, después de T11; RF9, D7; CA12): `index` deja de calcularlos, fuera los ajustes sobrantes del panel y skill `hybrid-rag` al día. El usuario borra `GEMINI_API_KEY` de Vercel. Cierre de la spec.

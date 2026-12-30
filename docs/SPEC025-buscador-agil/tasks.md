@@ -9,4 +9,4 @@ Se empieza cuando SPEC009 esté publicada. Sin migración: un solo despliegue.
 - [x] **T4 — Revisión de diseño** (`ux-design`; RNF2–RNF4, CA7): lista, filtros e indicador a 320, 375 y 1280 px, en claro y oscuro, con teclado y lector de pantalla. Incluye dar más aire al texto respecto al borde del foco en el móvil.
 - [x] **T5 — Pruebas** (`qa`, después de `/code-review`; CA1, CA3–CA7): criterios en el navegador, red lenta, sin JavaScript, fallo de la lista, JS por ruta y regresión de SPEC009.
 - [x] **T6 — Skills y docs** (orquestador; D5): presupuesto de JavaScript en `ui-design-system`, para que no se lea como una prohibición.
-- [ ] **T7 — Despliegue y cierre** (orquestador y usuario; CA8): verificación completa, commit y push con permiso, y prueba del usuario.
+- [x] **T7 — Despliegue y cierre** (orquestador y usuario; CA8): verificación completa, commit y push con permiso, y prueba del usuario.

@@ -22,4 +22,5 @@ Orden: BD e ingesta (T1–T3) → despliegue 1 (T4) → web y panel (T5–T7) �
 - [x] **T8 — Pruebas** (`qa`; CA5, CA6, RNF3).
 - [x] **T9 — Revisión de diseño** (`ux-design`; CA7).
 - [x] **T10 — Despliegue 2 y cierre** (orquestador y usuario; CA7, CA8).
-- [ ] **T11 — Insignias de firmware** (orquestador; ampliación de RF4, 29-12-2026): leer el texto de las insignias de shields.io, con casos reales, y volver a analizar una vez lo guardado.
+- [x] **T11 — Insignias de firmware** (orquestador; ampliación de RF4, 29-12-2026): leer el texto de las insignias de shields.io, con casos reales, y volver a analizar una vez lo guardado.
+  - Comprobada el 30-12-2026: la ingesta de las 18:00 UTC del 29-12 volvió a analizar 620 documentos, sin fallos y sin cambiar ningún rango. Con los README actuales de los repos seguidos, las insignias se leen bien, y el texto del propio README ya daba el mismo rango.

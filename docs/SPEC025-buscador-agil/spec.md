@@ -1,5 +1,5 @@
 # SPEC025 — Buscador más ágil
-Estado: in-progress   ·   Depende de: SPEC009, SPEC015
+Estado: done   ·   Depende de: SPEC009, SPEC015
 
 ## Contexto
 El buscador es un formulario nativo: funciona siempre, pero cada cambio obliga a pulsar "Buscar" y no ayuda a escribir. Hasta ahora se evitaba añadir JavaScript. El 29-12-2026 el usuario aclaró que le parece bien usarlo si mejora la web.
