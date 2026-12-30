@@ -7,6 +7,8 @@ import { HOME_LIMIT, presentTypes, type Alert, type AlertType } from "./alerts";
 
 /** Featured cards, and the most units the page shows as cards only, without the list by days. */
 export const FEATURED_LIMIT = 8;
+/** Videos of one channel among the featured cards or on the home page (D11). */
+export const CHANNEL_LIMIT = 2;
 /** Days with rows that are not folded (D6). */
 export const VISIBLE_DAYS = 4;
 
@@ -39,10 +41,8 @@ export type AlertDay = {
   /** "domingo 27 de diciembre de 2026". */
   fullDate: string;
   isToday: boolean;
-  /** Rows, newest first. Never empty. */
+  /** Rows, newest first and app groups last: open, they are too long to have anything below. Never empty. */
   units: AlertUnit[];
-  /** Alerts (not units) of the featured cards whose date in the page is this day. */
-  featuredCount: number;
 };
 
 export type TodaySummary = {
@@ -63,14 +63,16 @@ export type TypeCount = { type: AlertType; label: string; count: number };
 export type AlertsView = {
   /** All active alerts, whatever the filter. */
   total: number;
-  /** Alerts of the current filter (the sum of everything below). */
+  /** Alerts of the current filter: the ones by day or, in "cards" mode, the cards and app groups. */
   shown: number;
   typeCounts: TypeCount[];
   /** Over all active alerts, not only the filtered ones. Null without news today. */
   today: TodaySummary | null;
+  /** Whether today has its own section in the page without filter, for the link of the summary (D7). */
+  todayListed: boolean;
   /** "cards": no list by days. "days": featured cards (none for `new_app`) and rows by day. */
   mode: "cards" | "days";
-  /** Best score first. In "days" mode these are the "Destacadas". */
+  /** Best score first. In "days" mode these are the "Destacadas", which are also in their day (D3). */
   cards: CardUnit[];
   /** App groups shown as a block under the cards; only in "cards" mode. */
   appGroups: AppsUnit[];
@@ -150,15 +152,15 @@ export function groupAlerts(alerts: Alert[], now: Date): AlertUnit[] {
   });
 }
 
-/** Rows by day, newest day first (D3). `featured` only feeds the count of each day. */
-function byDay(units: AlertUnit[], featured: CardUnit[], now: Date): AlertDay[] {
+/** Rows by day, newest day first (D3). */
+function byDay(units: AlertUnit[], now: Date): AlertDay[] {
   const todayKey = dayKey(now);
   const yesterday = new Date(`${todayKey}T00:00:00Z`);
   yesterday.setUTCDate(yesterday.getUTCDate() - 1);
   const yesterdayKey = yesterday.toISOString().slice(0, 10);
 
   const days = new Map<string, AlertUnit[]>();
-  for (const unit of [...units].sort(newestFirst)) {
+  for (const unit of [...units].sort((a, b) => Number(!isCard(a)) - Number(!isCard(b)) || newestFirst(a, b))) {
     const key = alertDay(unit.publishedAt, todayKey);
     const rows = days.get(key);
     if (rows) rows.push(unit);
@@ -180,7 +182,6 @@ function byDay(units: AlertUnit[], featured: CardUnit[], now: Date): AlertDay[] 
         fullDate: `${weekday} ${number} de ${monthName.format(date)} de ${date.getUTCFullYear()}`,
         isToday: key === todayKey,
         units: rows,
-        featuredCount: alertCount(featured.filter((u) => alertDay(u.publishedAt, todayKey) === key)),
       };
     });
 }
@@ -220,6 +221,25 @@ export function typeCounts(alerts: Alert[]): TypeCount[] {
   return presentTypes(alerts).map((t) => ({ ...t, count: alerts.filter((a) => a.type === t.type).length }));
 }
 
+/** Splits ranked units (D11): the ones within the limit of videos per channel, and the rest. Both keep the order. */
+function limitChannels<T extends AlertUnit>(ranked: T[]): { within: T[]; over: T[] } {
+  const seen = new Map<string, number>();
+  const within: T[] = [];
+  const over: T[] = [];
+  for (const unit of ranked) {
+    const [{ origin, source }] = unit.items;
+    const channel = source.toLowerCase();
+    const count = seen.get(channel) ?? 0;
+    if (origin === "youtube" && count >= CHANNEL_LIMIT) {
+      over.push(unit);
+      continue;
+    }
+    if (origin === "youtube") seen.set(channel, count + 1);
+    within.push(unit);
+  }
+  return { within, over };
+}
+
 /** The whole page for a filter: `alerts` are all the active ones (`buildAlerts` without type). */
 export function buildAlertsView(alerts: Alert[], type: AlertType | null, now: Date): AlertsView {
   const filtered = type === null ? alerts : alerts.filter((a) => a.type === type);
@@ -230,16 +250,20 @@ export function buildAlertsView(alerts: Alert[], type: AlertType | null, now: Da
     : groupAlerts(filtered, now);
   const ranked = units.filter(isCard).sort(bestFirst);
   const cardsOnly = !flat && units.length <= FEATURED_LIMIT;
-  const cards = flat ? [] : ranked.slice(0, FEATURED_LIMIT);
-  const featured = new Set<AlertUnit>(cards);
-  const days = cardsOnly ? [] : byDay(units.filter((u) => !featured.has(u)), cards, now);
+  let cards: CardUnit[] = [];
+  // Without a list by days there is nowhere else to show the rest of a channel.
+  if (cardsOnly) cards = ranked;
+  else if (!flat) cards = limitChannels(ranked).within.slice(0, FEATURED_LIMIT);
+  const days = cardsOnly ? [] : byDay(units, now);
   const olderDays = days.slice(VISIBLE_DAYS);
+  const today = todaySummary(alerts, now);
 
   return {
     total: alerts.length,
     shown: filtered.length,
     typeCounts: typeCounts(alerts),
-    today: todaySummary(alerts, now),
+    today,
+    todayListed: today !== null && groupAlerts(alerts, now).length > FEATURED_LIMIT,
     mode: cardsOnly ? "cards" : "days",
     cards,
     appGroups: cardsOnly ? units.filter((u): u is AppsUnit => u.kind === "apps").sort(bestFirst) : [],
@@ -249,9 +273,9 @@ export function buildAlertsView(alerts: Alert[], type: AlertType | null, now: Da
   };
 }
 
-/** The first units of the home page (RF4, D8): best score first, app groups only to fill the gap. */
+/** The first units of the home page (RF4, D8): best score first; more of a channel (D11) and then app groups only fill the gap. */
 export function homeUnits(alerts: Alert[], now: Date): AlertUnit[] {
-  return groupAlerts(alerts, now)
-    .sort((a, b) => Number(a.kind === "apps") - Number(b.kind === "apps") || bestFirst(a, b))
-    .slice(0, HOME_LIMIT);
+  const ranked = groupAlerts(alerts, now).sort(bestFirst);
+  const { within, over } = limitChannels(ranked.filter(isCard));
+  return [...within, ...over, ...ranked.filter((u) => !isCard(u))].slice(0, HOME_LIMIT);
 }

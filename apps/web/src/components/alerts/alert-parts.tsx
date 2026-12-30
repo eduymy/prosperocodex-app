@@ -21,6 +21,13 @@ export function TodayMark({ className }: { className?: string }) {
   );
 }
 
+/** In the list by days, the alerts that are also among the featured cards (D3). */
+export function FeaturedMark() {
+  return (
+    <span className="inline-block rounded-full bg-action px-2.5 text-xs leading-5 font-bold text-action-foreground">Destacada</span>
+  );
+}
+
 /** "hace 5 horas", "Firmware 14.42". The firmware link sits above the stretched title link. */
 export function When({ alert, now, className }: { alert: Alert; now: Date; className?: string }) {
   const fw = alertFirmware(alert);

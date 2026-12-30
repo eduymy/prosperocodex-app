@@ -9,7 +9,7 @@ export const olderVersionsLabel = (n: number) => (n === 1 ? "1 versión anterior
 export function OlderVersions({ unit, now, className }: { unit: ReleasesUnit; now: Date; className?: string }) {
   const older = unit.items.slice(1);
   return (
-    <details className={cn("group/versions min-w-0", className)}>
+    <details data-today={older.some((a) => isToday(a.publishedAt, now)) || undefined} className={cn("group/versions min-w-0", className)}>
       <summary className="flex min-h-8 w-fit cursor-pointer list-none items-center gap-1 rounded-full text-[0.8125rem] font-semibold text-action outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
         <span>
           {olderVersionsLabel(older.length)}

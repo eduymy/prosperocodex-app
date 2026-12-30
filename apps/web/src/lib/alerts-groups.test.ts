@@ -36,10 +36,14 @@ const release = (source: string, over: Partial<Alert> = {}) =>
   alert({ origin: "github", type: "release", source, ...over });
 const app = (source: string, over: Partial<Alert> = {}) =>
   alert({ origin: "catalog", type: "new_app", source, ...over });
-const videos = (n: number, over: Partial<Alert> = {}) => Array.from({ length: n }, () => alert(over));
+/** Each from its own channel, so the limit per channel (D11) stays out of the way. */
+const videos = (n: number, over: Partial<Alert> = {}) =>
+  Array.from({ length: n }, (_, i) => alert({ source: `Canal ${i}`, ...over }));
 
 const rowsOf = (view: AlertsView) => [...view.days, ...view.olderDays].flatMap((d) => d.units);
-const alertsOf = (view: AlertsView) => [...view.cards, ...view.appGroups, ...rowsOf(view)].flatMap((u) => u.items);
+/** Every alert once: with a list by days, the featured cards are also there (D3). */
+const alertsOf = (view: AlertsView) =>
+  (view.mode === "days" ? rowsOf(view) : [...view.cards, ...view.appGroups]).flatMap((u) => u.items);
 const sizes = (units: AlertUnit[]) => units.map((u) => [u.kind, u.items.length]);
 
 /*
@@ -138,15 +142,16 @@ describe("buildAlertsView", () => {
     expect(view.mode).toBe("days");
     expect(view.cards).toHaveLength(8);
     expect(view.appGroups).toEqual([]);
-    expect(sizes(view.days[0].units)).toEqual([["apps", 2]]);
-    expect(view.days[0].featuredCount).toBe(8);
+    // The featured ones are in their day too.
+    expect(sizes(view.days[0].units)).toEqual([...Array(8).fill(["single", 1]), ["apps", 2]]);
+    expect(rowsOf(view)).toEqual(expect.arrayContaining(view.cards));
   });
 
   it("breaks score ties of the featured with the newest", () => {
     const old = alert({ publishedAt: "2026-12-28T10:00:00Z" });
     const view = buildAlertsView([old, ...videos(8)], null, NOW);
     expect(view.cards.flatMap((u) => u.items)).not.toContain(old);
-    expect(view.days.map((d) => d.label)).toEqual(["Ayer"]);
+    expect(view.days.map((d) => d.label)).toEqual(["Hoy", "Ayer"]);
   });
 
   it("shows every app as a row, without groups or featured, under the new_app filter", () => {
@@ -166,6 +171,54 @@ describe("buildAlertsView", () => {
 
   it("is empty without alerts", () => {
     expect(buildAlertsView([], null, NOW)).toMatchObject({ shown: 0, cards: [], days: [], today: null });
+  });
+});
+
+describe("link of today's summary (D7)", () => {
+  it("needs a section of today in the page without filter, whatever the filter", () => {
+    const old = "2026-12-27T10:00:00Z";
+    const many = [...videos(9), release("o/r", { publishedAt: old })];
+    expect(buildAlertsView(many, null, NOW).todayListed).toBe(true);
+    expect(buildAlertsView(many, "release", NOW).todayListed).toBe(true);
+    expect(buildAlertsView(videos(8), null, NOW).todayListed).toBe(false); // only cards
+    expect(buildAlertsView(videos(9, { publishedAt: old }), null, NOW).todayListed).toBe(false);
+  });
+});
+
+describe("limit of videos per channel (D11, CA8)", () => {
+  const channel = [9, 8, 7, 6].map((alertScore) => alert({ source: "Prolífico", alertScore }));
+
+  it("features the 2 best of a channel, whatever the case, and lists the rest", () => {
+    const view = buildAlertsView([...channel, alert({ source: "PROLÍFICO", alertScore: 5 }), ...videos(8)], null, NOW);
+    expect(view.cards).toHaveLength(8);
+    expect(view.cards.filter((u) => u.items[0].source === "Prolífico").map((u) => u.alertScore)).toEqual([9, 8]);
+    expect(alertsOf(view)).toHaveLength(13);
+    expect(rowsOf(view).map((u) => u.alertScore)).toEqual(expect.arrayContaining([9, 8, 7, 6, 5]));
+  });
+
+  it("leaves fewer than 8 featured rather than going over the limit", () => {
+    const view = buildAlertsView(videos(10, { source: "Único" }), "video", NOW);
+    expect(view.cards).toHaveLength(2);
+    expect(rowsOf(view)).toHaveLength(10);
+  });
+
+  it("does not apply without a list by days", () => {
+    const view = buildAlertsView(channel, null, NOW);
+    expect(view.mode).toBe("cards");
+    expect(view.cards).toHaveLength(4);
+  });
+
+  it("does not limit repos: their releases are already one unit", () => {
+    const repos = Array.from({ length: 9 }, (_, i) => release(`o/r${i}`));
+    expect(buildAlertsView(repos, null, NOW).cards).toHaveLength(8);
+  });
+
+  it("on the home page goes over the limit only to fill the gap, before the app groups", () => {
+    const apps = [app("A"), app("A")];
+    const scores = (alerts: Alert[]) => homeUnits(alerts, NOW).map((u) => (u.kind === "apps" ? "apps" : u.alertScore));
+    expect(scores([...channel, ...apps, ...videos(3, { alertScore: 2 })])).toEqual([9, 8, 2, 2, 2]);
+    expect(scores([...channel, ...apps, release("o/r", { alertScore: 1 })])).toEqual([9, 8, 1, 7, 6]);
+    expect(scores([...channel.slice(0, 3), ...apps])).toEqual([9, 8, 7, "apps"]);
   });
 });
 
@@ -210,15 +263,15 @@ describe("days in Europe/Madrid", () => {
     const day = (d: number) => `2026-12-${d}T10:00:00Z`;
     const alerts = [
       ...videos(8, { alertScore: 10, publishedAt: day(29) }),
-      // No 26th: days without rows do not exist, so the fourth visible day is the 24th.
+      // No 26th: days without rows do not exist, so the fourth visible day is the 25th.
       ...[28, 27, 25, 24, 23].map((d) => alert({ publishedAt: day(d) })),
       release("o/r", { publishedAt: day(22) }),
       release("o/r", { publishedAt: day(21) }),
     ];
     const view = buildAlertsView(alerts, null, NOW);
-    expect(view.days.map((d) => d.key.slice(8))).toEqual(["28", "27", "25", "24"]);
-    expect(view.olderDays.map((d) => d.key.slice(8))).toEqual(["23", "22"]);
-    expect(view.olderCount).toBe(3);
+    expect(view.days.map((d) => d.key.slice(8))).toEqual(["29", "28", "27", "25"]);
+    expect(view.olderDays.map((d) => d.key.slice(8))).toEqual(["24", "23", "22"]);
+    expect(view.olderCount).toBe(4);
   });
 });
 
@@ -268,9 +321,9 @@ describe("real data of 29-12-2026 (CA2)", () => {
     expect(new Set(shown)).toEqual(new Set(real));
   });
 
-  it("features 8 and no app group", () => {
+  it("features 8, two videos per channel at most and no app group", () => {
     expect(view.cards).toHaveLength(8);
-    expect(view.cards.map((u) => u.alertScore)).toEqual([64, 63, 61, 60, 59, 58, 53, 52]);
+    expect(view.cards.map((u) => u.alertScore)).toEqual([64, 63, 59, 58, 52, 46, 45, 43]);
   });
 
   it("groups the two repos with several releases and the 26 apps", () => {
@@ -291,7 +344,8 @@ describe("real data of 29-12-2026 (CA2)", () => {
     expect(view.days).toHaveLength(4);
     for (const d of days) {
       expect(d.units.length).toBeGreaterThan(0);
-      const dates = d.units.map((u) => Date.parse(u.publishedAt));
+      const dates = d.units.filter((u) => u.kind !== "apps").map((u) => Date.parse(u.publishedAt));
+      expect(d.units.slice(0, dates.length).every((u) => u.kind !== "apps")).toBe(true); // app groups last
       expect(dates).toEqual([...dates].sort((a, b) => b - a));
     }
     expect(view.olderCount).toBe(view.olderDays.flatMap((d) => d.units).reduce((n, u) => n + u.items.length, 0));

@@ -19,7 +19,7 @@ export function AppsGroup({ unit, now }: { unit: AppsUnit; now: Date }) {
   const icons = unit.items.map((a) => a.imageUrl).filter(isAllowedIconUrl).slice(0, STACK_SIZE);
   return (
     <StaggerItem as="li" className="@container col-span-full mb-3 min-w-0">
-      <details className="group/apps rounded-3xl bg-field-tint shadow-[0_0_0_1px_var(--field-line),0_6px_0_-1px_var(--field-tint),0_6px_0_0_var(--field-line),0_12px_0_-2px_var(--field-tint),0_12px_0_-1px_var(--field-line)] open:shadow-[0_0_0_1px_var(--field-line)]">
+      <details data-today={unit.todayCount > 0 || undefined} className="group/apps rounded-3xl bg-field-tint shadow-[0_0_0_1px_var(--field-line),0_6px_0_-1px_var(--field-tint),0_6px_0_0_var(--field-line),0_12px_0_-2px_var(--field-tint),0_12px_0_-1px_var(--field-line)] open:shadow-[0_0_0_1px_var(--field-line)]">
         <summary className="grid cursor-pointer list-none grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-2.5 rounded-3xl px-3.5 py-3.5 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:px-5 sm:py-4 [&::-webkit-details-marker]:hidden">
           <span aria-hidden className="self-start font-display text-3xl leading-none font-bold text-action @max-[14rem]:col-span-full sm:row-span-2 sm:text-[2.75rem]">
             {n}

@@ -1,4 +1,4 @@
-import { StretchedTitle, Thumb, TodayMark, UnitBadges, When } from "@/components/alerts/alert-parts";
+import { FeaturedMark, StretchedTitle, Thumb, TodayMark, UnitBadges, When } from "@/components/alerts/alert-parts";
 import { OlderVersions } from "@/components/alerts/older-versions";
 import { StaggerItem } from "@/components/motion/reveal";
 import type { CardUnit } from "@/lib/alerts-groups";
@@ -9,7 +9,7 @@ const STACK =
   "mb-3 bg-card shadow-[0_0_0_1px_var(--field-line),0_5px_0_-1px_var(--card),0_5px_0_0_var(--field-line),0_10px_0_-2px_var(--card),0_10px_0_-1px_var(--field-line)]";
 
 /** The visible part of a row: thumbnail, title (the source link), badges, source, age and firmware. */
-export function RowBody({ unit, now, lead }: { unit: CardUnit; now: Date; lead?: boolean }) {
+export function RowBody({ unit, now, lead, featured }: { unit: CardUnit; now: Date; lead?: boolean; featured?: boolean }) {
   const [alert] = unit.items;
   return (
     <div className="relative flex items-start gap-3 rounded-xl">
@@ -19,6 +19,7 @@ export function RowBody({ unit, now, lead }: { unit: CardUnit; now: Date; lead?:
         <StretchedTitle alert={alert} className={cn("wrap-anywhere [&_a]:focus-visible:after:outline-offset-2", lead && "md:text-lg")} />
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           {unit.todayCount > 0 && <TodayMark />}
+          {featured && <FeaturedMark />}
           <UnitBadges unit={unit} />
           <span className="text-xs wrap-anywhere text-muted-foreground">{alert.source}</span>
         </div>
@@ -38,10 +39,10 @@ export function rowClass(unit: CardUnit) {
   );
 }
 
-export function AlertRow({ unit, now }: { unit: CardUnit; now: Date }) {
+export function AlertRow({ unit, now, featured }: { unit: CardUnit; now: Date; featured?: boolean }) {
   return (
     <StaggerItem as="li" className={rowClass(unit)}>
-      <RowBody unit={unit} now={now} />
+      <RowBody unit={unit} now={now} featured={featured} />
       {unit.kind === "releases" && <OlderVersions unit={unit} now={now} className="pt-1 @min-[15rem]:min-[22.5rem]:pl-23 @min-[15rem]:sm:pl-25" />}
     </StaggerItem>
   );

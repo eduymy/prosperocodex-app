@@ -4,11 +4,13 @@ import { AlertTriangle } from "lucide-react";
 import { Suspense } from "react";
 import { AlertsBoard } from "@/components/alerts/alerts-board";
 import { AlertsStatus } from "@/components/alerts/alerts-status";
+import { TodayLink } from "@/components/alerts/today-link";
 import { TypeFilter } from "@/components/alerts/type-filter";
 import { SiteHeader } from "@/components/site-header";
 import { buildAlerts, parseAlertType } from "@/lib/alerts";
 import { buildAlertsView } from "@/lib/alerts-groups";
 import { getAlertsData } from "@/lib/get-alerts";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Alertas · Prospero Codex" };
 
@@ -21,6 +23,9 @@ async function Intro() {
   const data = await getAlertsData();
   return <p className="text-muted-foreground">{intro(data.ok ? `${data.ttlDays} días` : "días")}</p>;
 }
+
+const TODAY_LINE =
+  "flex w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl bg-field-tint px-5 py-2.5 text-[0.9375rem] sm:w-fit sm:rounded-full";
 
 async function AlertList({ searchParams }: Props) {
   const parsed = parseAlertType((await searchParams).tipo);
@@ -38,6 +43,13 @@ async function AlertList({ searchParams }: Props) {
   }
 
   const view = buildAlertsView(buildAlerts(data.rows), type, now);
+  const today = view.today && (
+    <>
+      <span aria-hidden className="size-2.5 shrink-0 rounded-full bg-action ring-4 ring-action/20" />
+      <strong>{view.today.headline}</strong>
+      <span>{view.today.breakdown}</span>
+    </>
+  );
   return (
     <div className="flex flex-col gap-5">
       {parsed === "invalid" && (
@@ -46,13 +58,17 @@ async function AlertList({ searchParams }: Props) {
           Ese tipo de alerta no existe: se muestran todas.
         </p>
       )}
-      {view.today && (
-        <p className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl bg-field-tint px-5 py-2.5 text-[0.9375rem] sm:w-fit sm:rounded-full">
-          <span aria-hidden className="size-2.5 shrink-0 rounded-full bg-action ring-4 ring-action/20" />
-          <strong>{view.today.headline}</strong>
-          <span>{view.today.breakdown}</span>
-        </p>
-      )}
+      {today &&
+        (view.todayListed ? (
+          <TodayLink
+            filtered={type !== null}
+            className={cn(TODAY_LINE, "border border-field-line outline-none hover:underline hover:underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring")}
+          >
+            {today}
+          </TodayLink>
+        ) : (
+          <p className={TODAY_LINE}>{today}</p>
+        ))}
       {view.total > 0 && <TypeFilter types={view.typeCounts} total={view.total} active={type} />}
       <AlertsStatus count={view.total} ttlDays={data.ttlDays} lastBuildAt={data.lastBuildAt} now={now} />
       {view.shown > 0 ? (
