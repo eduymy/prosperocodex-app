@@ -77,7 +77,7 @@ export function EntryFields({ defaults, repos, categories, readOnlyId, openMore,
         <summary className="cursor-pointer rounded-sm py-0.5 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring">
           Más campos
         </summary>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div data-field className="flex flex-col gap-1.5">
             <Label className={`${FIELD} [&>*]:w-full`}>
               Identificador (kebab-case)

@@ -2,7 +2,10 @@
 
 import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
+import { entryEditor } from "@/components/admin/firmware/entry-editor";
+import type { EditorResult } from "@/components/admin/firmware/entry-dialog-form";
 import { CACHE_TAGS } from "@/lib/cache-tags";
+import { rejectedParams } from "@/lib/admin/entry-dialog";
 import { getCategories } from "@/lib/get-categories";
 import { DETECTED_COLUMNS, dismissalNote, isStale, newEntryHref, rejectedEditHref, todayMadrid, type Detected } from "@/lib/admin/firmware";
 import {
@@ -128,6 +131,44 @@ const matrixError = (error: { message: string; code?: string } | null) => (error
 
 /** New entry or edit, from the matrix, from "Editar antes" of a queue or from the form of a repo without range. */
 export async function saveFirmwareEntry(form: FormData) {
+  await writeEntry(form, (path, error) => back(path, { error }));
+}
+
+/** SPEC029 / D6 — The form of an entry for its dialog, with what the matrix holds now. */
+export async function openEntryEditor(id: string, queue: string | null, returnTo: string): Promise<EditorResult> {
+  const supabase = await adminClient();
+  const params = { editar: String(id), ...(queue && isReturnSlug(queue) && { cola: queue, volver: String(returnTo) }) };
+  return entryEditor(supabase, params, saveEntryInDialog);
+}
+
+/**
+ * The same save as `saveFirmwareEntry` without leaving the page: a rejected one returns the form again, and a
+ * successful one the name. `updateTag` makes the answer carry the page redrawn, without navigating.
+ */
+export async function saveEntryInDialog(form: FormData): Promise<EditorResult> {
+  return (await writeEntry<EditorResult>(
+    form,
+    async (path, error) => {
+      const editor = await entryEditor(await adminClient(), rejectedParams(path, error), saveEntryInDialog);
+      // Without a form to show (entry gone, database down) the one on screen stays, with why it was rejected.
+      return editor.form ? editor : { form: null, error };
+    },
+    (name) => {
+      updateTag(CACHE_TAGS.radar);
+      return { form: null, error: null, saved: { name } };
+    },
+  ))!;
+}
+
+/**
+ * Validates and writes an entry. `rejected` says what happens to a refused save (`path`: the matrix form with
+ * what was typed). Without `saved`, success redirects, so `undefined` is never seen by the caller.
+ */
+async function writeEntry<R>(
+  form: FormData,
+  rejected: (path: string, error: string) => R | Promise<R>,
+  saved?: (name: string) => R,
+): Promise<R | undefined> {
   const supabase = await adminClient();
   const kinds = await kindSlugs();
   const original = text(form, "original_id");
@@ -139,8 +180,8 @@ export async function saveFirmwareEntry(form: FormData) {
   const typed = (name: string) => text(form, name);
   let path = original ? rejectedEditHref(original, typed) : newEntryHref(typed);
   if (queue) path = fromQueue(path, queue, returnPath);
-  const reject = async (error: string): Promise<never> => {
-    if (!inline) back(path, { error });
+  const reject = async (error: string): Promise<R> => {
+    if (!inline) return rejected(path, error);
     await keepQueueDraft(text(form, "item"), draftValues(form), error, queueErrorField(error));
     redirect(reviewErrorUrl(queue, returnPath, error));
   };
@@ -173,14 +214,15 @@ export async function saveFirmwareEntry(form: FormData) {
     if (signals.error) return reject(signals.error);
     if (unseenHiddenSignals(signals.rows, form.getAll("shown_signal").map(String), rest.verified_at).length) return reject(NEW_SIGNALS);
   }
-  const { data: saved, error } = original
+  const { data: written, error } = original
     ? await supabase.from("firmware_compat").update(rest).eq("id", original).select("id")
     : await supabase.from("firmware_compat").insert({ id, ...rest });
   // On a database error come back to the form so nothing typed is lost; on success go to the list or the queue.
   const message = matrixError(error);
   if (message) return reject(message);
   // Deleted in another tab: an update without rows is not an error for the database.
-  if (original && !saved?.length) return reject(ENTRY_GONE);
+  if (original && !written?.length) return reject(ENTRY_GONE);
+  if (saved) return saved(rest.name);
   if (!queue) await finish(FIRMWARE, null, original ? "Entrada actualizada." : "Entrada creada.", [CACHE_TAGS.radar]);
   else {
     if (inline) await clearQueueDraft();

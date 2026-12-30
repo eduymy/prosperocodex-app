@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { saveFirmwareEntry } from "@/app/admin/actions/firmware";
+import { EntryDialogCancel, EntryDialogError, EntryDialogForm, EntryDialogSubmit, type SaveEntry } from "@/components/admin/firmware/entry-dialog-form";
 import { EntryFields } from "@/components/admin/firmware/entry-fields";
 import type { Entry } from "@/components/admin/firmware/types";
 import { Button } from "@/components/ui/button";
@@ -44,10 +45,12 @@ type Props = {
   repos: string[];
   categories: RepoCategory[];
   today: string;
+  /** SPEC029 / D6 — Inside the dialog of an existing entry: no heading, and saved without leaving the page. */
+  dialog?: { save: SaveEntry };
 };
 
 /** SPEC011 / RF5 and SPEC017 / RF4 — New entry or edit, optionally prefilled from the URL. */
-export function EntryForm({ params, entries, signals, repos, categories, today }: Props) {
+export function EntryForm({ params, entries, signals, repos, categories, today, dialog }: Props) {
   // Entry form: empty (new) or the entry being edited, overlaid with a signal ("Aplicar", RF5).
   const editId = first(params.editar);
   // "Editar antes" of a review queue: saving goes back to it.
@@ -111,19 +114,72 @@ export function EntryForm({ params, entries, signals, repos, categories, today }
   // A rejected save: the focus goes to the field the message names, which says it too (WCAG 3.3.1).
   const error = first(params.error);
   const badField = error && open ? (queueErrorField(error) ?? (error.startsWith("Ya existe") ? "id" : undefined)) : undefined;
+  const errorId = dialog ? "dialog-editar-error" : "editar-error";
   const invalid = badField
     ? {
         field: badField,
-        control: { autoFocus: true, "aria-invalid": true, "aria-describedby": "editar-error" },
-        message: <p id="editar-error" className="text-sm text-destructive">{error}</p>,
+        control: { autoFocus: true, "aria-invalid": true, "aria-describedby": errorId },
+        message: <p id={errorId} className="text-sm text-destructive">{error}</p>,
       }
     : undefined;
 
   const heading = (
     <h2 id="editar-titulo" className="inline text-lg font-semibold wrap-anywhere">{editing ? `Editar ${editing.name}` : "Nueva entrada"}</h2>
   );
-  const body = (
-    <div className="mt-3 flex flex-col gap-3">
+  // From the dialog, a link must not take what was typed with it.
+  const linkTarget = dialog ? "_blank" : undefined;
+  const newTab = dialog && <span className="sr-only"> (se abre en otra pestaña)</span>;
+  const fields = (
+    <>
+        {editing && <input type="hidden" name="original_id" value={editing.id} />}
+        {entrySignals.map((s) => (
+          <input key={s.source_url} type="hidden" name="shown_signal" value={s.source_url} />
+        ))}
+        {queue && (
+          <>
+            <input type="hidden" name="queue" value={queue} />
+            {editing && <input type="hidden" name="fingerprint" value={editFingerprint(editing)} />}
+            <input type="hidden" name="return_to" value={returnTo} />
+          </>
+        )}
+        <EntryFields
+          defaults={{ ...defaults, repo_full_name: defaults.repo, firmware_min: defaults.min, firmware_max: defaults.max, source_url: defaults.source, verified_at: defaults.verified }}
+          repos={repos}
+          categories={categories}
+          readOnlyId={!!editing}
+          openMore={isMoreFieldsError(error) || (!!editId && !editing)}
+          invalid={invalid}
+        />
+        {editing && warning && (
+          <p className="rounded-lg border border-warning-foreground p-3 text-sm wrap-anywhere sm:col-span-2">
+            {warning.text}{" "}
+            <Link href={reviewHref("senales", { pos: 0, item: signalKey(editing.id, warning.newest.source_url) })} target={linkTarget} className="underline underline-offset-4">
+              {warning.link}<span className="sr-only"> de {editing.name}</span>
+              {newTab}
+            </Link>
+            .
+          </p>
+        )}
+        {/* In the dialog the buttons stay at hand while the fields scroll. */}
+        <div className={dialog ? "sticky bottom-0 -mx-4 flex flex-wrap gap-2 border-t bg-popover px-4 py-3 sm:col-span-2 [&>*]:h-auto [&>*]:min-h-8 [&>*]:max-w-full [&>*]:whitespace-normal" : "flex gap-2 sm:col-span-2"}>
+          {dialog ? (
+            <EntryDialogSubmit>Guardar cambios</EntryDialogSubmit>
+          ) : (
+            <SubmitButton pendingText={editing ? "Guardando…" : "Creando…"}>{editing ? "Guardar cambios" : "Crear entrada"}</SubmitButton>
+          )}
+          {dialog ? (
+            <EntryDialogCancel />
+          ) : (editing || queue) && (
+            <Button asChild variant="outline">
+              <Link href={queue ? backToQueue(queue, returnTo) : "/admin/firmware"}>Cancelar</Link>
+            </Button>
+          )}
+        </div>
+    </>
+  );
+  // What is said above the fields.
+  const notices = (
+    <>
       {editId && !editing && <p role="alert">No existe la entrada «{editId}».</p>}
       {isPrefill && !params.error && (
         <p role="status" className="text-sm text-muted-foreground">
@@ -147,58 +203,37 @@ export function EntryForm({ params, entries, signals, repos, categories, today }
           El formulario conserva lo que escribiste. Ahora en la matriz: {editing.name} · {categoryLabel(categoryMap(categories), editing.kind)} ·{" "}
           {editing.repo_full_name ?? "sin repositorio"} · {formatRange(editing.firmware_min, editing.firmware_max)} ·{" "}
           {STATE_LABELS[editing.state]} · verificada {formatDate(editing.verified_at)} ·{" "}
-          <a href={editing.source_url} rel="noopener noreferrer" className="underline underline-offset-4">
+          <a href={editing.source_url} target={linkTarget} rel="noopener noreferrer" className="underline underline-offset-4">
             fuente<span className="sr-only"> guardada de {editing.name}</span>
+            {newTab}
           </a>
           .
           {(editing.notes ?? "") !== rejected.notes && <> Notas guardadas: {editing.notes ? `«${editing.notes}»` : "ninguna"}.</>}
         </p>
       )}
-      {/* The key remounts the form when a link prefills it (Confirmar / Aplicar): uncontrolled selects ignore a new defaultValue. */}
-      <form
-        key={JSON.stringify([editing?.id, defaults])}
-        action={saveFirmwareEntry}
-        className="grid gap-3 sm:grid-cols-2"
-      >
-        {editing && <input type="hidden" name="original_id" value={editing.id} />}
-        {entrySignals.map((s) => (
-          <input key={s.source_url} type="hidden" name="shown_signal" value={s.source_url} />
-        ))}
-        {queue && (
-          <>
-            <input type="hidden" name="queue" value={queue} />
-            {editing && <input type="hidden" name="fingerprint" value={editFingerprint(editing)} />}
-            <input type="hidden" name="return_to" value={returnTo} />
-          </>
-        )}
-        <EntryFields
-          defaults={{ ...defaults, repo_full_name: defaults.repo, firmware_min: defaults.min, firmware_max: defaults.max, source_url: defaults.source, verified_at: defaults.verified }}
-          repos={repos}
-          categories={categories}
-          readOnlyId={!!editing}
-          openMore={isMoreFieldsError(error) || (!!editId && !editing)}
-          invalid={invalid}
-        />
-        {editing && warning && (
-          <p className="rounded-lg border border-warning-foreground p-3 text-sm wrap-anywhere sm:col-span-2">
-            {warning.text}{" "}
-            <Link href={reviewHref("senales", { pos: 0, item: signalKey(editing.id, warning.newest.source_url) })} className="underline underline-offset-4">
-              {warning.link}<span className="sr-only"> de {editing.name}</span>
-            </Link>
-            .
-          </p>
-        )}
-        <div className="flex gap-2 sm:col-span-2">
-          <SubmitButton pendingText={editing ? "Guardando…" : "Creando…"}>{editing ? "Guardar cambios" : "Crear entrada"}</SubmitButton>
-          {(editing || queue) && (
-            <Button asChild variant="outline">
-              <Link href={queue ? backToQueue(queue, returnTo) : "/admin/firmware"}>Cancelar</Link>
-            </Button>
-          )}
-        </div>
-      </form>
+    </>
+  );
+  const body = (
+    <div className="mt-3 flex flex-col gap-3">
+      {!dialog && notices}
+      {/* In the dialog there is no page notice for an error that is not about one field. */}
+      {dialog && error && !badField && <EntryDialogError message={error} />}
+      {dialog ? (
+        // The notices go inside the form: its fixed buttons only hold on from where the form starts.
+        <EntryDialogForm save={dialog.save}>
+          <div className="flex flex-col gap-3 empty:hidden sm:col-span-2">{notices}</div>
+          {fields}
+        </EntryDialogForm>
+      ) : (
+        // The key remounts the form when a link prefills it (Confirmar / Aplicar): uncontrolled selects ignore a new defaultValue.
+        <form key={JSON.stringify([editing?.id, defaults])} action={saveFirmwareEntry} className="grid gap-3 sm:grid-cols-2">
+          {fields}
+        </form>
+      )}
     </div>
   );
+
+  if (dialog) return body;
 
   return (
     // Focusable so that "Editar" in a row leaves the keyboard here (see `HashAnchor`).
