@@ -1,6 +1,7 @@
 /** SPEC020 / RF2 — Pure logic of the inbox (`/admin`): which tasks and warnings are shown, and their texts. */
 
-import { QUEUE_SLUGS, queuePath, type QueueSlug } from "./review";
+import { format } from "../firmware";
+import { QUEUE_SLUGS, queuePath, UNSUPPORTED_SLUG, type QueueSlug, type ReturnSlug } from "./review";
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -28,7 +29,7 @@ const TASKS: Record<QueueSlug, { name: string; one: string; many: string; senten
 };
 
 export type InboxTask = {
-  slug: QueueSlug;
+  slug: ReturnSlug;
   href: string;
   /** Queue name: it completes the accessible name of "Revisar". */
   name: string;
@@ -55,6 +56,25 @@ export function inboxTasks(counts: Record<QueueSlug, number | null>, sensitive =
         : "";
     return [{ ...base, heading: plural(count, one, many), sentence: sentence + warning }];
   });
+}
+
+/** Name of the SPEC029 list, with the version when it could be read. */
+export const unsupportedTitle = (latest: number | null) => `No llegan al último firmware${latest === null ? "" : ` (${format(latest)})`}`;
+
+/**
+ * SPEC029 / RF3 — How many tools do not reach the latest firmware. A normal task, not a warning: left
+ * out at zero, and kept when it cannot be read (the web may be published before its migration).
+ */
+export function unsupportedTask(count: number | null, latest: number | null): InboxTask | null {
+  if (count === 0) return null;
+  const base = { slug: UNSUPPORTED_SLUG, href: queuePath(UNSUPPORTED_SLUG), name: unsupportedTitle(latest), count } as const;
+  if (count === null) return { ...base, heading: base.name, sentence: "No se ha podido leer esta cola: puede haber pendientes." };
+  const version = latest === null ? "el último firmware" : format(latest);
+  return {
+    ...base,
+    heading: `${plural(count, "herramienta no llega", "herramientas no llegan")} al último firmware${latest === null ? "" : ` (${format(latest)})`}`,
+    sentence: `Nadie ha declarado que ${count === 1 ? "funcione" : "funcionen"} en ${version}: revisa si alguna ya lo admite.`,
+  };
 }
 
 /** Errors to fix; `null` when the count could not be read. */

@@ -235,6 +235,11 @@ html:has(#candidate-batch) {
   }
 }
 
+/* SPEC029: the bar of the firmware list is a single row (two only with enlarged text). */
+html:has(#firmware-review) {
+  scroll-padding-bottom: 6rem;
+}
+
 /* SPEC022 / D10: nor must the fixed public header. */
 html:has([data-site-header]) {
   scroll-padding-top: 5rem;

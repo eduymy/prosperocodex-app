@@ -2,7 +2,8 @@ import Link from "next/link";
 import { candidateQueue } from "@/components/admin/review/queues/candidates";
 import { countQueues } from "@/components/admin/review/registry";
 import { Button } from "@/components/ui/button";
-import { inboxTasks } from "@/lib/admin/inbox";
+import { countUnsupported } from "@/lib/admin/firmware-review";
+import { inboxTasks, unsupportedTask } from "@/lib/admin/inbox";
 import { QUEUE_SLUGS } from "@/lib/admin/review";
 import { getAdminSupabase } from "@/lib/admin/supabase";
 
@@ -10,14 +11,19 @@ import { getAdminSupabase } from "@/lib/admin/supabase";
 export async function InboxTasks() {
   const supabase = await getAdminSupabase();
   // The candidates are loaded once, for both their number and the sensitive ones.
-  const [candidates, counts] = await Promise.all([
+  const [candidates, counts, unsupported, info] = await Promise.all([
     candidateQueue.items(supabase).catch(() => null),
     countQueues(
       supabase,
       QUEUE_SLUGS.filter((slug) => slug !== "candidatos"),
     ),
+    countUnsupported(supabase),
+    supabase.from("firmware_info").select("latest_firmware").maybeSingle(),
   ]);
   const tasks = inboxTasks({ ...counts, candidatos: candidates?.length ?? null }, candidates?.filter((c) => c.sensitive).length);
+  // SPEC029 / RF3: last, after the queues.
+  const firmware = unsupportedTask(unsupported, (info.data as { latest_firmware: number } | null)?.latest_firmware ?? null);
+  if (firmware) tasks.push(firmware);
   if (tasks.length === 0) return <p>No hay nada pendiente de revisar.</p>;
 
   return (

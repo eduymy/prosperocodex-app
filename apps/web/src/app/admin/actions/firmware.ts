@@ -39,14 +39,14 @@ import { draftValues } from "@/lib/admin/form-draft";
 import { clearQueueDraft, keepQueueDraft } from "@/lib/admin/queue-draft";
 import {
   isOwnRecentDecision,
-  isQueueSlug,
+  isReturnSlug,
   parseUndoForm,
   queueErrorField,
   reviewDoneUrl,
   reviewErrorUrl,
   reviewUndoneUrl,
   signalKey,
-  type QueueSlug,
+  type ReturnSlug,
   type Undo,
 } from "@/lib/admin/review";
 import { parseDetectedDismissal, parseDetectedRestore, parseDismissal, parseFirmwareEntry, text } from "@/lib/admin/validation";
@@ -69,9 +69,9 @@ const ENTRY_COLUMNS = "id, name, kind, repo_full_name, firmware_min, firmware_ma
 type Supabase = Awaited<ReturnType<typeof adminClient>>;
 
 /** The queue that sent the form, if it did: its name comes from a hidden field. */
-function queueOf(form: FormData): QueueSlug | null {
+function queueOf(form: FormData): ReturnSlug | null {
   const value = text(form, "queue");
-  return isQueueSlug(value) ? value : null;
+  return isReturnSlug(value) ? value : null;
 }
 
 /** Back to the queue with the error, or to the matrix for a form that is not from a queue. */
@@ -87,7 +87,7 @@ async function failReason(form: FormData, item: string, error: string): Promise<
   fail(form, error);
 }
 
-function done(queue: QueueSlug, form: FormData, result: { ok: string; undo?: Undo; fixEntry?: string }): never {
+function done(queue: ReturnSlug, form: FormData, result: { ok: string; undo?: Undo; fixEntry?: string }): never {
   updateTag(CACHE_TAGS.radar);
   redirect(reviewDoneUrl(queue, text(form, "return_to"), result));
 }

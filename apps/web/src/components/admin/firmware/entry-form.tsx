@@ -9,7 +9,7 @@ import { formatDate } from "@/lib/admin/format";
 import { FIRMWARE_STATES } from "@/lib/admin/validation";
 import { categoryLabel, categoryMap, type RepoCategory } from "@/lib/categories";
 import { backToQueue, editFingerprint, editSignalsWarning, isMoreFieldsError, type SignalRef } from "@/lib/admin/firmware-queue";
-import { isQueueSlug, queueErrorField, reviewHref, signalKey } from "@/lib/admin/review";
+import { isReturnSlug, queueErrorField, reviewHref, signalKey, UNSUPPORTED_SLUG } from "@/lib/admin/review";
 import { format, parse } from "@/lib/firmware";
 import { STATE_LABELS } from "@/lib/radar";
 
@@ -52,7 +52,9 @@ export function EntryForm({ params, entries, signals, repos, categories, today }
   const editId = first(params.editar);
   // "Editar antes" of a review queue: saving goes back to it.
   const cola = first(params.cola) ?? "";
-  const queue = isQueueSlug(cola) ? cola : null;
+  const queue = isReturnSlug(cola) ? cola : null;
+  // Both queues bring the admin to check an old verification: the date of today comes filled in.
+  const checking = queue === "desfasadas" || queue === UNSUPPORTED_SLUG;
   const returnTo = first(params.volver)?.slice(0, 1500) ?? "";
   const editing = editId ? entries.find((e) => e.id === editId) : undefined;
   // SPEC021 / RF5: a rejected edit comes back with what was typed, not with what the database holds.
@@ -80,7 +82,7 @@ export function EntryForm({ params, entries, signals, repos, categories, today }
     max: applied && maxParam !== undefined ? maxParam : editing?.firmware_max != null ? format(editing.firmware_max) : (typed("max", 10) ?? ""),
     state: editing?.state ?? FIRMWARE_STATES.find((s) => s === typed("estado")) ?? "works",
     source: applied && sourceParam ? sourceParam : (editing?.source_url ?? typed("fuente", 1000) ?? ""),
-    verified: applied || (queue === "desfasadas" && editing) ? today : (editing?.verified_at ?? (typed("verificado", 10) || today)),
+    verified: applied || (checking && editing) ? today : (editing?.verified_at ?? (typed("verificado", 10) || today)),
     notes: editing?.notes ?? typed("notas", 1000) ?? "",
   };
   const defaults = rejected
@@ -130,7 +132,7 @@ export function EntryForm({ params, entries, signals, repos, categories, today }
           nada todavía.
         </p>
       )}
-      {queue === "desfasadas" && editing && !applied && !params.error && (
+      {checking && editing && !applied && !params.error && (
         <p role="status" className="text-sm text-muted-foreground">
           La fecha de verificación es la de hoy (en «Más campos»). Comprueba la fuente antes de guardar.
         </p>

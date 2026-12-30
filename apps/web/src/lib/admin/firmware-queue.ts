@@ -5,7 +5,7 @@
  */
 import { format } from "../firmware";
 import { entryIdFromRepo, formatRange, type Detected } from "./firmware";
-import { queuePath, UNDO_WINDOW_MS, type QueueSlug } from "./review";
+import { queuePath, UNDO_WINDOW_MS, type ReturnSlug } from "./review";
 import type { State } from "../radar";
 
 /** Fields of the matrix form, as strings: they go through `parseFirmwareEntry` like a submitted form. */
@@ -252,12 +252,12 @@ export const isMoreFieldsError = (error: string | null | undefined) =>
   !!error && /^(Identificador|Nombre|Tipo|Repositorio|Fecha de verificación|Notas|Ya existe)/.test(error);
 
 /** `href` of the matrix form, marked to come back to the queue after saving. */
-export function fromQueue(href: string, queue: QueueSlug, returnTo: string): string {
+export function fromQueue(href: string, queue: ReturnSlug, returnTo: string): string {
   const [url, hash] = href.split("#");
   const extra = new URLSearchParams({ cola: queue, volver: returnTo });
   return `${url}&${extra}${hash ? `#${hash}` : ""}`;
 }
 
 /** Where "Cancelar" goes: only a URL of that queue is followed. */
-export const backToQueue = (queue: QueueSlug, returnTo: string) =>
+export const backToQueue = (queue: ReturnSlug, returnTo: string) =>
   returnTo === queuePath(queue) || returnTo.startsWith(`${queuePath(queue)}?`) ? returnTo : queuePath(queue);

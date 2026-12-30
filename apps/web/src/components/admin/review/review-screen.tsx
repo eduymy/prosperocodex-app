@@ -5,7 +5,8 @@ import { ReviewFocus } from "@/components/admin/review/review-focus";
 import { ReviewNotice } from "@/components/admin/review/review-notice";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { nextQueue, parseReviewParams, QUEUE_SLUGS, queuePath, reviewHref, reviewView, skipHref, type QueueSlug } from "@/lib/admin/review";
+import { nextQueue, parseReviewParams, QUEUE_SLUGS, queuePath, reviewHref, reviewView, skipHref, UNSUPPORTED_SLUG, type QueueSlug } from "@/lib/admin/review";
+import { countUnsupported } from "@/lib/admin/firmware-review";
 import { readQueueDraft } from "@/lib/admin/queue-draft";
 import { getAdminSupabase } from "@/lib/admin/supabase";
 
@@ -91,6 +92,8 @@ async function Summary({ slug, first, remaining, skippedCount, done }: SummaryPr
     QUEUE_SLUGS.filter((s) => s !== slug),
   );
   const next = nextQueue(slug, counts);
+  // SPEC029: not a one-at-a-time queue, but "nothing pending elsewhere" must not leave it out.
+  const unsupported = next ? null : await countUnsupported(supabase);
   return (
     <section aria-labelledby={HEADING_ID} className="flex flex-col items-start gap-3">
       <h2 id={HEADING_ID} tabIndex={-1} className={HEADING}>
@@ -115,14 +118,18 @@ async function Summary({ slug, first, remaining, skippedCount, done }: SummaryPr
         </>
       )}
       {next ? (
-        <Button asChild>
+        <Button asChild className="h-auto min-h-8 max-w-full py-1 whitespace-normal">
           <Link href={queuePath(next)}>
             Siguiente: {REVIEW_QUEUES[next].title} ({counts[next]}) →
           </Link>
         </Button>
+      ) : unsupported ? (
+        <Button asChild className="h-auto min-h-8 max-w-full py-1 whitespace-normal">
+          <Link href={queuePath(UNSUPPORTED_SLUG)}>Siguiente: No llegan al último firmware ({unsupported}) →</Link>
+        </Button>
       ) : (
         <p className="text-sm text-muted-foreground">
-          {Object.values(counts).includes(null) ? "No se han podido contar las demás colas." : "No hay pendientes en las demás colas."}
+          {unsupported === null || Object.values(counts).includes(null) ? "No se han podido contar las demás colas." : "No hay pendientes en las demás colas."}
         </p>
       )}
       <Link href="/admin" className="rounded-sm text-sm underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring">

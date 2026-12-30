@@ -15,8 +15,17 @@ export const QUEUE_SLUGS = ["candidatos", "detectado", "senales", "sin-rango", "
 export type QueueSlug = (typeof QUEUE_SLUGS)[number];
 export const isQueueSlug = (value: string): value is QueueSlug => (QUEUE_SLUGS as readonly string[]).includes(value);
 
+/**
+ * SPEC029 — The list of what does not reach the latest firmware: a bulk list with its own route, not
+ * a one-at-a-time queue, though "Editar" comes back to it like to any queue.
+ */
+export const UNSUPPORTED_SLUG = "sin-soporte";
+/** Screens of `/admin/revisar` that a form of the panel may come back to. */
+export type ReturnSlug = QueueSlug | typeof UNSUPPORTED_SLUG;
+export const isReturnSlug = (value: string): value is ReturnSlug => value === UNSUPPORTED_SLUG || isQueueSlug(value);
+
 const PREFIX = "/admin/revisar/";
-export const queuePath = (slug: QueueSlug) => `${PREFIX}${slug}`;
+export const queuePath = (slug: ReturnSlug) => `${PREFIX}${slug}`;
 
 /** `/admin/revisar/<unknown>`: the proxy answers it with a real 404 before the page streams. */
 export function isUnknownReviewPath(pathname: string): boolean {
@@ -24,7 +33,7 @@ export function isUnknownReviewPath(pathname: string): boolean {
   const raw = pathname.slice(PREFIX.length).replace(/\/$/, "");
   if (raw === "") return false;
   try {
-    return !isQueueSlug(decodeURIComponent(raw));
+    return !isReturnSlug(decodeURIComponent(raw));
   } catch {
     return true; // malformed percent-encoding
   }
@@ -228,7 +237,7 @@ function position(returnTo: string): Required<Position> {
 }
 
 /** Where a successful decision goes: same position (now the next item), with the notice and its undo. */
-export function reviewDoneUrl(slug: QueueSlug, returnTo: string, result: { ok: string; undo?: Undo; fixEntry?: string }): string {
+export function reviewDoneUrl(slug: ReturnSlug, returnTo: string, result: { ok: string; undo?: Undo; fixEntry?: string }): string {
   const { pos, done, from } = position(returnTo);
   const extra: [string, string][] = [["ok", result.ok], ...(result.undo ? undoFields(result.undo) : [])];
   if (result.fixEntry) extra.push(["corregir", result.fixEntry]);
@@ -236,12 +245,12 @@ export function reviewDoneUrl(slug: QueueSlug, returnTo: string, result: { ok: s
 }
 
 /** Where a failed action goes: the same item, with the error (if it is gone, the page also says so). */
-export function reviewErrorUrl(slug: QueueSlug, returnTo: string, error: string): string {
+export function reviewErrorUrl(slug: ReturnSlug, returnTo: string, error: string): string {
   return `${queuePath(slug)}?${query(position(returnTo), [["error", error]])}`;
 }
 
 /** Where "Deshacer" goes: back to the restored item. */
-export function reviewUndoneUrl(slug: QueueSlug, returnTo: string, result: { ok: string; item: string }): string {
+export function reviewUndoneUrl(slug: ReturnSlug, returnTo: string, result: { ok: string; item: string }): string {
   const { pos, done, from } = position(returnTo);
   return `${queuePath(slug)}?${query({ pos, item: result.item, done: Math.max(0, done - 1), from }, [["ok", result.ok]])}`;
 }

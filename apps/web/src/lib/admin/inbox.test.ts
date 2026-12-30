@@ -1,7 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { inboxTasks, inboxWarnings } from "./inbox";
+import { inboxTasks, inboxWarnings, unsupportedTask } from "./inbox";
 
 const none = { candidatos: 0, detectado: 0, senales: 0, "sin-rango": 0, desfasadas: 0 };
+
+describe("unsupportedTask", () => {
+  it("is left out at zero", () => {
+    expect(unsupportedTask(0, 14.42)).toBeNull();
+  });
+
+  it("counts what does not reach the latest firmware", () => {
+    expect(unsupportedTask(25, 14.42)).toMatchObject({ href: "/admin/revisar/sin-soporte", heading: "25 herramientas no llegan al último firmware (14.42)" });
+    expect(unsupportedTask(1, 14.4)?.heading).toBe("1 herramienta no llega al último firmware (14.40)");
+  });
+
+  it("is kept when it cannot be read", () => {
+    expect(unsupportedTask(null, null)).toMatchObject({ count: null, heading: "No llegan al último firmware", sentence: expect.stringContaining("No se ha podido leer") });
+  });
+});
 
 describe("inboxTasks", () => {
   it("is empty when nothing is pending", () => {

@@ -29,6 +29,10 @@ describe("isUnknownReviewPath", () => {
     }
     expect(isUnknownReviewPath("/admin/repos")).toBe(false);
   });
+  it("accepts the list of SPEC029", () => {
+    expect(isUnknownReviewPath("/admin/revisar/sin-soporte")).toBe(false);
+    expect(reviewDoneUrl("sin-soporte", "/admin/revisar/sin-soporte", { ok: "x" })).toMatch(/^\/admin\/revisar\/sin-soporte\?/);
+  });
   it("rejects anything else", () => {
     for (const p of ["nada", "Candidatos", "candidatos/x", "%E0%A4%A", "__proto__"]) {
       expect(isUnknownReviewPath(`/admin/revisar/${p}`)).toBe(true);

@@ -1,10 +1,22 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import type { ReviewQueue } from "@/components/admin/review/queue";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { undoFields, type ReviewParams } from "@/lib/admin/review";
+import { undoFields, type ReturnSlug, type ReviewParams } from "@/lib/admin/review";
 
 /** SPEC020 / RF3 — What was done, with "Deshacer" (POST) or the link to the entry that corrects it. */
-export function ReviewNotice({ queue, params, returnTo }: { queue: ReviewQueue; params: ReviewParams; returnTo: string }) {
+export function ReviewNotice({
+  queue,
+  params,
+  returnTo,
+  children,
+}: {
+  queue: { slug: ReturnSlug; undo?: ReviewQueue["undo"] };
+  params: ReviewParams;
+  returnTo: string;
+  /** More about what was done, inside the same notice. */
+  children?: ReactNode;
+}) {
   const undoAction = params.undo ? queue.undo?.[params.undo.kind] : undefined;
   return (
     <>
@@ -17,6 +29,7 @@ export function ReviewNotice({ queue, params, returnTo }: { queue: ReviewQueue; 
         // Announced by ReviewFocus, so no live role here.
         <div className="flex flex-wrap items-center gap-3 rounded-lg border bg-muted p-3 text-sm text-foreground">
           <p>✓ {params.ok}</p>
+          {children}
           {params.undo && undoAction && (
             <form action={undoAction}>
               {undoFields(params.undo).map(([name, value]) => (

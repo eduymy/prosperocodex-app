@@ -75,3 +75,10 @@ describe("history parameters", () => {
     expect(tableLabel("other")).toBe("other");
   });
 });
+
+describe("firmware reviews in the history", () => {
+  it("has a label and names the entry", () => {
+    expect(tableLabel("firmware_reviews")).toBe("Decisiones «Sigue sin soporte» de firmware");
+    expect(auditSubject({ table_name: "firmware_reviews", row_key: "etahen", before: null, after: { name: "etaHEN" } })).toBe("etaHEN");
+  });
+});
