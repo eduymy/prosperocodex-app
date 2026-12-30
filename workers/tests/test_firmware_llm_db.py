@@ -2,6 +2,8 @@
 let the heuristic win and never touch manual ranges."""
 
 import hashlib
+from collections import Counter
+from datetime import timedelta
 from decimal import Decimal
 
 import psycopg
@@ -9,7 +11,8 @@ import pytest
 from index_fakes import NOW, FakeLLM, insert_doc
 
 from workers.alerts.store import upsert_document
-from workers.index.firmware_llm import validate_answer
+from workers.index import firmware_llm
+from workers.index.firmware_llm import infer_pending_firmware, validate_answer
 from workers.index.run import IndexFailedError, run_index
 
 pytestmark = pytest.mark.db
@@ -67,6 +70,26 @@ def test_valid_answer_ignores_case_and_whitespace_and_normalizes():
     assert validate_answer(answer, TEXT) == (Decimal("4.30"), Decimal("7.61"))
     open_ended = {"firmware_min": "7.61", "firmware_max": None, "evidence": "7.61 and below"}
     assert validate_answer(open_ended, TEXT) == (Decimal("7.61"), None)
+
+
+# ---- daily limit (SPEC030 / RNF2) --------------------------------------------------------------
+
+
+def test_the_daily_limit_spreads_many_documents_over_several_days(conn, monkeypatch):
+    monkeypatch.setattr(firmware_llm, "MAX_CALLS_PER_DAY", 3)
+    conn.execute("delete from public.ai_daily_usage where kind = %s", (firmware_llm.USAGE_KIND,))
+    conn.execute("update public.search_settings set llm_firmware_max_calls_per_run = 2")
+    for i in range(6):
+        insert_doc(conn, f"d{i}", f"{TEXT} {i}")
+    llm = FakeLLM({"firmware 7.61": ANSWER})
+
+    done = []
+    for hours in (0, 1, 2, 24):
+        counters = run_index(
+            conn, llm, {"items_seen": 0, "items_upserted": 0}, now=NOW + timedelta(hours=hours)
+        )
+        done.append(counters["llm_calls"])
+    assert done == [2, 1, 0, 2]
 
 
 # ---- phase 3 ----------------------------------------------------------------------------------
@@ -153,6 +176,23 @@ def test_llm_failure_is_retried_next_time(conn):
     llm.fail = False
     run(conn, llm)
     assert doc(conn, "a")[3] is True
+
+
+def test_failed_documents_go_behind_the_others(conn):
+    insert_doc(conn, "bad", TEXT)
+    llm = FakeLLM(fail=True)
+    with pytest.raises(IndexFailedError):
+        run(conn, llm)
+    insert_doc(conn, "good", TEXT + " good")
+    conn.execute(
+        "update public.documents set published_at = now() - interval '1 year' "
+        "where external_id like '%%good'"
+    )
+    llm = FakeLLM()
+    counters = Counter()
+    infer_pending_firmware(conn, llm, 1, counters)
+    assert doc(conn, "good")[3] is True
+    assert doc(conn, "bad")[3] is False
 
 
 def test_llm_ranges_do_not_become_firmware_signals(conn):

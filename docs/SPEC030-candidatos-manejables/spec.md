@@ -1,5 +1,5 @@
 # SPEC030 — Candidatos manejables
-Estado: approved   ·   Depende de: SPEC002, SPEC005, SPEC016, SPEC020
+Estado: in-progress   ·   Depende de: SPEC002, SPEC005, SPEC016, SPEC020
 
 ## Contexto
 El 30-12-2026 la cola de candidatos tiene 648 repos pendientes y se decide de uno en uno; en bloque solo se puede ignorar. Al repetir las búsquedas sin credenciales salen, aproximadamente:

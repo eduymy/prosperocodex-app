@@ -56,12 +56,39 @@ def config(*repos):
 SEED = config("pc-test/Alpha", "pc-test/Old", "pc-test/Gone")
 
 
-def run(conn, fake, cfg, now):
+def follow(conn, cfg):
+    """What the panel and the catalog do: the job itself never changes `tracked`."""
+    for t in cfg.tracked:
+        conn.execute(
+            "insert into public.github_repos (full_name, category) values (%s, %s) "
+            "on conflict (lower(full_name)) do update set category = excluded.category, "
+            "tracked = true",
+            (t.repo, t.category),
+        )
+    conn.execute(
+        "update public.github_repos set tracked = false "
+        "where full_name like 'pc-test/%%' and not (lower(full_name) = any(%s))",
+        (sorted(cfg.tracked_names),),
+    )
+
+
+def forget_reads(conn):
+    conn.execute(
+        "update public.github_repos set content_read_at = null, content_signature = null "
+        "where full_name like 'pc-test/%'"
+    )
+
+
+def run(conn, fake, cfg, now, *, reread=True, **limits):
+    """`reread`: read README and releases again although nothing changed on GitHub."""
+    follow(conn, cfg)
+    if reread:
+        forget_reads(conn)
     stats = {"items_seen": 0, "items_upserted": 0}
     with respx.mock(assert_all_called=False) as router:
         routes = fake.mount(router)
         with GitHubClient("token", sleep=lambda s: None) as client:
-            run_sync(conn, client, cfg, stats, now)
+            run_sync(conn, client, cfg, stats, now, **limits)
     return stats, routes
 
 
@@ -590,3 +617,173 @@ def test_an_empty_listing_with_releases_retires_nothing(conn):
 
     sync_many(conn, [], NOW2)  # GitHub confirms there are none left
     assert set(statuses(conn).values()) == {"deprecated"}
+
+
+# ---- SPEC030 / D8: only what has changed is read again (CA4) -----------------------------------
+
+
+def calls(routes):
+    return routes["readme"].call_count, routes["releases"].call_count
+
+
+def read_state(conn, name):
+    return conn.execute(
+        "select content_read_at, content_signature is not null, sync_error "
+        "from public.github_repos where full_name = %s",
+        (name,),
+    ).fetchone()
+
+
+PAIR = config("pc-test/Alpha", "pc-test/Beta")
+
+
+def pair():
+    return FakeGitHub(
+        [
+            FakeRepo("pc-test/Alpha", releases=[release(1, "v1", "First")]),
+            FakeRepo("pc-test/Beta"),
+        ]
+    )
+
+
+def test_unchanged_repo_asks_for_nothing_and_a_changed_one_is_read(conn):
+    fake = pair()
+    _, routes = run(conn, fake, PAIR, NOW1)
+    assert calls(routes) == (2, 2)
+
+    _, routes = run(conn, fake, PAIR, NOW2, reread=False)
+    assert calls(routes) == (0, 0)
+    assert routes["graphql"].call_count == 1  # the metrics, for all of them
+    snaps = conn.execute(
+        "select count(*) from public.github_repo_snapshots s join public.github_repos r "
+        "on r.id = s.repo_id where r.full_name = 'pc-test/Beta'"
+    ).fetchone()[0]
+    assert snaps == 2
+
+    fake.repos["pc-test/beta"].pushed_at = "2026-12-15T01:00:00Z"
+    fake.repos["pc-test/beta"].readme = "# Changed"
+    stats, routes = run(conn, fake, PAIR, NOW2, reread=False)
+    assert calls(routes) == (1, 1)
+    assert stats["items_upserted"] == 1
+
+
+def test_a_new_release_without_a_push_is_read(conn):
+    fake = pair()
+    run(conn, fake, PAIR, NOW1)
+    fake.repos["pc-test/beta"].releases = [release(9, "v1", "New")]
+    stats, routes = run(conn, fake, PAIR, NOW2, reread=False)
+    assert calls(routes) == (1, 1)
+    assert stats["items_upserted"] == 1
+
+
+def test_everything_is_read_again_within_seven_days(conn):
+    fake = pair()
+    run(conn, fake, PAIR, NOW1)
+    _, routes = run(conn, fake, PAIR, NOW1 + timedelta(days=2), reread=False)
+    assert calls(routes) == (0, 0)
+    _, routes = run(conn, fake, PAIR, NOW1 + timedelta(days=7), reread=False)
+    assert calls(routes) == (2, 2)
+
+
+def test_periodic_reads_do_not_fall_on_the_same_day():
+    rows = [sync_module.RepoRow(str(i), f"pc-test/r{i}", NOW1, "same") for i in range(200)]
+    signatures = {r.id: "same" for r in rows}
+    due = [
+        len(sync_module.reading_order(rows, signatures, NOW1 + timedelta(days=d)))
+        for d in range(3, 8)
+    ]
+    assert 0 < due[1] < due[2] < due[3] < due[4] == 200
+
+
+def test_reading_order():
+    def row(name, days_ago, signature="same"):
+        read_at = None if days_ago is None else NOW1 - timedelta(days=days_ago)
+        return sync_module.RepoRow(name, name, read_at, signature)
+
+    rows = [
+        row("o/stale", 8),
+        row("o/changed", 1, "old"),
+        row("o/overdue", 15),
+        row("o/never", None),
+        row("o/fresh", 1),
+        row("o/failed-before", 2, None),
+    ]
+    signatures = {r.id: "same" for r in rows}
+    order = [r.id for r in sync_module.reading_order(rows, signatures, NOW1)]
+    assert order == ["o/never", "o/overdue", "o/failed-before", "o/changed", "o/stale"]
+
+
+def test_budget_leaves_the_rest_for_the_next_run(conn):
+    fake = pair()
+    ticks = iter(range(0, 10_000, 100))  # the clock advances 100 s every time it is read
+    _, routes = run(conn, fake, PAIR, NOW1, budget_seconds=250, clock=lambda: next(ticks))
+    assert calls(routes) == (1, 1)
+    assert read_state(conn, "pc-test/Beta") == (None, False, None)
+
+    _, routes = run(conn, fake, PAIR, NOW2, reread=False)
+    assert calls(routes) == (1, 1)
+    assert read_state(conn, "pc-test/Beta")[:2] == (NOW2, True)
+
+
+def test_call_budget_stops_reading(conn):
+    _, routes = run(conn, pair(), PAIR, NOW1, max_calls=2)
+    assert calls(routes) == (1, 1)
+
+
+def test_a_failed_read_keeps_no_signature_and_is_retried(conn):
+    fake = pair()
+    original = fake._readme
+    fake._readme = lambda request: (
+        httpx.Response(422) if "/Beta/" in request.url.path else original(request)
+    )
+    run(conn, fake, PAIR, NOW1)
+    at, signed, error = read_state(conn, "pc-test/Beta")
+    assert (at, signed) == (NOW1, False) and "422" in error
+
+    fake._readme = original
+    _, routes = run(conn, fake, PAIR, NOW2, reread=False)
+    assert calls(routes) == (1, 1)
+    assert read_state(conn, "pc-test/Beta") == (NOW2, True, None)
+
+
+def test_an_incomplete_listing_is_not_taken_as_read(conn):
+    sync_with_failing_page(conn, many(150), httpx.Response(422))
+    assert read_state(conn, REPO)[:2] == (NOW1, False)
+
+
+def test_archived_and_deleted_repos_without_reading_them_again(conn):
+    fake = pair()
+    run(conn, fake, PAIR, NOW1)
+    fake.repos["pc-test/alpha"].archived = True
+    del fake.repos["pc-test/beta"]
+    run(conn, fake, PAIR, NOW2, reread=False, max_calls=1)  # only the metrics fit
+    assert {d[1] for d in docs(conn, "pc-test/")} == {"deprecated"}
+    assert read_state(conn, "pc-test/Beta")[:2] == (None, False)
+
+    fake.repos["pc-test/beta"] = FakeRepo("pc-test/Beta")  # back: everything is read again
+    fake.repos["pc-test/alpha"].archived = False
+    run(conn, fake, PAIR, NOW2, reread=False)
+    assert {d[1] for d in docs(conn, "pc-test/")} == {"active"}
+
+
+def test_the_job_never_follows_or_unfollows(conn):
+    fake = pair()
+    run(conn, fake, PAIR, NOW1)
+    # Followed by the catalog after the configuration was read, and unfollowed in the panel.
+    conn.execute(
+        "insert into public.github_repos (full_name, category, origin) "
+        "values ('pc-test/Late', 'tools', 'catalog')"
+    )
+    conn.execute("update public.github_repos set tracked = false where full_name = 'pc-test/Beta'")
+    with respx.mock(assert_all_called=False) as router:
+        fake.mount(router)
+        with GitHubClient("token", sleep=lambda s: None) as client:
+            run_sync(conn, client, PAIR, {"items_seen": 0, "items_upserted": 0}, NOW2)
+    tracked = dict(
+        conn.execute(
+            "select full_name, tracked from public.github_repos "
+            "where full_name in ('pc-test/Late', 'pc-test/Beta')"
+        ).fetchall()
+    )
+    assert tracked == {"pc-test/Late": True, "pc-test/Beta": False}
+    assert docs(conn, "pc-test/beta:") == []

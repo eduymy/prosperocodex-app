@@ -20,6 +20,7 @@ class FakeRepo:
     readme_date: str = "2026-11-01T10:00:00Z"
     commits_30d: int = 5
     releases: list[dict] = field(default_factory=list)
+    pushed_at: str = "2026-12-10T00:00:00Z"
 
 
 def release(
@@ -81,7 +82,7 @@ class FakeGitHub:
                     "description": f"{r.full_name} description",
                     "url": f"https://github.com/{r.full_name}",
                     "isArchived": r.archived,
-                    "pushedAt": "2026-12-10T00:00:00Z",
+                    "pushedAt": r.pushed_at,
                     "stargazerCount": r.stars,
                     "forkCount": 2,
                     "issues": {"totalCount": 1},

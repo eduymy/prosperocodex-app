@@ -18,7 +18,7 @@ def _client(settings: Settings) -> GitHubClient:
 def sync(conn: psycopg.Connection, stats: dict, settings: Settings) -> None:
     config = load_config(conn)
     with _client(settings) as client:
-        run_sync(conn, client, config, stats)
+        run_sync(conn, client, config, stats, budget_seconds=settings.github_sync_budget_seconds)
 
 
 def discover(conn: psycopg.Connection, stats: dict, settings: Settings) -> None:

@@ -8,6 +8,7 @@ with `firmware_source = 'llm'` (never shown as verified: the firmware_signals vi
 
 import logging
 import re
+from datetime import UTC, datetime
 from decimal import Decimal
 
 import psycopg
@@ -15,11 +16,16 @@ import psycopg
 from workers.ai.base import AIError, LLMProvider
 from workers.firmware import InvalidFirmwareError, parse
 from workers.firmware_extract import PLAUSIBLE_MAX, PLAUSIBLE_MIN, has_firmware_hint
+from workers.index.transcripts import pacific_day
 from workers.redact import redact
 
 log = logging.getLogger("workers.index")
 
 MAX_PROMPT_CHARS = 12000
+# SPEC030 / RNF2: `index` runs about 28 times a day, so a limit per run alone would let a few
+# hundred new documents spend the free quota (shared with the transcripts) in one day.
+MAX_CALLS_PER_DAY = 100
+USAGE_KIND = "firmware_llm_calls"
 
 SCHEMA = {
     "type": "object",
@@ -87,15 +93,26 @@ def validate_answer(answer: object, content: str) -> tuple[Decimal | None, Decim
 
 
 def infer_pending_firmware(
-    conn: psycopg.Connection, llm: LLMProvider, max_calls: int, counters: dict[str, int]
+    conn: psycopg.Connection,
+    llm: LLMProvider,
+    max_calls: int,
+    counters: dict[str, int],
+    *,
+    now: datetime | None = None,
 ) -> None:
+    day = pacific_day(now or datetime.now(UTC))  # the day of the provider's quota
+    used = conn.execute(
+        "select amount from public.ai_daily_usage where day = %s and kind = %s", (day, USAGE_KIND)
+    ).fetchone()
+    max_calls = max(0, min(max_calls, MAX_CALLS_PER_DAY - (used[0] if used else 0)))
     rows = conn.execute(
         """
         select id, title, coalesce(content, '') from public.documents
          where source_kind in ('github', 'youtube', 'youtube_transcript')
            and firmware_min is null and firmware_max is null and firmware_source is null
            and llm_checked_hash is distinct from content_hash
-         order by id
+         -- News first; the ones whose request failed, behind the rest.
+         order by llm_failed_at nulls first, published_at desc nulls last, id
         """
     ).fetchall()
     candidates = [r for r in rows if has_firmware_hint(r[2])]
@@ -115,6 +132,9 @@ def infer_pending_firmware(
                 counters["llm_rate_limited"] += 1
                 log.info("LLM quota reached: the next run continues")
                 break
+            conn.execute(
+                "update public.documents set llm_failed_at = now() where id = %s", (doc_id,)
+            )
             continue
         rng = validate_answer(answer, content)
         if rng is None:
@@ -131,3 +151,10 @@ def infer_pending_firmware(
         )
         counters["llm_set"] += 1
     counters["llm_calls"] = llm.calls - start_calls
+    if counters["llm_calls"]:
+        conn.execute(
+            "insert into public.ai_daily_usage (day, kind, amount) values (%s, %s, %s) "
+            "on conflict (day, kind) do update set amount = public.ai_daily_usage.amount + "
+            "excluded.amount",
+            (day, USAGE_KIND, counters["llm_calls"]),
+        )

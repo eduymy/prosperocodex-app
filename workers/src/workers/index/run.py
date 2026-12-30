@@ -64,7 +64,9 @@ def run_index(
                 conn, transcripts, transcript_settings, counters, sleep=transcript_sleep, now=now
             )
         chunk_pending_documents(conn, settings, counters)
-        infer_pending_firmware(conn, llm, settings.llm_firmware_max_calls_per_run, counters)
+        infer_pending_firmware(
+            conn, llm, settings.llm_firmware_max_calls_per_run, counters, now=now
+        )
     finally:
         # Recorded even if a phase raises, so ingestion_runs shows what was done.
         stats["items_seen"] = (

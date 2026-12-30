@@ -17,6 +17,7 @@ from workers.alerts.store import (
     propose_candidates,
     upsert_document,
 )
+from workers.candidates import update_queue
 from workers.legal import strip_banned_urls
 from workers.platform import is_out_of_scope
 from workers.redact import redact
@@ -204,6 +205,8 @@ def run_youtube_sync(
             "where channel_id = %s",
             (newest, channel_id),
         )
+
+    update_queue(conn)
 
     stats["items_seen"] = seen
     stats["items_upserted"] = upserted

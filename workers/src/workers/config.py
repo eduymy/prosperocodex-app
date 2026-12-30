@@ -18,6 +18,17 @@ class Settings:
     gemini_api_key: str | None = None
     gemini_llm_model: str = "gemini-flash-lite-latest"
     gemini_transcript_model: str = "gemini-flash-lite-latest"
+    # SPEC030 / RNF1: time github-sync spends before leaving the rest for the next run.
+    github_sync_budget_seconds: int = 480
+
+
+def _positive_int(name: str, default: int) -> int:
+    value = os.environ.get(name, "").strip()
+    if not value:
+        return default
+    if not value.isdigit() or int(value) == 0:
+        raise ConfigError(f"{name} must be a positive integer")
+    return int(value)
 
 
 def load_settings() -> Settings:
@@ -34,4 +45,5 @@ def load_settings() -> Settings:
         or "gemini-flash-lite-latest",
         gemini_transcript_model=os.environ.get("GEMINI_TRANSCRIPT_MODEL", "").strip()
         or "gemini-flash-lite-latest",
+        github_sync_budget_seconds=_positive_int("GITHUB_SYNC_BUDGET_SECONDS", 480),
     )

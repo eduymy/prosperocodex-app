@@ -14,9 +14,10 @@ from workers.youtube.sync import run_youtube_sync
 
 
 def known_repos(conn: psycopg.Connection) -> frozenset[str]:
-    """Tracked and ignored repos (lower case): never proposed again as candidates."""
+    """Lower-case repos never proposed again: followed, ignored, and the ones the catalog followed
+    and the admin dropped (SPEC030 / D10). Any other dropped repo can come back as a candidate."""
     rows = conn.execute(
-        "select lower(full_name) from public.github_repos where tracked "
+        "select lower(full_name) from public.github_repos where tracked or origin = 'catalog' "
         "union select lower(full_name) from public.github_candidates where state = 'ignored'"
     ).fetchall()
     return frozenset(r[0] for r in rows)

@@ -30,6 +30,8 @@ jobs:
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Optional repository variable; empty means the default (480 s).
+      GITHUB_SYNC_BUDGET_SECONDS: ${{ vars.GITHUB_SYNC_BUDGET_SECONDS }}
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.2

@@ -88,7 +88,13 @@ def test_discover_creates_reviewable_candidates(conn, tmp_path):
     assert found["pc-test/NewHen"][0] is True  # also found by a sensitive group
     assert set(found["pc-test/NewHen"][2]) == {"topic:etahen", "topic:fpkg"}
     assert found["pc-test/NoTopics"][0] is False
-    assert {v[1] for v in found.values()} == {"pending"}
+    # SPEC030 / D2: from 50 stars to the queue, the rest on hold.
+    assert {name: v[1] for name, v in found.items()} == {
+        "pc-test/NewHen": "pending",
+        "pc-test/PkgTool": "held",
+        "pc-test/NoTopics": "held",
+    }
+    assert "En la cola: 1 · En espera: 2" in summary
     assert stats == {"items_seen": 3, "items_upserted": 3}
 
     # Queries: one per topic, combined topics, common filters

@@ -301,11 +301,16 @@ def test_catalog_sync_first_read_is_initial_and_cheap_afterwards(conn):
         "select app_key, initial, raw ? 'artifact_url', source_repo from public.catalog_apps"
     ).fetchall()
     assert apps == [("AAAA00001", True, False, "https://github.com/dev/aaaa00001")]
+    # SPEC030 / D1: a ProsperoStore repo is followed, not proposed.
+    followed = conn.execute(
+        "select tracked, origin from public.github_repos where full_name = 'dev/aaaa00001'"
+    ).fetchone()
+    assert followed == (True, "catalog")
     assert (
         count(
             conn, "select count(*) from public.github_candidates where full_name = 'dev/aaaa00001'"
         )
-        == 1
+        == 0
     )
 
     raw.fetched.clear()

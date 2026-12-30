@@ -6,7 +6,7 @@ tables. The admin panel edits them; `parse_config` validates the result as it di
 """
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import psycopg
 
@@ -49,6 +49,7 @@ class GitHubConfig:
     tracked: tuple[TrackedRepo, ...]
     ignored: frozenset[str] = field(default_factory=frozenset)  # lower-case full names
     discovery: Discovery = field(default_factory=Discovery)
+    unfollowed: frozenset[str] = frozenset()  # catalog repos no longer tracked (SPEC030 / D10)
 
     @property
     def tracked_names(self) -> frozenset[str]:
@@ -172,7 +173,14 @@ def load_config(conn: psycopg.Connection) -> GitHubConfig:
             "select query from public.github_text_queries where enabled order by lower(query)"
         ).fetchall()
     ]
-    return parse_config(
+    unfollowed = frozenset(
+        name
+        for (name,) in conn.execute(
+            "select lower(full_name) from public.github_repos "
+            "where not tracked and origin = 'catalog'"
+        ).fetchall()
+    )
+    config = parse_config(
         {
             "tracked": tracked,
             "ignored": ignored,
@@ -186,3 +194,4 @@ def load_config(conn: psycopg.Connection) -> GitHubConfig:
             },
         }
     )
+    return replace(config, unfollowed=unfollowed)

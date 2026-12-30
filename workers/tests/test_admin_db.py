@@ -46,7 +46,12 @@ def test_untracked_repos_leave_the_config(conn):
         "update public.github_repos set tracked = false where full_name = 'Swordpdf/PS5SX2'"
     )
     assert "swordpdf/ps5sx2" not in load_config(conn).tracked_names
-    assert "swordpdf/ps5sx2" not in known_repos(conn)
+    # Followed by hand: it can be proposed again. By the catalog, never (SPEC030 / D10).
+    assert "swordpdf/ps5sx2" not in load_config(conn).unfollowed | known_repos(conn)
+    conn.execute(
+        "update public.github_repos set origin = 'catalog' where full_name = 'Swordpdf/PS5SX2'"
+    )
+    assert "swordpdf/ps5sx2" in load_config(conn).unfollowed & known_repos(conn)
 
 
 def test_known_repos_include_ignored_candidates(conn):

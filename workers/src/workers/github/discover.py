@@ -8,6 +8,7 @@ from pathlib import Path
 
 import psycopg
 
+from workers.candidates import update_queue
 from workers.github.client import GitHubClient, RateLimitExhaustedError
 from workers.github.config import GitHubConfig
 
@@ -62,7 +63,7 @@ def collect_candidates(
 ) -> tuple[dict[str, Candidate], bool]:
     """Run every query. Returns (candidates by lower-case name, completed)."""
     cutoff = now - timedelta(days=config.discovery.max_age_days)
-    known = config.tracked_names | config.ignored
+    known = config.tracked_names | config.ignored | config.unfollowed
     found: dict[str, Candidate] = {}
     for query in build_queries(config, now):
         try:
@@ -139,8 +140,16 @@ def sync_states(conn: psycopg.Connection, config: GitHubConfig) -> None:
     )
 
 
-def render_summary(new: list[Candidate], completed: bool, limit: int = 50) -> str:
+def render_summary(
+    new: list[Candidate],
+    completed: bool,
+    limit: int = 50,
+    counts: tuple[int, int] | None = None,
+) -> str:
+    """`counts`: how many of the new ones are in the queue and on hold."""
     lines = ["## Prospero Codex — nuevos candidatos de GitHub", ""]
+    if new and counts:
+        lines += [f"En la cola: {counts[0]} · En espera: {counts[1]}", ""]
     if not new:
         lines.append("No hay candidatos nuevos.")
     else:
@@ -185,10 +194,16 @@ def run_discover(
     candidates, completed = collect_candidates(client, config, now)
     new = store_candidates(conn, candidates, now)
     sync_states(conn, config)
+    update_queue(conn)
+    queued, held = conn.execute(
+        "select count(*) filter (where state = 'pending'), count(*) filter (where state = 'held') "
+        "from public.github_candidates where lower(full_name) = any(%s)",
+        ([c.full_name.lower() for c in new],),
+    ).fetchone()
     stats["items_seen"] = len(candidates)
     stats["items_upserted"] = len(new)
 
-    summary = render_summary(new, completed, config.discovery.summary_limit)
+    summary = render_summary(new, completed, config.discovery.summary_limit, (queued, held))
     path = summary_path or os.environ.get("GITHUB_STEP_SUMMARY")
     if path:
         with Path(path).open("a", encoding="utf-8") as fh:

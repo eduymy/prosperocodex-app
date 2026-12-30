@@ -1,5 +1,7 @@
 """catalog-sync (SPEC005 / RF6, RF14): homebrew catalogs on GitHub → catalog_apps.
 
+Each run also follows the ProsperoStore repos and completes held candidates (SPEC030).
+
 Cheap on quota: 2 API calls per source (HEAD commit + recursive tree) and nothing else when
 the commit did not change. Changed records are downloaded from raw.githubusercontent.com,
 which does not count against the API rate limit. Apps already listed on the first read of a
@@ -19,6 +21,7 @@ import psycopg
 from psycopg.types.json import Jsonb
 
 from workers.alerts.store import load_runtime, propose_candidates
+from workers.candidates import follow_and_complete
 from workers.catalogs.parsers import (
     CatalogApp,
     CatalogFormatError,
@@ -215,7 +218,8 @@ def _sync_source(
             present.discard(app.app_key)
             continue
         counters["upserted"] += _store_app(conn, source_id, app, sha, initial, now)
-        if app.source_repo:
+        # ProsperoStore repos are followed (or queued) by follow_catalog_apps (SPEC030).
+        if app.source_repo and kind != "prosperostore":
             full = app.source_repo.removeprefix("https://github.com/")
             counters["candidates"] += propose_candidates(
                 conn, [full], f"catalog:{source_id}", known_repos, now
@@ -260,6 +264,9 @@ def run_catalog_sync(
                 (redact(str(exc))[:500], source[0]),
             )
             counters["failed"] += 1
+
+    # Every run, also with unchanged commits: rules, settings and candidates change on their own.
+    follow_and_complete(conn, gh, now)
 
     stats["items_seen"] = counters["seen"]
     stats["items_upserted"] = counters["upserted"]
