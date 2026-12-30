@@ -1,5 +1,5 @@
 # SPEC032 — Señales útiles
-Estado: in-progress   ·   Depende de: SPEC011, SPEC020, SPEC023
+Estado: done   ·   Depende de: SPEC011, SPEC020, SPEC023
 
 ## Contexto
 La cola de señales avisa de cualquier release cuyo rango no sea idéntico al de la matriz. Dos casos reales del 30-12-2026 que hubo que descartar a mano:

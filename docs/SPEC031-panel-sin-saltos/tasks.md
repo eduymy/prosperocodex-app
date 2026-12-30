@@ -7,4 +7,4 @@ Sin migración: un solo despliegue. Se empieza cuando el usuario haya probado la
 - [x] **T3 — Sensibles en su fila** (`frontend`, después de T2; RF3; CA3).
 - [x] **T4 — Revisión de diseño** (`ux-design`, después de T3; RNF1; CA5).
 - [x] **T5 — Pruebas** (`qa`, después de `/code-review`; CA1–CA5).
-- [ ] **T6 — Despliegue y cierre** (orquestador y usuario; CA6): web, prueba del usuario, nota en SPEC021 y skills al día.
+- [x] **T6 — Despliegue y cierre** (orquestador y usuario; CA6): web, prueba del usuario, nota en SPEC021 y skills al día.
