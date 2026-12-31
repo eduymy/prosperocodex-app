@@ -10,4 +10,4 @@ Dos despliegues: primero la migración y el job (con `migrate`) y, cuando haya f
 - [x] **T6 — Corregir en el panel** (`frontend`, después de T1; RF6, D7; CA6): ventana en "Alertas activas".
 - [x] **T7 — Diseño** (`ux-design`, después de T5 y T6; RNF4).
 - [x] **T8 — Pruebas** (`qa`, después de `/code-review`; CA4 a CA6 y regresión de `/alertas`, la portada y "Alertas activas").
-- [ ] **T9 — Despliegue y cierre** (orquestador y usuario; CA7).
+- [x] **T9 — Despliegue y cierre** (orquestador y usuario; CA7).

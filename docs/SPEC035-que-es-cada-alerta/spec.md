@@ -1,5 +1,5 @@
 # SPEC035 — Qué es cada alerta
-Estado: in-progress   ·   Depende de: SPEC005, SPEC007, SPEC026, SPEC033
+Estado: done   ·   Depende de: SPEC005, SPEC007, SPEC026, SPEC033
 
 ## Contexto
 Las alertas solo enseñan el título: el nombre del repo con su versión, el de la app o el del vídeo. Quien no sigue la scene a diario no sabe qué es "kstuff-ng-14.23 ElKerninoStuff 0.1.9" ni "OnionHEN v1.1.0".
@@ -53,3 +53,6 @@ Que cualquiera entienda en una línea qué es cada alerta, en español y sin sal
 Ninguna. Resueltas por el usuario el 31-12-2026:
 - **P1 — Términos de Gemini.** Exigen el plan de pago para ofrecer aplicaciones que usen la API a usuarios del Espacio Económico Europeo, y no aclaran el caso de un trabajo interno. Se acepta la duda, como en D11 de SPEC018: los visitantes no usan la API, aunque lean lo que escribe. Si los términos cambian, se revisa.
 - **P2 — La descripción original de un vídeo sigue sin mostrarse** (SPEC005). La frase la resume con otras palabras.
+
+## Cierre
+31-12-2026, en producción: la primera ejecución escribió 59 de 60 frases (98 %, CA7) con 66 peticiones y sin errores. El usuario revisó las frases y corrigió en el panel las que fallaban; los cambios se vieron en la web sin desplegar.
