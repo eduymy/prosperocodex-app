@@ -14,7 +14,7 @@ En orden de trabajo.
 
 | Orden | Spec | Título | Estado | Depende de | Qué aporta |
 |---|---|---|---|---|---|
-| 1 | [SPEC033](SPEC033-tipos-de-alerta/spec.md) | Tipos de alerta editables | in-progress | SPEC005, SPEC006, SPEC016, SPEC026 | Tipos nuevos (guías, HEN, emuladores), que se crean desde el panel, y alertas activas por días. |
+| 1 | [SPEC035](SPEC035-que-es-cada-alerta/spec.md) | Qué es cada alerta | approved | SPEC005, SPEC007, SPEC026, SPEC033 | Una frase en español bajo cada alerta que explica qué es el proyecto, la app o el vídeo. |
 | 2 | [SPEC034](SPEC034-busquedas-recientes/spec.md) | Búsquedas recientes | approved | SPEC009, SPEC025 | Las 5 últimas búsquedas del visitante en `/buscar`, guardadas solo en su navegador. |
 | 3 | [SPEC027](SPEC027-guia-de-uso/spec.md) | Guía de uso | in-progress | SPEC009, SPEC023, SPEC025, SPEC026, SPEC028 | Página `/guia` que enseña a buscar por firmware y a leer la vigencia, el radar, las alertas y el ranking. |
 | 4 | [SPEC018](SPEC018-lanzamiento/spec.md) | Lanzamiento público | draft | SPEC007, SPEC014, SPEC015, SPEC017, SPEC022, SPEC027 | Límite de uso, dominio propio, buscadores, "Acerca de", analítica sin cookies, cabeceras de seguridad y segundo factor en el panel. 0 € más el dominio (~10–15 €/año). |
@@ -25,6 +25,7 @@ De la más reciente a la más antigua, según la fecha de cierre.
 
 | Cierre | Spec | Título | Qué aportó |
 |---|---|---|---|
+| 31-12-2026 | [SPEC033](SPEC033-tipos-de-alerta/spec.md) | Tipos de alerta editables | Guías, HEN y emuladores aparte de las noticias. Los tipos se crean y editan en el panel, y las alertas activas van por días. |
 | 30-12-2026 | [SPEC032](SPEC032-senales-utiles/spec.md) | Señales útiles | La cola solo avisa de releases que amplían la matriz, y aplicar una señal nunca quita firmwares. |
 | 30-12-2026 | [SPEC031](SPEC031-panel-sin-saltos/spec.md) | Panel sin saltos | Las herramientas se editan en una ventana y se decide en cada fila sin volver arriba ni cambiar de sección. |
 | 30-12-2026 | [SPEC029](SPEC029-sin-soporte/spec.md) | Qué revisar cuando sale un firmware | El panel lista las herramientas que no llegan al último firmware: "Sigue sin soporte" en bloque y "Corregir" en una ventana. |

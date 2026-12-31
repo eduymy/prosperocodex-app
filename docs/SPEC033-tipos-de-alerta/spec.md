@@ -1,5 +1,5 @@
 # SPEC033 — Tipos de alerta editables
-Estado: in-progress   ·   Depende de: SPEC005, SPEC006, SPEC016, SPEC026
+Estado: done   ·   Depende de: SPEC005, SPEC006, SPEC016, SPEC026
 
 ## Contexto
 Los 8 tipos de alerta están fijados en el código y en un `CHECK` de la BD. Desde el panel se cambian su etiqueta, sus palabras clave y su peso, pero no se pueden crear otros.
@@ -58,7 +58,7 @@ La migración respeta las etiquetas, las palabras clave y los pesos cambiados en
 - **RF5** — Los filtros, las insignias y la API leen los tipos de la BD. Un icono o un tono desconocido cae en uno genérico y nunca rompe la página.
 - **RF6** — Las direcciones `?tipo=` y `?type=` actuales siguen valiendo. Un tipo que no existe se trata como hoy.
 - **RF7** — Los cambios se aplican a las alertas vigentes en la siguiente ingesta, como ahora.
-- **RF8** — En "Alertas activas", cada día es un bloque plegable, del más reciente al más antiguo. Si hoy no hay alertas, sale abierto el día más reciente que tenga. Funciona con teclado y sin JavaScript. Salen todas las vigentes: hoy la lista se corta en 100 y ya hay 88.
+- **RF8** — En "Alertas activas", cada día es un bloque plegable, del más reciente al más antiguo. Si hoy no hay alertas, sale abierto el día más reciente que tenga. Funciona con teclado. El plegado es nativo, pero el panel entero necesita JavaScript para mostrar su contenido (ya era así antes de esta spec). Salen todas las vigentes: hoy la lista se corta en 100 y ya hay 88.
 - **RF9** — Ocultar o mostrar una alerta no cierra su día ni mueve la página (SPEC031).
 
 ## Requisitos no funcionales
@@ -78,3 +78,6 @@ La migración respeta las etiquetas, las palabras clave y los pesos cambiados en
 
 ## Preguntas abiertas
 Ninguna. D1 a D9, aprobadas por el usuario el 30-12-2026.
+
+## Cierre
+31-12-2026, en producción: con los tres tipos activos, "Jailbreak y exploits" baja de 36 a 7 alertas y no desaparece ninguna (CA6). Quedan 20 en "HEN y kstuff", 10 en "Guías y tutoriales" y 1 en "Emuladores y juegos". El usuario añadió en el panel las frases "jailbreak promised" y "jailbreak news".

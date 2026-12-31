@@ -9,4 +9,4 @@ Dos despliegues: primero la migración y la ingesta (con `migrate`) y después l
 - [x] **T5 — Tipos en la web pública y la API** (`frontend`, después de T1; RF5, RF6; CA4, CA5): filtros, insignias y `GET /api/alerts`.
 - [x] **T6 — Diseño** (`ux-design`, después de T3 a T5): una pasada sobre las dos secciones del panel y `/alertas`.
 - [x] **T7 — Pruebas** (`qa`, después de `/code-review`; CA4, CA5, CA7, CA8 y regresión de `/alertas` y la portada).
-- [ ] **T8 — Despliegue y cierre** (orquestador y usuario; CA6): migración, `migrate`, web, activar los tres tipos, prueba del usuario y skills al día.
+- [x] **T8 — Despliegue y cierre** (orquestador y usuario; CA6): migración, `migrate`, web, activar los tres tipos, prueba del usuario y skills al día.
