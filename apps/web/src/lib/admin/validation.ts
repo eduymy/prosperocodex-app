@@ -1,5 +1,7 @@
+import { isAlertTone, isAlertTypeIcon } from "../alert-type-icons";
 import { format, parse } from "../firmware";
 import { VERIFIED_STATES } from "../radar";
+import { alertTypeId } from "./alert-types";
 
 /** SPEC006 / RF11 — Validation of the admin forms (pure; errors name the field, in Spanish). */
 
@@ -222,14 +224,48 @@ export function parseAlertSettings(form: Form, validSlugs: readonly string[]): R
   });
 }
 
-export type AlertTypeForm = { label: string; weight: number; keywords: string[]; enabled: boolean };
+export type AlertTypeForm = {
+  label: string;
+  icon: string;
+  tone: string;
+  keywords: string[];
+  phrases: string[];
+  priority: number;
+  weight: number;
+  enabled: boolean;
+};
 
+/** SPEC033 / RF3 — The identifier is not part of the value: it is never edited. */
 export function parseAlertType(form: Form): Result<AlertTypeForm> {
   const label = text(form, "label");
-  if (!label || label.length > 60) return fail("Etiqueta: obligatoria, máximo 60 caracteres", "label");
+  if (!label || label.length > 60) return fail("Nombre: obligatorio, máximo 60 caracteres", "label");
+  const icon = text(form, "icon");
+  if (!isAlertTypeIcon(icon)) return fail("Icono: elige uno de la lista", "icon");
+  const tone = text(form, "tone");
+  if (!isAlertTone(tone)) return fail("Tono: elige uno de la lista", "tone");
+  const priority = int(form, "priority", "Prioridad", 1, 10000);
+  if (!priority.ok) return priority;
   const weight = decimal(form, "weight", "Peso", 0, 99.99, true);
   if (!weight.ok) return weight;
-  return ok({ label, weight: weight.value, keywords: lines(text(form, "keywords").toLowerCase()), enabled: checked(form, "enabled") });
+  return ok({
+    label,
+    icon,
+    tone,
+    keywords: lines(text(form, "keywords").toLowerCase()),
+    phrases: lines(text(form, "phrases").toLowerCase()),
+    priority: priority.value,
+    weight: weight.value,
+    enabled: checked(form, "enabled"),
+  });
+}
+
+/** A new type also takes its identifier from the name. */
+export function parseNewAlertType(form: Form): Result<AlertTypeForm & { type: string }> {
+  const r = parseAlertType(form);
+  if (!r.ok) return r;
+  const type = alertTypeId(r.value.label);
+  if (!type) return fail("Nombre: debe incluir alguna letra (de la a a la z) o un número, porque de él sale el identificador", "label");
+  return ok({ type, ...r.value });
 }
 
 export function parseChannelRequest(form: Form): Result<{ handle: string; name: string; review_note: string }> {

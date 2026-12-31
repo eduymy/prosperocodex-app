@@ -1,16 +1,18 @@
-import type { AlertType } from "./alerts";
 import { youtubeThumbnail, youtubeVideoId } from "./alerts-layout";
 import type { RepoCategory } from "./categories";
 
 /**
  * What a generated cover is themed after: a category slug (hue and icon come from `repo_categories`,
- * SPEC016) or, with `alert: true`, an alert type (fixed, SPEC013 / D3). The two namespaces overlap
+ * SPEC016) or, with `alert: true`, an alert type (its icon comes from `alert_types.icon`, SPEC033). The two namespaces overlap
  * (`exploit` is both), so the caller says which one it is.
  */
 export type CoverKind = string;
 
-/** Hue (oklch, degrees) of the generated cover of each alert type. The lightness and chroma are theme tokens in globals.css. */
-export const ALERT_COVER_HUE: Record<AlertType, number> = {
+/**
+ * Hue (oklch, degrees) of the generated cover of the built-in alert types. Decoration only: the database keeps
+ * no hue, so the types created in the panel use the generic one. Lightness and chroma are tokens in globals.css.
+ */
+export const ALERT_COVER_HUE: Readonly<Record<string, number>> = {
   exploit: 25,
   warning: 25,
   firmware: 255,
@@ -21,16 +23,12 @@ export const ALERT_COVER_HUE: Record<AlertType, number> = {
   video: 340,
 };
 
-/** Hue of a cover with no category data (unknown slug or categories unavailable). */
+/** Hue of a cover with no data of its own (unknown slug or type, or categories unavailable). */
 export const GENERIC_COVER_HUE = 250;
 
-export function isAlertCoverKind(kind: string): kind is AlertType {
-  return Object.hasOwn(ALERT_COVER_HUE, kind);
-}
-
-/** Hue of a cover: alert type (`alert`) → fixed; category → its `hue`; anything else → generic. */
+/** Hue of a cover: alert type (`alert`) → `ALERT_COVER_HUE`; category → its `hue`; anything else → generic. */
 export function coverHue(kind: CoverKind, categories: Map<string, RepoCategory> | null, alert = false): number {
-  if (alert) return isAlertCoverKind(kind) ? ALERT_COVER_HUE[kind] : GENERIC_COVER_HUE;
+  if (alert) return Object.hasOwn(ALERT_COVER_HUE, kind) ? ALERT_COVER_HUE[kind] : GENERIC_COVER_HUE;
   return categories?.get(kind)?.hue ?? GENERIC_COVER_HUE;
 }
 
@@ -48,6 +46,8 @@ export type AppImageInput = {
   category: CoverKind;
   /** `category` is an alert type, not a category slug. */
   alert?: boolean;
+  /** Icon key of the alert type (`alert_types.icon`), for the generated cover. */
+  icon?: string | null;
   /** Link of the item (video watch URL, repo URL…). */
   url?: string | null;
   /** Public icon of a catalog app (`catalog_apps.image_url`). */

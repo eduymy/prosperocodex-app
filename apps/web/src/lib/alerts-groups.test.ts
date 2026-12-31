@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { buildAlerts, type Alert, type AlertOrigin, type AlertRow, type AlertType } from "./alerts";
+import { buildAlerts, type Alert, type AlertOrigin, type AlertRow, type AlertType, type AlertTypeRow } from "./alerts";
 import fixture from "./alerts-groups.fixture.json";
 import {
-  buildAlertsView,
+  buildAlertsView as buildView,
   groupAlerts,
   homeUnits,
   todaySummary,
@@ -12,6 +12,11 @@ import {
 } from "./alerts-groups";
 
 const NOW = new Date("2026-12-29T14:45:00Z"); // 15:45 in Madrid
+
+const TYPES: AlertTypeRow[] = ["warning", "firmware", "patch", "exploit", "new_app", "release", "video"].map(
+  (type, i) => ({ type, label: type, priority: i + 1, weight: 1, icon: "tag", tone: "neutral", enabled: true }),
+);
+const buildAlertsView = (alerts: Alert[], type: AlertType | null, now: Date) => buildView(alerts, type, now, TYPES);
 
 let seq = 0;
 function alert(over: Partial<Alert> = {}): Alert {
@@ -29,6 +34,8 @@ function alert(over: Partial<Alert> = {}): Alert {
     firmwareMin: null,
     firmwareMax: null,
     imageUrl: null,
+    icon: null,
+    tone: null,
     ...over,
   };
 }
@@ -165,7 +172,7 @@ describe("buildAlertsView", () => {
     const view = buildAlertsView(alerts, "release", NOW);
     expect(view).toMatchObject({ mode: "cards", shown: 2, total: 11 });
     expect(sizes(view.cards)).toEqual([["releases", 2]]);
-    expect(view.typeCounts).toEqual(typeCounts(alerts));
+    expect(view.typeCounts).toEqual(typeCounts(alerts, TYPES));
     expect(view.today?.total).toBe(11);
   });
 

@@ -193,6 +193,7 @@ function ResultItem({
                 name={result.title}
                 category="video"
                 alert
+                icon="circle-play"
                 url={result.source_url}
                 alt={`Miniatura del vídeo «${result.title}»`}
                 aspect="16 / 9"

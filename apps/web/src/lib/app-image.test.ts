@@ -12,7 +12,7 @@ import {
 import { categoryMap, type RepoCategory } from "./categories";
 import { coverIcon } from "./cover-icon";
 import { categoryIcon, CATEGORY_ICONS, GENERIC_CATEGORY_ICON } from "./category-icons";
-import { ALERT_TYPES } from "./alerts";
+import { alertTypeIcon, GENERIC_ALERT_ICON } from "./alert-type-icons";
 
 const ICON = "https://raw.githubusercontent.com/owner/repo/main/icon.png";
 
@@ -98,8 +98,10 @@ describe("helpers", () => {
     expect(normalizeRepo(null)).toBeNull();
   });
 
-  it("every alert type has a cover hue", () => {
-    for (const k of ALERT_TYPES) expect(ALERT_COVER_HUE[k]).toBeTypeOf("number");
+  it("every built-in alert type keeps its cover hue", () => {
+    for (const k of ["warning", "firmware", "patch", "exploit", "dns", "new_app", "release", "video"]) {
+      expect(ALERT_COVER_HUE[k]).toBeTypeOf("number");
+    }
   });
 });
 
@@ -123,9 +125,17 @@ describe("cover hue and icon", () => {
     expect(coverIcon("store", null)).toBe(GENERIC_CATEGORY_ICON);
   });
 
-  it("alert types keep their fixed hue and icon, without category data", () => {
+  it("an alert cover takes the icon of its type, without category data", () => {
     expect(coverHue("warning", null, true)).toBe(ALERT_COVER_HUE.warning);
-    expect(coverIcon("video", null, true)).not.toBe(GENERIC_CATEGORY_ICON);
+    expect(coverIcon("guide", null, true, "book-open")).toBe(alertTypeIcon("book-open"));
+    expect(coverIcon("video", null, true, "rocket")).toBe(alertTypeIcon("rocket"));
+  });
+
+  it("an alert type of the panel gets the generic hue, and an unknown icon the generic one", () => {
+    expect(coverHue("guide", null, true)).toBe(GENERIC_COVER_HUE);
+    expect(coverHue("toString", null, true)).toBe(GENERIC_COVER_HUE);
+    expect(coverIcon("guide", null, true, "not-in-the-list")).toBe(GENERIC_ALERT_ICON);
+    expect(coverIcon("guide", null, true)).toBe(GENERIC_ALERT_ICON);
   });
 
   it("the icon list has the seed icons, unique keys, and resolves each key", () => {

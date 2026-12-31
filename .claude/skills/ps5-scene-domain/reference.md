@@ -1,16 +1,21 @@
 # Referencia del dominio
 
 ## Tipos de alerta (valores iniciales; los vigentes están en `alert_types`)
-| type | Etiqueta | Peso | Origen habitual |
-|---|---|---|---|
-| warning | Aviso de riesgo | 1.6 | vídeos y releases ("don't update", "brick") |
-| firmware | Firmware nuevo | 1.5 | radar (`firmware_info`) y textos con `{fw} released` |
-| patch | Parche de Sony | 1.4 | radar (entradas `patched` de la matriz) |
-| exploit | Exploit o HEN | 1.3 | releases y vídeos |
-| dns | Caída de DNS | 1.3 | textos |
-| new_app | App homebrew nueva | 1.0 | catálogos (ProsperoStore, `repository.json`) |
-| release | Nueva versión | 1.0 | releases de repos seguidos (categorías de `release_alert_categories`) |
-| video | Vídeo destacado | 0.8 | YouTube |
+| Prioridad | type | Etiqueta | Peso | Origen habitual |
+|---|---|---|---|---|
+| 1 | warning | Aviso de riesgo | 1.6 | vídeos y releases ("don't update", "brick") |
+| 2 | firmware | Firmware nuevo | 1.5 | radar (`firmware_info`) y textos con `{fw} released` |
+| 3 | patch | Parche de Sony | 1.4 | radar (entradas `patched` de la matriz) |
+| 4 | guide | Guías y tutoriales | 0.9 | vídeos ("guide", "how to") |
+| 5 | games | Emuladores y juegos | 1.0 | vídeos y releases ("emulator", "native port") |
+| 6 | hen | HEN y kstuff | 1.1 | releases de repos de la categoría `hen` y textos |
+| 7 | dns | Caída de DNS | 1.3 | textos |
+| 8 | exploit | Jailbreak y exploits | 1.3 | releases y vídeos; tiene frases que mandan |
+| 9 | new_app | App homebrew nueva | 1.0 | catálogos (ProsperoStore, `repository.json`) |
+| 10 | release | Nueva versión | 1.0 | releases de repos seguidos (categorías de `release_alert_categories`) |
+| 11 | video | Vídeo destacado | 0.8 | YouTube |
+
+`guide`, `games` y `hen` no son fijos: nacen desactivados (D6 de SPEC033) y se pueden borrar.
 
 Las alertas caducan a los `alert_ttl_days` y se ordenan con la vida media `half_life_hours`. El admin puede ocultarlas (`alerts.hidden`).
 

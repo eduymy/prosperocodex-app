@@ -1,18 +1,21 @@
 import { randomUUID } from "node:crypto";
 import { Suspense } from "react";
-import { saveAlertSettings, saveAlertType, setAlertHidden } from "@/app/admin/actions/settings";
+import { saveAlertSettings, setAlertHidden } from "@/app/admin/actions/settings";
 import { Flash } from "@/components/admin/flash";
 import { AdminGate } from "@/components/admin/gate";
+import { DayDetails } from "@/components/admin/day-details";
 import { RowForm, RowList, RowNote } from "@/components/admin/row-actions";
 import { SectionLink } from "@/components/admin/section-link";
-import { Advanced, CheckField, CheckGroup, FormError, SUMMARY, TextareaField, TextField } from "@/components/admin/settings/fields";
+import { Advanced, CheckGroup, FormError, SUMMARY, TextareaField, TextField } from "@/components/admin/settings/fields";
 import { readDraft } from "@/components/admin/settings/read-draft";
+import { AlertTypesSection, type AlertTypeRow } from "@/components/admin/settings/alert-types-section";
 import { SettingsNav } from "@/components/admin/settings/settings-nav";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { formatTime, groupActiveAlerts } from "@/lib/admin/active-alerts";
 import { formKey, formState } from "@/lib/admin/form-draft";
-import { formatDateTime } from "@/lib/admin/format";
+import { fetchAll } from "@/lib/admin/review";
 import { getAdminSupabase } from "@/lib/admin/supabase";
 import { selectorOptions } from "@/lib/categories";
 import { getCategories } from "@/lib/get-categories";
@@ -26,25 +29,28 @@ type Settings = {
   ps5_terms: string[];
   other_platform_terms: string[];
 };
-type AlertType = { type: string; label: string; weight: number; keywords: string[]; enabled: boolean };
 type AlertRow = { dedupe_key: string; type: string; title: string; source_name: string; source_url: string; published_at: string; hidden: boolean };
 
 async function Alerts({ searchParams }: { searchParams: PageProps<"/admin/ajustes/alertas">["searchParams"] }) {
   const supabase = await getAdminSupabase();
   const draft = await readDraft(searchParams);
   const cats = await getCategories();
+  const now = new Date();
   const [settings, types, alerts] = await Promise.all([
     supabase.from("alert_settings").select("alert_ttl_days, half_life_hours, first_run_days, youtube_max_results, release_alert_categories, ps5_terms, other_platform_terms").eq("id", 1).maybeSingle(),
-    supabase.from("alert_types").select("type, label, weight, keywords, enabled").order("weight", { ascending: false }),
-    supabase
-      .from("alerts")
-      .select("dedupe_key, type, title, source_name, source_url, published_at, hidden")
-      .eq("active", true)
-      .gt("expires_at", new Date().toISOString())
-      .order("published_at", { ascending: false })
-      .limit(100),
+    supabase.from("alert_types").select("type, label, icon, tone, keywords, phrases, priority, weight, enabled, builtin"),
+    fetchAll<AlertRow>((from, to) =>
+      supabase
+        .from("alerts")
+        .select("dedupe_key, type, title, source_name, source_url, published_at, hidden")
+        .eq("active", true)
+        .gt("expires_at", now.toISOString())
+        .order("published_at", { ascending: false })
+        .order("dedupe_key")
+        .range(from, to),
+    ).catch(() => null),
   ]);
-  if ([settings, types, alerts].some((r) => r.error) || !settings.data || !cats.ok) {
+  if (settings.error || types.error || !alerts || !settings.data || !cats.ok) {
     return <p role="alert">No se ha podido cargar la configuración de alertas.</p>;
   }
   const s = settings.data as Settings;
@@ -55,6 +61,10 @@ async function Alerts({ searchParams }: { searchParams: PageProps<"/admin/ajuste
   ];
 
   const settingsForm = formState(draft, formKey("alerts"));
+  // The alert just hidden or shown with the plain form: its day starts open.
+  const params = await searchParams;
+  const focus = typeof params.alerta === "string" ? params.alerta : undefined;
+  const days = groupActiveAlerts(alerts, now, focus);
 
   return (
     <>
@@ -142,107 +152,54 @@ async function Alerts({ searchParams }: { searchParams: PageProps<"/admin/ajuste
         </Card>
       </section>
 
-      <section aria-labelledby="tipos" className="flex flex-col gap-3">
-        <h2 id="tipos" className="text-lg font-semibold">Tipos de alerta</h2>
-        <p className="text-sm text-muted-foreground">Si un texto coincide con varios tipos, gana el de mayor peso.</p>
-        <ul className="flex flex-col gap-2">
-          {(types.data as AlertType[]).map((t) => {
-            const state = formState(draft, formKey("alert-type", t.type));
-            return (
-              <li key={t.type}>
-                <details key={state.draft?.nonce ?? ""} className="rounded-md border" open={!!state.draft}>
-                  <summary className={SUMMARY}>
-                    <span className="sr-only">Editar tipo </span>
-                    <span>{t.label}</span>
-                    <code className="text-xs font-normal text-muted-foreground">{t.type}</code>
-                    <Badge variant={t.enabled ? "secondary" : "outline"}>{t.enabled ? "Activo" : "Desactivado"}</Badge>
-                    <span className="text-xs font-normal text-muted-foreground">
-                      Peso {t.weight} · {t.keywords.length} {t.keywords.length === 1 ? "palabra clave" : "palabras clave"}
-                    </span>
-                  </summary>
-                  <form
-                    key={`${state.draft?.nonce ?? ""}${JSON.stringify(t)}`}
-                    action={saveAlertType}
-                    noValidate
-                    role="group"
-                    aria-label={`Tipo ${t.type}`}
-                    className="flex flex-col gap-4 border-t p-3"
-                  >
-                    <input type="hidden" name="type" value={t.type} />
-                    <FormError state={state} />
-                    <div className="flex flex-wrap items-start gap-4">
-                      <TextField state={state} name="label" label="Etiqueta" maxLength={60} saved={t.label} help="El nombre del tipo que ve quien lee las alertas." />
-                      <CheckField
-                        state={state}
-                        name="enabled"
-                        label={<>Activo<span className="sr-only"> {t.type}</span></>}
-                        saved={t.enabled}
-                        help="Desactivado, sus alertas no se muestran ni se crean nuevas."
-                      />
-                    </div>
-                    <TextareaField
-                      state={state}
-                      name="keywords"
-                      label="Palabras clave (una por línea)"
-                      rows={3}
-                      saved={t.keywords.join("\n")}
-                      help="Si el título de un vídeo o una release las contiene, se le asigna este tipo; {fw} vale por una versión de firmware."
-                    />
-                    <Advanced state={state} names={["weight"]} context={`del tipo ${t.type}`}>
-                      <TextField
-                        state={state}
-                        name="weight"
-                        label="Peso"
-                        type="number"
-                        step="0.01"
-                        min={0.01}
-                        saved={t.weight}
-                        help="Cuanto mayor, antes gana este tipo y más arriba salen sus alertas."
-                      />
-                    </Advanced>
-                    <div>
-                      <SubmitButton variant="outline" pendingText="Guardando…">
-                        Guardar tipo {t.type}
-                      </SubmitButton>
-                    </div>
-                  </form>
-                </details>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
+      <AlertTypesSection types={types.data as AlertTypeRow[]} alerts={alerts} draft={draft} params={params} />
 
       <section aria-labelledby="activas" className="flex flex-col gap-3">
         <h2 id="activas" className="text-lg font-semibold">Alertas activas</h2>
         <p className="text-sm text-muted-foreground">Ocultar una alerta la quita de la web; puedes volver a mostrarla.</p>
+        {days.length === 0 && <p className="text-sm">No hay alertas activas.</p>}
         <RowList stamp={randomUUID()} headingId="activas">
-        <ul className="flex flex-col">
-          {(alerts.data as AlertRow[]).map((a) => (
-            <li key={a.dedupe_key} data-row={a.dedupe_key} className="flex flex-wrap items-center justify-between gap-2 border-b py-2">
-              <RowNote row={a.dedupe_key} at="start" />
-              <span className="text-sm">
-                <span className="text-xs font-medium">{(types.data as AlertType[]).find((t) => t.type === a.type)?.label ?? a.type}:</span>{" "}
-                <a href={a.source_url} rel="noopener noreferrer" className="underline-offset-4 hover:underline">
-                  {a.title}
-                </a>{" "}
-                <span className="text-xs text-muted-foreground">
-                  · {a.source_name} · {formatDateTime(a.published_at)}
-                </span>
-                {a.hidden && <Badge variant="outline" className="ml-1">Oculta</Badge>}
-              </span>
-              <RowForm action={setAlertHidden} name="setAlertHidden" row={a.dedupe_key} label={a.title}>
-                <input type="hidden" name="dedupe_key" value={a.dedupe_key} />
-                <input type="hidden" name="hidden" value={String(!a.hidden)} />
-                <SubmitButton data-row-focus size="sm" variant="outline" pendingText={a.hidden ? "Mostrando…" : "Ocultando…"}>
-                  {a.hidden ? "Mostrar" : "Ocultar"}
-                  <span className="sr-only"> alerta {a.title}</span>
-                </SubmitButton>
-              </RowForm>
-              <RowNote row={a.dedupe_key} at="end" />
-            </li>
-          ))}
-        </ul>
+          <div className="flex flex-col gap-2">
+            {days.map((day) => (
+              <DayDetails key={day.key} open={day.open}>
+                <summary className={SUMMARY}>
+                  <span>{day.title}</span>
+                  <span className="text-xs font-normal text-muted-foreground">{day.summary}</span>
+                </summary>
+                <ul className="flex flex-col border-t px-3">
+                  {day.alerts.map((a) => (
+                    <li
+                      key={a.dedupe_key}
+                      id={`alerta-${a.dedupe_key}`}
+                      data-row={a.dedupe_key}
+                      className="flex scroll-mt-4 flex-wrap items-center justify-between gap-2 border-b py-2 last:border-b-0"
+                    >
+                      <RowNote row={a.dedupe_key} at="start" />
+                      <span className="min-w-0 text-sm wrap-anywhere">
+                        <span className="text-xs font-medium">{(types.data as AlertTypeRow[]).find((t) => t.type === a.type)?.label ?? a.type}:</span>{" "}
+                        <a href={a.source_url} rel="noopener noreferrer" className="underline-offset-4 hover:underline">
+                          {a.title}
+                        </a>{" "}
+                        <span className="text-xs text-muted-foreground">
+                          · {a.source_name} · <time dateTime={a.published_at}>{formatTime(a.published_at)}</time>
+                        </span>
+                        {a.hidden && <Badge variant="outline" className="ml-1">Oculta</Badge>}
+                      </span>
+                      <RowForm action={setAlertHidden} name="setAlertHidden" row={a.dedupe_key} label={a.title}>
+                        <input type="hidden" name="dedupe_key" value={a.dedupe_key} />
+                        <input type="hidden" name="hidden" value={String(!a.hidden)} />
+                        <SubmitButton data-row-focus size="sm" variant="outline" pendingText={a.hidden ? "Mostrando…" : "Ocultando…"}>
+                          {a.hidden ? "Mostrar" : "Ocultar"}
+                          <span className="sr-only"> alerta {a.title}</span>
+                        </SubmitButton>
+                      </RowForm>
+                      <RowNote row={a.dedupe_key} at="end" />
+                    </li>
+                  ))}
+                </ul>
+              </DayDetails>
+            ))}
+          </div>
         </RowList>
       </section>
     </>

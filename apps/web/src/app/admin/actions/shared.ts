@@ -17,14 +17,15 @@ import { text, type Result } from "@/lib/admin/validation";
 export type Tag = (typeof CACHE_TAGS)[keyof typeof CACHE_TAGS];
 
 export function back(path: string, message: { ok: string } | { error: string }): never {
-  const [base, query = ""] = path.split("?");
+  const [url, hash] = path.split("#");
+  const [base, query = ""] = url.split("?");
   const params = new URLSearchParams(query);
   params.delete("ok");
   params.delete("error");
   params.delete("lote");
   if ("ok" in message) params.set("ok", message.ok);
   else params.set("error", message.error);
-  redirect(`${base}?${params.toString()}`);
+  redirect(`${base}?${params.toString()}${hash ? `#${hash}` : ""}`);
 }
 
 export async function adminClient() {
@@ -58,6 +59,8 @@ export function dbError(error: { message: string; code?: string } | null): strin
   if (error.code === FW_REPO_NOT_TRACKED_CODE || error.message.includes("firmware_repo_not_tracked")) {
     return "Repositorio: debe ser un repo seguido (añádelo en Repos).";
   }
+  // SPEC033 / D4: raised by the trigger of `alert_types`.
+  if (error.code === "AL001") return "Este tipo viene de serie y no se puede borrar: puedes desactivarlo.";
   if (error.code === "23503" && error.message.includes("firmware_compat_kind_fkey")) {
     return "Tipo: esa categoría ya no existe. Recarga la página.";
   }

@@ -1,4 +1,4 @@
-import { HOME_LIMIT, presentTypes, type Alert, type AlertType } from "./alerts";
+import { HOME_LIMIT, presentTypes, type Alert, type AlertType, type AlertTypeRow } from "./alerts";
 
 /**
  * Grouping of the active alerts for `/alertas` and the home page (SPEC026). Nothing is stored: it is all
@@ -57,7 +57,7 @@ export type TodaySummary = {
   breakdown: string;
 };
 
-export type TypeCount = { type: AlertType; label: string; count: number };
+export type TypeCount = { type: AlertType; label: string; icon: string; tone: string; count: number };
 
 /** Everything `/alertas` renders. */
 export type AlertsView = {
@@ -94,10 +94,10 @@ const madridDate = new Intl.DateTimeFormat("en-CA", {
 const weekdayName = new Intl.DateTimeFormat("es-ES", { weekday: "long", timeZone: "UTC" });
 const monthName = new Intl.DateTimeFormat("es-ES", { month: "long", timeZone: "UTC" });
 
-const dayKey = (date: Date | string) => madridDate.format(new Date(date));
+export const dayKey = (date: Date | string) => madridDate.format(new Date(date));
 
 /** Day of an alert; a date ahead of `now` (clock skew) counts as today, as in `formatAge`. */
-function alertDay(date: string, todayKey: string): string {
+export function alertDay(date: string, todayKey: string): string {
   const key = dayKey(date);
   return key > todayKey ? todayKey : key;
 }
@@ -152,13 +152,29 @@ export function groupAlerts(alerts: Alert[], now: Date): AlertUnit[] {
   });
 }
 
+/** Names of a day ("2026-12-27") as seen from today. */
+export function describeDay(key: string, todayKey: string) {
+  const yesterday = new Date(`${todayKey}T00:00:00Z`);
+  yesterday.setUTCDate(yesterday.getUTCDate() - 1);
+  const date = new Date(`${key}T00:00:00Z`);
+  const weekday = weekdayName.format(date);
+  const number = date.getUTCDate();
+  const isToday = key === todayKey;
+  const isYesterday = key === yesterday.toISOString().slice(0, 10);
+  let label = `${weekday[0].toUpperCase()}${weekday.slice(1)} ${number}`;
+  if (isToday) label = "Hoy";
+  else if (isYesterday) label = "Ayer";
+  return {
+    label,
+    fullDate: `${weekday} ${number} de ${monthName.format(date)} de ${date.getUTCFullYear()}`,
+    isToday,
+    isYesterday,
+  };
+}
+
 /** Rows by day, newest day first (D3). */
 function byDay(units: AlertUnit[], now: Date): AlertDay[] {
   const todayKey = dayKey(now);
-  const yesterday = new Date(`${todayKey}T00:00:00Z`);
-  yesterday.setUTCDate(yesterday.getUTCDate() - 1);
-  const yesterdayKey = yesterday.toISOString().slice(0, 10);
-
   const days = new Map<string, AlertUnit[]>();
   for (const unit of [...units].sort((a, b) => Number(!isCard(a)) - Number(!isCard(b)) || newestFirst(a, b))) {
     const key = alertDay(unit.publishedAt, todayKey);
@@ -170,19 +186,8 @@ function byDay(units: AlertUnit[], now: Date): AlertDay[] {
   return [...days]
     .sort(([a], [b]) => b.localeCompare(a))
     .map(([key, rows]) => {
-      const date = new Date(`${key}T00:00:00Z`);
-      const weekday = weekdayName.format(date);
-      const number = date.getUTCDate();
-      let label = `${weekday[0].toUpperCase()}${weekday.slice(1)} ${number}`;
-      if (key === todayKey) label = "Hoy";
-      else if (key === yesterdayKey) label = "Ayer";
-      return {
-        key,
-        label,
-        fullDate: `${weekday} ${number} de ${monthName.format(date)} de ${date.getUTCFullYear()}`,
-        isToday: key === todayKey,
-        units: rows,
-      };
+      const { label, fullDate, isToday } = describeDay(key, todayKey);
+      return { key, label, fullDate, isToday, units: rows };
     });
 }
 
@@ -216,9 +221,15 @@ export function todaySummary(alerts: Alert[], now: Date): TodaySummary | null {
   };
 }
 
-/** Alerts (not groups) per type, in the canonical order, for the filter (RF3). */
-export function typeCounts(alerts: Alert[]): TypeCount[] {
-  return presentTypes(alerts).map((t) => ({ ...t, count: alerts.filter((a) => a.type === t.type).length }));
+/** Alerts (not groups) per type, in the order of `types`, for the filter (RF3). */
+export function typeCounts(alerts: Alert[], types: readonly AlertTypeRow[]): TypeCount[] {
+  return presentTypes(alerts, types).map(({ type, label, icon, tone }) => ({
+    type,
+    label,
+    icon,
+    tone,
+    count: alerts.filter((a) => a.type === type).length,
+  }));
 }
 
 /** Splits ranked units (D11): the ones within the limit of videos per channel, and the rest. Both keep the order. */
@@ -241,7 +252,12 @@ function limitChannels<T extends AlertUnit>(ranked: T[]): { within: T[]; over: T
 }
 
 /** The whole page for a filter: `alerts` are all the active ones (`buildAlerts` without type). */
-export function buildAlertsView(alerts: Alert[], type: AlertType | null, now: Date): AlertsView {
+export function buildAlertsView(
+  alerts: Alert[],
+  type: AlertType | null,
+  now: Date,
+  types: readonly AlertTypeRow[],
+): AlertsView {
   const filtered = type === null ? alerts : alerts.filter((a) => a.type === type);
   // "App homebrew nueva" shows every app as a row: no groups and no featured cards (RF3).
   const flat = type === "new_app";
@@ -261,7 +277,7 @@ export function buildAlertsView(alerts: Alert[], type: AlertType | null, now: Da
   return {
     total: alerts.length,
     shown: filtered.length,
-    typeCounts: typeCounts(alerts),
+    typeCounts: typeCounts(alerts, types),
     today,
     todayListed: today !== null && groupAlerts(alerts, now).length > FEATURED_LIMIT,
     mode: cardsOnly ? "cards" : "days",

@@ -48,7 +48,11 @@ const CASES: [name: string, parse: (form: Form) => Result<unknown>, values: Reco
       lure_phrases: "pre-configured setup",
     },
   ],
-  ["alert type", parseAlertType, { label: "A", enabled: "on", keywords: "", weight: "1" }],
+  [
+    "alert type",
+    parseAlertType,
+    { label: "A", icon: "bell", tone: "neutral", enabled: "on", keywords: "", phrases: "", priority: "1", weight: "1" },
+  ],
   [
     "alert settings",
     (f) => parseAlertSettings(f, ["hen"]),

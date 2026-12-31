@@ -20,10 +20,20 @@ export const EntryDialogContext = createContext<{
  * resets the fields of a form after its action, also when nothing was saved, and its pending state would
  * last as long as a request that never answers.
  */
-export function EntryDialogForm({ save, children }: { save: SaveEntry; children: ReactNode }) {
+export function EntryDialogForm({
+  save,
+  noValidate,
+  children,
+}: {
+  save: SaveEntry;
+  /** Every error comes from the server, so an old one never stays next to the browser's own. */
+  noValidate?: boolean;
+  children: ReactNode;
+}) {
   const dialog = useContext(EntryDialogContext);
   return (
     <form
+      noValidate={noValidate}
       // `grid-cols-1` lets the column shrink below the width of its inputs, with large text too.
       className="grid grid-cols-1 gap-3 sm:grid-cols-2"
       onSubmit={(event) => {

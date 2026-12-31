@@ -1,7 +1,9 @@
-import { ChevronDown, Sparkles } from "lucide-react";
+import { ChevronDown } from "lucide-react";
+import { createElement } from "react";
 import { StretchedTitle, Thumb, TodayMark, When } from "@/components/alerts/alert-parts";
 import { StaggerItem } from "@/components/motion/reveal";
 import { RemoteImage } from "@/components/remote-image";
+import { alertTypeIcon } from "@/lib/alert-type-icons";
 import { formatAge } from "@/lib/alerts";
 import { isToday, type AppsUnit } from "@/lib/alerts-groups";
 import { ICON_SIZE, isAllowedIconUrl } from "@/lib/app-image";
@@ -45,7 +47,7 @@ export function AppsGroup({ unit, now }: { unit: AppsUnit; now: Date }) {
                   sizes="40px"
                   unoptimized={src.endsWith(".svg")}
                   className="size-full object-cover"
-                  fallback={<Sparkles className="m-2.5 size-5 opacity-70" />}
+                  fallback={createElement(alertTypeIcon(latest.icon), { className: "m-2.5 size-5 opacity-70" })}
                 />
               </span>
             ))}

@@ -1,37 +1,22 @@
-import {
-  AlertTriangle,
-  Bug,
-  Cpu,
-  Globe,
-  PlayCircle,
-  Sparkles,
-  Tag,
-  Wrench,
-  type LucideIcon,
-} from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { createElement } from "react";
 import { TONE_CLASSES } from "@/components/status-badge";
-import { ALERT_TONE } from "@/lib/alerts-layout";
-import type { AlertType } from "@/lib/alerts";
+import { Badge } from "@/components/ui/badge";
+import { alertTone, alertTypeIcon } from "@/lib/alert-type-icons";
 import { cn } from "@/lib/utils";
 
-const ICONS: Record<AlertType, LucideIcon> = {
-  warning: AlertTriangle,
-  firmware: Cpu,
-  patch: Wrench,
-  exploit: Bug,
-  dns: Globe,
-  new_app: Sparkles,
-  release: Tag,
-  video: PlayCircle,
+type Props = {
+  /** Keys of `alert_types`; an unknown one falls back to the generic icon or the neutral tone. */
+  icon: string | null;
+  tone: string | null;
+  label: string;
+  className?: string;
 };
 
-/** The one badge for the 8 alert types: icon + label (from the database) + tone, never colour alone. */
-export function AlertTypeBadge({ type, label, className }: { type: AlertType; label: string; className?: string }) {
-  const Icon = ICONS[type];
+/** The one badge of the alert types: icon + label + tone, all from the database (SPEC033), never colour alone. */
+export function AlertTypeBadge({ icon, tone, label, className }: Props) {
   return (
-    <Badge className={cn(TONE_CLASSES[ALERT_TONE[type]], className)}>
-      <Icon aria-hidden />
+    <Badge className={cn(TONE_CLASSES[alertTone(tone)], className)}>
+      {createElement(alertTypeIcon(icon), { "aria-hidden": true })}
       {label}
     </Badge>
   );

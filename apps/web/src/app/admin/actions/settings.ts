@@ -1,7 +1,10 @@
 "use server";
 
+import { updateTag } from "next/cache";
+import type { EditorResult } from "@/components/admin/firmware/entry-dialog-form";
 import { CACHE_TAGS } from "@/lib/cache-tags";
 import { CATEGORY_ICONS } from "@/lib/category-icons";
+import { alertTypeId, typeWithName } from "@/lib/admin/alert-types";
 import { todayMadrid } from "@/lib/admin/firmware";
 import {
   parseAlertSettings,
@@ -12,6 +15,7 @@ import {
   parseChannelRequest,
   parseDiscoverySettings,
   parseFirmwareInfo,
+  parseNewAlertType,
   parseScoreSettings,
   parseSearchSettings,
   parseTextQuery,
@@ -171,14 +175,59 @@ export async function saveAlertSettings(form: FormData) {
   await finishForm(path, key, form, error, "Ajustes de alertas guardados.", [CACHE_TAGS.alerts]);
 }
 
-export async function saveAlertType(form: FormData) {
+// ---- alert types (SPEC033 / RF3) -------------------------------------------------------------
+
+const ALERTS = "/admin/ajustes/alertas";
+const TYPE_GONE = "Ese tipo ya no existe: se habrá borrado antes. Recarga la página.";
+
+type TypeWrite = { id: string; name: string; ok: string } | { error: string; field?: string };
+
+/** Creates (no `type` field) or edits a type. Checks the access first, as every action. */
+async function writeAlertType(form: FormData): Promise<TypeWrite> {
   const supabase = await adminClient();
-  const path = "/admin/ajustes/alertas";
-  const key = formKey("alert-type", text(form, "type"));
-  const r = parseAlertType(form);
-  if (!r.ok) return reject(path, key, form, r);
-  const { error } = await supabase.from("alert_types").update(r.value).eq("type", text(form, "type"));
-  await finishForm(path, key, form, error, "Tipo de alerta guardado.", [CACHE_TAGS.alerts]);
+  const original = text(form, "type");
+  const r = original ? parseAlertType(form) : parseNewAlertType(form);
+  if (!r.ok) return r;
+  const name = r.value.label;
+  const type = original || alertTypeId(name);
+  // Two types with the same name could not be told apart in the filters.
+  const existing = await supabase.from("alert_types").select("type, label");
+  if (existing.error) return { error: dbError(existing.error)! };
+  if (typeWithName(existing.data, name, original)) return { error: "Nombre: ya hay un tipo con ese nombre. Elige otro.", field: "label" };
+  const table = supabase.from("alert_types");
+  const written = await (original ? table.update(r.value).eq("type", original) : table.insert(r.value)).select("type");
+  if (written.error?.code === "23505") {
+    return { error: `Nombre: ya existe un tipo con el identificador «${type}». Elige otro nombre.`, field: "label" };
+  }
+  if (written.error) return { error: dbError(written.error)! };
+  if (!written.data?.length) return { error: TYPE_GONE };
+  updateTag(CACHE_TAGS.alerts);
+  return { id: type, name, ok: `Tipo «${name}» ${original ? "guardado" : "creado"}. Se aplica a las alertas vigentes en la siguiente ingesta.` };
+}
+
+/** The plain form, without JS. */
+export async function saveAlertType(form: FormData) {
+  const r = await writeAlertType(form);
+  if ("error" in r) {
+    const original = text(form, "type");
+    return rejectForm(ALERTS, formKey("alert-type", original), form, r.error, r.field);
+  }
+  back(`${ALERTS}#tipos`, { ok: r.ok });
+}
+
+/** The same save from its window (SPEC031): the answer draws the page again, without navigating. */
+export async function saveAlertTypeInWindow(form: FormData): Promise<EditorResult> {
+  const r = await writeAlertType(form);
+  if (!("error" in r)) return { form: null, error: null, saved: { id: r.id, name: r.ok } };
+  // No refresh for a type that has gone: its row holds this window, and the error would go with it.
+  return { form: null, error: r.error };
+}
+
+export async function deleteAlertType(form: FormData) {
+  const supabase = await adminClient();
+  const { data, error } = await supabase.from("alert_types").delete().eq("type", text(form, "type")).select("label");
+  if (!error && !data?.length) back(`${ALERTS}#tipos`, { error: TYPE_GONE });
+  await finish(`${ALERTS}#tipos`, error, `Tipo «${data?.[0]?.label}» borrado.`, [CACHE_TAGS.alerts]);
 }
 
 export async function requestChannel(form: FormData) {
@@ -243,9 +292,11 @@ export async function removeCatalog(form: FormData) {
 
 export async function setAlertHidden(form: FormData) {
   const supabase = await adminClient();
-  const path = "/admin/ajustes/alertas";
+  const key = text(form, "dedupe_key");
+  // Only the plain form follows the redirect: the page opens the day of this alert and goes to its row.
+  const path = `/admin/ajustes/alertas?${new URLSearchParams({ alerta: key })}#alerta-${encodeURIComponent(key)}`;
   const hidden = form.get("hidden") === "true";
-  const { error } = await supabase.from("alerts").update({ hidden }).eq("dedupe_key", text(form, "dedupe_key"));
+  const { error } = await supabase.from("alerts").update({ hidden }).eq("dedupe_key", key);
   await finish(path, error, hidden ? "Alerta oculta." : "Alerta visible de nuevo.", [CACHE_TAGS.alerts]);
 }
 

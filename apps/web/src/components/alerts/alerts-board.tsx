@@ -50,7 +50,7 @@ export function AlertsBoard({ view, now }: { view: AlertsView; now: Date }) {
             <details className="group/older border-t pt-5">
               <summary className="mx-auto flex min-h-10 w-fit max-w-full cursor-pointer list-none flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded-3xl py-1.5 text-center border border-field-line bg-field px-3 sm:px-5 font-semibold outline-none hover:bg-field-tint focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background [&::-webkit-details-marker]:hidden">
                 {view.olderCount === 1 ? "1 alerta de días anteriores" : `${view.olderCount} alertas de días anteriores`}
-                {olderRisks.length > 0 && <AlertTypeBadge type="warning" label={`${olderRisks[0].label}: ${olderRisks.length}`} className="h-auto max-w-full shrink whitespace-normal" />}
+                {olderRisks.length > 0 && <AlertTypeBadge icon={olderRisks[0].icon} tone={olderRisks[0].tone} label={`${olderRisks[0].label}: ${olderRisks.length}`} className="h-auto max-w-full shrink whitespace-normal" />}
                 <ChevronDown aria-hidden className="size-4 shrink-0 transition-transform group-open/older:rotate-180" />
               </summary>
               <div className="flex flex-col gap-5 pt-5">

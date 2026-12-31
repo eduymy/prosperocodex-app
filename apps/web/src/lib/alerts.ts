@@ -1,17 +1,7 @@
 import { firmwarePath } from "./radar";
 
-/** The 8 alert types (CHECK of `alert_types.type`). Labels come from the database. */
-export const ALERT_TYPES = [
-  "warning",
-  "firmware",
-  "patch",
-  "exploit",
-  "dns",
-  "new_app",
-  "release",
-  "video",
-] as const;
-export type AlertType = (typeof ALERT_TYPES)[number];
+/** Key of `alert_types.type`. The types are created in the panel (SPEC033), so the web holds no list of them. */
+export type AlertType = string;
 export type AlertOrigin = "github" | "catalog" | "youtube" | "radar";
 
 /** A row of the `active_alerts` view. */
@@ -29,10 +19,26 @@ export type AlertRow = {
   firmware_max: number | string | null;
   /** Public icon of the catalog app behind the alert (`catalog_apps.image_url`, SPEC013 / D9); null for the rest. */
   image_url?: string | null;
+  /** Icon and tone keys of the type (SPEC033), translated by `alert-type-icons`. */
+  icon?: string | null;
+  tone?: string | null;
 };
 
+/** A row of `alert_types`. */
+export type AlertTypeRow = {
+  type: AlertType;
+  label: string;
+  priority: number;
+  weight: number | string;
+  icon: string;
+  tone: string;
+  enabled: boolean;
+};
+
+export const ALERT_TYPE_COLUMNS = "type, label, priority, weight, icon, tone, enabled";
+
 export const ALERT_COLUMNS =
-  "type, label, origin, title, source_name, source_url, published_at, expires_at, alert_score, firmware_min, firmware_max, image_url";
+  "type, label, origin, title, source_name, source_url, published_at, expires_at, alert_score, firmware_min, firmware_max, image_url, icon, tone";
 
 export type Alert = {
   type: AlertType;
@@ -47,6 +53,8 @@ export type Alert = {
   firmwareMin: number | null;
   firmwareMax: number | null;
   imageUrl: string | null;
+  icon: string | null;
+  tone: string | null;
 };
 
 /** Number of alerts in the dashboard block (RF12). */
@@ -54,15 +62,24 @@ export const HOME_LIMIT = 5;
 
 const toNumber = (v: number | string | null): number | null => (v === null ? null : Number(v));
 
-export function isAlertType(value: unknown): value is AlertType {
-  return typeof value === "string" && (ALERT_TYPES as readonly string[]).includes(value);
+/**
+ * The types the web offers, in the order of the filters: `priority`, then the heaviest, then the key (by code point, as the ingest).
+ * `anon` also reads the disabled ones, which are left out here.
+ */
+export function enabledTypes(rows: AlertTypeRow[]): AlertTypeRow[] {
+  return rows
+    .filter((t) => t.enabled)
+    .sort((a, b) => a.priority - b.priority || Number(b.weight) - Number(a.weight) || (a.type < b.type ? -1 : 1));
 }
 
-/** `?type=` / `?tipo=`: null when absent, "invalid" when unknown. */
-export function parseAlertType(param: string | string[] | null | undefined): AlertType | null | "invalid" {
+/** `?type=` / `?tipo=`: null when absent, "invalid" when it is not one of the `types` (the enabled ones). */
+export function parseAlertType(
+  param: string | string[] | null | undefined,
+  types: readonly Pick<AlertTypeRow, "type">[],
+): AlertType | null | "invalid" {
   const value = Array.isArray(param) ? param[0] : param;
   if (value === undefined || value === null || value === "") return null;
-  return isAlertType(value) ? value : "invalid";
+  return types.some((t) => t.type === value) ? value : "invalid";
 }
 
 /** Rows → alerts, best `alertScore` first (ties: newest first), optionally filtered by type. */
@@ -82,14 +99,16 @@ export function buildAlerts(rows: AlertRow[], type: AlertType | null = null): Al
       firmwareMin: toNumber(r.firmware_min),
       firmwareMax: toNumber(r.firmware_max),
       imageUrl: r.image_url ?? null,
+      icon: r.icon ?? null,
+      tone: r.tone ?? null,
     }))
     .sort((a, b) => b.alertScore - a.alertScore || b.publishedAt.localeCompare(a.publishedAt));
 }
 
-/** Types present in the alerts, in the canonical order, with their label (for the filter). */
-export function presentTypes(alerts: Alert[]): { type: AlertType; label: string }[] {
-  const labels = new Map(alerts.map((a) => [a.type, a.label]));
-  return ALERT_TYPES.filter((t) => labels.has(t)).map((t) => ({ type: t, label: labels.get(t)! }));
+/** Types present in the alerts, in the order of `types` (see `enabledTypes`), for the filter. */
+export function presentTypes(alerts: Alert[], types: readonly AlertTypeRow[]): AlertTypeRow[] {
+  const present = new Set(alerts.map((a) => a.type));
+  return types.filter((t) => present.has(t.type));
 }
 
 /** "hace 3 horas" for an alert: hours (or minutes) until a day, then days. */

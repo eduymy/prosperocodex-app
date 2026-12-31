@@ -17,6 +17,7 @@ import {
   parseFirmwareEntry,
   parseFirmwareInfo,
   parseIds,
+  parseNewAlertType,
   parseReason,
   parseRepoIds,
   parseScoreSettings,
@@ -137,12 +138,37 @@ describe("alerts", () => {
     expect(err(parseAlertSettings(form({ ...settings, release_alert_categories: "tools" }), SLUGS))).toMatch(/^Categorías/);
   });
 
+  const alertType = { label: "Aviso", icon: "bell", tone: "danger", priority: "2", weight: "1,6" };
+
   it("validates alert types", () => {
-    expect(parseAlertType(form({ label: "Aviso", weight: "1,6", keywords: "Brick\nbrick", enabled: "on" }))).toEqual({
+    expect(parseAlertType(form({ ...alertType, keywords: "Brick\nbrick", phrases: "Jailbreak Released\r\n\r\nexploit is public", enabled: "on" }))).toEqual({
       ok: true,
-      value: { label: "Aviso", weight: 1.6, keywords: ["brick"], enabled: true },
+      value: {
+        label: "Aviso",
+        icon: "bell",
+        tone: "danger",
+        keywords: ["brick"],
+        phrases: ["jailbreak released", "exploit is public"],
+        priority: 2,
+        weight: 1.6,
+        enabled: true,
+      },
     });
-    expect(err(parseAlertType(form({ label: "Aviso", weight: "0" })))).toMatch(/^Peso/);
+    expect(err(parseAlertType(form({ ...alertType, label: " " })))).toMatch(/^Nombre/);
+    expect(err(parseAlertType(form({ ...alertType, label: "a".repeat(61) })))).toMatch(/^Nombre/);
+    expect(err(parseAlertType(form({ ...alertType, icon: "skull" })))).toMatch(/^Icono/);
+    expect(err(parseAlertType(form({ ...alertType, tone: "blue" })))).toMatch(/^Tono/);
+    expect(err(parseAlertType(form({ ...alertType, priority: "0" })))).toMatch(/^Prioridad/);
+    expect(err(parseAlertType(form({ ...alertType, priority: "1,5" })))).toMatch(/^Prioridad/);
+    expect(err(parseAlertType(form({ ...alertType, weight: "0" })))).toMatch(/^Peso/);
+  });
+
+  it("takes the identifier of a new alert type from its name", () => {
+    const r = parseNewAlertType(form({ ...alertType, label: "Trucos y guías", type: "other" }));
+    expect(r.ok && r.value.type).toBe("trucos-y-guias");
+    const bad = parseNewAlertType(form({ ...alertType, label: "¡!" }));
+    expect(err(bad)).toMatch(/^Nombre/);
+    expect(!bad.ok && bad.field).toBe("label");
   });
 
   it("validates channel requests", () => {

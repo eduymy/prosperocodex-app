@@ -16,13 +16,16 @@ import { cn } from "@/lib/utils";
 export async function AppCover({
   category,
   alert = false,
+  icon: alertIcon,
   name,
   iconOnly = false,
   className,
 }: {
   category: CoverKind;
-  /** `category` is an alert type (fixed hue and icon), not a category slug. */
+  /** `category` is an alert type, not a category slug. */
   alert?: boolean;
+  /** Icon key of the alert type. */
+  icon?: string | null;
   name: string;
   iconOnly?: boolean;
   className?: string;
@@ -32,7 +35,7 @@ export async function AppCover({
     const result = await getCategories();
     categories = result.ok ? categoryMap(result.categories) : null;
   }
-  const icon = coverIcon(category, categories, alert); // createElement: the icon is data, not a component defined here
+  const icon = coverIcon(category, categories, alert, alertIcon); // createElement: the icon is data, not a component defined here
   const style = { "--cover-hue": coverHue(category, categories, alert) } as React.CSSProperties;
   if (iconOnly) {
     return (

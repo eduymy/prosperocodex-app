@@ -76,4 +76,12 @@ No hay YAML de configuración ni listas hardcodeadas. Si necesitas repos, topics
 Cada cambio hecho desde el panel queda en `admin_audit`. Lo que escriben los workers no se audita.
 
 ## 8. Alertas
-Tipos en `alert_types` (etiqueta, peso y keywords). La clasificación está en `workers/src/workers/alerts/classify.py`: gana el tipo de mayor peso, y `{fw}` en una keyword equivale a una versión de firmware. Ver la lista y los orígenes en [reference.md](reference.md).
+Los tipos están en `alert_types` y se crean, editan, desactivan y borran en `/admin/ajustes/alertas` (SPEC033). La web no tiene ninguna lista fija de tipos. La clasificación está en `workers/src/workers/alerts/classify.py`:
+- Si coincide "Aviso de riesgo" (`warning`), gana siempre.
+- Si no, compiten los tipos con una frase que manda (`phrases`) y, si no hay ninguno, todos los que coinciden por `keywords`. Gana el de menor `priority`; si empatan, el de mayor `weight` y después el identificador.
+- El **peso** solo decide lo arriba que sale la alerta, nunca su tipo.
+- `{fw}` en una palabra clave o en una frase equivale a una versión de firmware.
+- Los 8 tipos fijos (`builtin`) no se borran (error `AL001`), solo se desactivan. `anon` lee también los desactivados: hay que filtrar `enabled`.
+- Iconos y tonos: listas cerradas en `apps/web/src/lib/alert-type-icons.ts`; una clave desconocida cae en la genérica.
+
+Ver la lista y los orígenes en [reference.md](reference.md).

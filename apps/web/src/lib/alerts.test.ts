@@ -1,16 +1,30 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   alertFirmware,
   buildAlerts,
   emptyMessage,
+  enabledTypes,
   formatAge,
   parseAlertType,
   presentTypes,
   type AlertRow,
+  type AlertTypeRow,
 } from "./alerts";
 import { alertsResponse } from "./alerts-response";
 
 const NOW = new Date("2026-12-16T12:00:00Z");
+
+const type = (key: string, priority: number, over: Partial<AlertTypeRow> = {}): AlertTypeRow => ({
+  type: key,
+  label: key.toUpperCase(),
+  priority,
+  weight: 1,
+  icon: "tag",
+  tone: "neutral",
+  enabled: true,
+  ...over,
+});
+const TYPES = [type("warning", 1), type("patch", 3), type("new_app", 9), type("video", 11)];
 
 const row = (title: string, type: AlertRow["type"], score: number | string, hoursAgo = 1): AlertRow => ({
   type,
@@ -61,25 +75,51 @@ describe("buildAlerts", () => {
     expect(buildAlerts(rows).map((a) => a.title)).toEqual(["new", "old"]);
   });
 
-  it("lists the present types in canonical order", () => {
-    const alerts = buildAlerts([row("a", "video", 1), row("b", "warning", 1)]);
-    expect(presentTypes(alerts)).toEqual([
-      { type: "warning", label: "WARNING" },
-      { type: "video", label: "VIDEO" },
+  it("carries the icon and tone of the type (null when missing)", () => {
+    const [own, none] = buildAlerts([{ ...row("a", "guide", 2), icon: "book-open", tone: "success" }, row("b", "video", 1)]);
+    expect(own).toMatchObject({ type: "guide", icon: "book-open", tone: "success" });
+    expect(none).toMatchObject({ icon: null, tone: null });
+  });
+});
+
+describe("alert types (SPEC033)", () => {
+  it("orders by priority, then the heaviest, then the key, without the disabled ones", () => {
+    const sorted = enabledTypes([
+      type("zeta", 2, { weight: "1.00" }),
+      type("off", 1, { enabled: false }),
+      type("video", 3),
+      type("beta", 2, { weight: 1.5 }),
+      type("alpha", 2, { weight: 1 }),
+      type("guide", 1),
+    ]);
+    expect(sorted.map((t) => t.type)).toEqual(["guide", "beta", "alpha", "zeta", "video"]);
+  });
+
+  it("lists only the types with alerts, in the order of the types, including one created in the panel", () => {
+    const types = enabledTypes([type("video", 11), type("guide", 4, { icon: "book-open", tone: "success" }), type("dns", 7)]);
+    const present = presentTypes(buildAlerts([row("a", "video", 1), row("b", "guide", 1)]), types);
+    expect(present.map((t) => [t.type, t.label, t.icon, t.tone])).toEqual([
+      ["guide", "GUIDE", "book-open", "success"],
+      ["video", "VIDEO", "tag", "neutral"],
     ]);
   });
 });
 
 describe("parseAlertType", () => {
+  const types = enabledTypes([...TYPES, type("guide", 4), type("games", 5, { enabled: false })]);
+
   it.each([
     [undefined, null],
     ["", null],
     ["new_app", "new_app"],
+    ["guide", "guide"], // enabled, with or without alerts
     [["patch", "x"], "patch"],
+    ["games", "invalid"], // disabled
+    ["exploit", "invalid"], // deleted or never created
     ["foo", "invalid"],
     ["NEW_APP", "invalid"],
   ])("%j → %j", (param, expected) => {
-    expect(parseAlertType(param as string | string[] | undefined)).toBe(expected);
+    expect(parseAlertType(param as string | string[] | undefined, types)).toBe(expected);
   });
 });
 
@@ -100,12 +140,20 @@ describe("alertFirmware and messages", () => {
 });
 
 describe("alertsResponse", () => {
-  const data = { ok: true as const, rows: [row("a", "video", 1), row("b", "new_app", 2)], ttlDays: 7, lastBuildAt: "2026-12-16T11:17:00Z" };
+  const data = {
+    ok: true as const,
+    rows: [{ ...row("a", "video", 1), icon: "circle-play", tone: "neutral" }, row("b", "new_app", 2)],
+    types: enabledTypes([...TYPES, type("guide", 4), type("games", 5, { enabled: false })]),
+    ttlDays: 7,
+    lastBuildAt: "2026-12-16T11:17:00Z",
+  };
 
-  it("rejects an unknown type with 400 without querying", async () => {
-    const load = vi.fn();
-    expect(await alertsResponse("foo", load, NOW)).toEqual({ status: 400, body: { error: "tipo de alerta no válido" } });
-    expect(load).not.toHaveBeenCalled();
+  it.each(["foo", "games"])("rejects the unknown or disabled type %s with 400", async (param) => {
+    expect(await alertsResponse(param, async () => data, NOW)).toEqual({ status: 400, body: { error: "tipo de alerta no válido" } });
+  });
+
+  it("accepts an enabled type without alerts", async () => {
+    expect(await alertsResponse("guide", async () => data, NOW)).toMatchObject({ status: 200, body: { items: [] } });
   });
 
   it("returns the RF13 contract, filtered by type", async () => {
@@ -120,7 +168,7 @@ describe("alertsResponse", () => {
     );
   });
 
-  it("returns 503 when the data cannot be read", async () => {
-    expect((await alertsResponse(null, async () => ({ ok: false }), NOW)).status).toBe(503);
+  it.each([null, "video", "foo"])("returns 503, never 400, when the data cannot be read (type %j)", async (param) => {
+    expect((await alertsResponse(param, async () => ({ ok: false }), NOW)).status).toBe(503);
   });
 });

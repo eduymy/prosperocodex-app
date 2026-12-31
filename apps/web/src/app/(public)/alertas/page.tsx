@@ -28,8 +28,7 @@ const TODAY_LINE =
   "flex w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl bg-field-tint px-5 py-2.5 text-[0.9375rem] sm:w-fit sm:rounded-full";
 
 async function AlertList({ searchParams }: Props) {
-  const parsed = parseAlertType((await searchParams).tipo);
-  const type = parsed === "invalid" ? null : parsed; // unknown type → every alert, with a notice
+  const { tipo } = await searchParams;
   const data = await getAlertsData();
   await io();
   const now = new Date();
@@ -42,7 +41,9 @@ async function AlertList({ searchParams }: Props) {
     );
   }
 
-  const view = buildAlertsView(buildAlerts(data.rows), type, now);
+  const parsed = parseAlertType(tipo, data.types);
+  const type = parsed === "invalid" ? null : parsed; // unknown or disabled type → every alert, with a notice
+  const view = buildAlertsView(buildAlerts(data.rows), type, now, data.types);
   const today = view.today && (
     <>
       <span aria-hidden className="size-2.5 shrink-0 rounded-full bg-action ring-4 ring-action/20" />

@@ -4,7 +4,7 @@ import { refresh } from "next/cache";
 import { rowAnswer, type RowAnswer } from "@/lib/admin/row-result";
 import { deleteFirmwareEntry, restoreDetected, restoreFirmwareSignal, reverifyFirmwareEntry } from "./firmware";
 import { approveCandidate, ignoreSensitiveCandidate, unapproveCandidate, untrackRepo, updateRepoCategory } from "./repos";
-import { cancelChannelRequest, removeCatalog, removeChannel, setAlertHidden, toggleChannel } from "./settings";
+import { cancelChannelRequest, deleteAlertType, removeCatalog, removeChannel, setAlertHidden, toggleChannel } from "./settings";
 
 const ACTIONS = {
   reverifyFirmwareEntry,
@@ -12,6 +12,7 @@ const ACTIONS = {
   restoreFirmwareSignal,
   restoreDetected,
   setAlertHidden,
+  deleteAlertType,
   toggleChannel,
   removeChannel,
   cancelChannelRequest,

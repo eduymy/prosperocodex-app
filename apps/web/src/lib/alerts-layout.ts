@@ -1,17 +1,3 @@
-import type { StatusTone } from "./status";
-
-/** Tone of each alert type for the badge (SPEC012 / RF11). The label always travels with it: never colour alone. */
-export const ALERT_TONE = {
-  warning: "danger",
-  firmware: "warning",
-  patch: "warning",
-  exploit: "success",
-  dns: "neutral",
-  new_app: "success",
-  release: "neutral",
-  video: "neutral",
-} as const satisfies Record<string, StatusTone>;
-
 export type CardSpan = 4 | 6;
 
 /**

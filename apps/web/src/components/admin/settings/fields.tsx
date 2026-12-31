@@ -158,6 +158,62 @@ export function CheckGroup({
   );
 }
 
+/**
+ * One choice among a few, each shown with what `content` draws (an icon, a colour) and its name. With
+ * `tiles` they are small squares in a grid, for long lists of drawings: `content` keeps the name for
+ * screen readers and `title` shows it on hover.
+ */
+export function RadioChips({
+  state,
+  name,
+  legend,
+  help,
+  options,
+  saved,
+  tiles,
+}: {
+  state: FormState;
+  name: string;
+  legend: string;
+  help: ReactNode;
+  options: readonly { value: string; title?: string; content: ReactNode }[];
+  saved: string;
+  tiles?: boolean;
+}) {
+  const c = control(state, name);
+  const current = valueOf(state, name, saved);
+  return (
+    <fieldset aria-describedby={c.props["aria-describedby"]} className="flex min-w-0 flex-col gap-2 text-sm">
+      <legend className="mb-1 font-medium">{legend}</legend>
+      <div className={tiles ? "grid grid-cols-[repeat(auto-fill,minmax(3rem,1fr))] gap-2" : "flex flex-wrap gap-2"}>
+        {options.map((o, i) => (
+          <label
+            key={o.value}
+            title={o.title}
+            className={cn(
+              "flex min-h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-input px-2 py-1 has-checked:border-foreground has-checked:bg-muted has-checked:font-medium",
+              tiles && "min-h-10 justify-center gap-1 px-1",
+            )}
+          >
+            <input
+              type="radio"
+              id={i === 0 ? c.id : undefined}
+              name={name}
+              value={o.value}
+              defaultChecked={current === o.value}
+              style={ANCHOR}
+              autoFocus={!!c.error && i === 0}
+              className="size-4 shrink-0 accent-action focus-visible:outline-2 focus-visible:outline-offset-2"
+            />
+            {o.content}
+          </label>
+        ))}
+      </div>
+      <Notes id={c.id} help={help} error={c.error} />
+    </fieldset>
+  );
+}
+
 /** The technical fields, folded (D3). It is inside the form, so its fields are sent as the others. */
 export function Advanced({
   state,

@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 /** Pieces shared by the cards, rows and groups of alerts (SPEC026). All server components. */
 
 export const imageInput = (a: Alert) =>
-  ({ name: a.source, category: a.type, alert: true, url: a.url, imageUrl: a.imageUrl }) as const;
+  ({ name: a.source, category: a.type, alert: true, icon: a.icon, url: a.url, imageUrl: a.imageUrl }) as const;
 
 const focusRing = "outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
@@ -64,7 +64,7 @@ export function StretchedTitle({ alert, className }: { alert: Alert; className?:
 const BADGE = "h-auto min-h-5 max-w-full shrink py-0.5 text-left whitespace-normal";
 
 export function TypeBadge({ alert }: { alert: Alert }) {
-  return <AlertTypeBadge type={alert.type} label={alert.label} className={BADGE} />;
+  return <AlertTypeBadge icon={alert.icon} tone={alert.tone} label={alert.label} className={BADGE} />;
 }
 
 /** Badge of the alert in view plus, for a group of releases with risk warnings, how many (D4). */
@@ -76,7 +76,7 @@ export function UnitBadges({ unit }: { unit: AlertUnit }) {
   return (
     <>
       {latest.type !== "warning" && <TypeBadge alert={latest} />}
-      <AlertTypeBadge type="warning" label={`${risk.label}: ${riskCount} de ${unit.items.length}`} className={BADGE} />
+      <AlertTypeBadge icon={risk.icon} tone={risk.tone} label={`${risk.label}: ${riskCount} de ${unit.items.length}`} className={BADGE} />
     </>
   );
 }
