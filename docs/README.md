@@ -15,8 +15,9 @@ En orden de trabajo.
 | Orden | Spec | Título | Estado | Depende de | Qué aporta |
 |---|---|---|---|---|---|
 | 1 | [SPEC033](SPEC033-tipos-de-alerta/spec.md) | Tipos de alerta editables | in-progress | SPEC005, SPEC006, SPEC016, SPEC026 | Tipos nuevos (guías, HEN, emuladores), que se crean desde el panel, y alertas activas por días. |
-| 2 | [SPEC027](SPEC027-guia-de-uso/spec.md) | Guía de uso | in-progress | SPEC009, SPEC023, SPEC025, SPEC026, SPEC028 | Página `/guia` que enseña a buscar por firmware y a leer la vigencia, el radar, las alertas y el ranking. |
-| 3 | [SPEC018](SPEC018-lanzamiento/spec.md) | Lanzamiento público | draft | SPEC007, SPEC014, SPEC015, SPEC017, SPEC022, SPEC027 | Límite de uso, dominio propio, buscadores, "Acerca de", analítica sin cookies, cabeceras de seguridad y segundo factor en el panel. 0 € más el dominio (~10–15 €/año). |
+| 2 | [SPEC034](SPEC034-busquedas-recientes/spec.md) | Búsquedas recientes | approved | SPEC009, SPEC025 | Las 5 últimas búsquedas del visitante en `/buscar`, guardadas solo en su navegador. |
+| 3 | [SPEC027](SPEC027-guia-de-uso/spec.md) | Guía de uso | in-progress | SPEC009, SPEC023, SPEC025, SPEC026, SPEC028 | Página `/guia` que enseña a buscar por firmware y a leer la vigencia, el radar, las alertas y el ranking. |
+| 4 | [SPEC018](SPEC018-lanzamiento/spec.md) | Lanzamiento público | draft | SPEC007, SPEC014, SPEC015, SPEC017, SPEC022, SPEC027 | Límite de uso, dominio propio, buscadores, "Acerca de", analítica sin cookies, cabeceras de seguridad y segundo factor en el panel. 0 € más el dominio (~10–15 €/año). |
 
 ## Hechas
 
@@ -70,6 +71,7 @@ De la más reciente a la más antigua, según la fecha de cierre.
 - Panel: recuperación de contraseña por email (requiere SMTP; ver D7 de SPEC006). El MFA está en SPEC018.
 - Panel, defectos menores vistos el 29-12-2026: `/admin/actividad` salta al cargar (el estado del sistema no reserva su altura) y en `/admin/repos` los nombres largos no se parten en el móvil.
 - Con la letra al 200 %, el menú de la cabecera desborda a 768 px.
+- Panel, defectos menores vistos el 31-12-2026: a 320 px y con la letra al 200 %, "Cerrar sesión" se sale de la pantalla, y las ventanas de edición conservan el fundido con movimiento reducido.
 - Firmware: detectar automáticamente la última versión publicada por Sony y proponerla en el panel (ver D3 de SPEC011). Lo detectado desde los repos seguidos es SPEC017.
 - Sección de artículos (30-12-2026, idea del usuario), posible spec después del lanzamiento (SPEC018): entradas cortas que expliquen qué significa una novedad (por ejemplo, un firmware nuevo y si conviene actualizar), con un nombre como "Novedades" o "Análisis".
   - Propuesta: ficheros de texto en el repo para empezar, y un editor en el panel solo si se publica a menudo. Cada entrada, con fecha, firmware, fuentes y aviso de antigüedad, y escrita por una persona.
