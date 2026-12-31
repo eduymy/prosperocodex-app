@@ -1,4 +1,5 @@
-"""The `index` job: transcripts, chunking and LLM firmware estimation (SPEC007, SPEC008)."""
+"""The `index` job: transcripts, chunking, LLM firmware estimation and alert sentences
+(SPEC007, SPEC008, SPEC035)."""
 
 import logging
 import time
@@ -10,6 +11,7 @@ import psycopg
 from workers.ai.base import LLMProvider, TranscriptProvider
 from workers.index.firmware_llm import infer_pending_firmware
 from workers.index.indexer import chunk_pending_documents, load_index_settings
+from workers.index.summaries import write_pending_summaries
 from workers.index.transcripts import load_transcript_settings, transcribe_pending_videos
 
 log = logging.getLogger("workers.index")
@@ -33,6 +35,12 @@ COUNTERS = (
     "llm_failed",
     "llm_rate_limited",
     "llm_calls",
+    "sum_pending",
+    "sum_set",
+    "sum_discarded",
+    "sum_failed",
+    "sum_rate_limited",
+    "sum_calls",
 )
 
 
@@ -67,13 +75,21 @@ def run_index(
         infer_pending_firmware(
             conn, llm, settings.llm_firmware_max_calls_per_run, counters, now=now
         )
+        # Last (SPEC035): it uses the transcripts of this run, and its failure undoes nothing.
+        write_pending_summaries(conn, llm, counters, sleep=transcript_sleep, now=now)
     finally:
         # Recorded even if a phase raises, so ingestion_runs shows what was done.
         stats["items_seen"] = (
-            counters["tr_pending"] + counters["docs_pending"] + counters["llm_pending"]
+            counters["tr_pending"]
+            + counters["docs_pending"]
+            + counters["llm_pending"]
+            + counters["sum_pending"]
         )
         stats["items_upserted"] = (
-            counters["tr_done"] + counters["chunks_created"] + counters["llm_set"]
+            counters["tr_done"]
+            + counters["chunks_created"]
+            + counters["llm_set"]
+            + counters["sum_set"]
         )
         log.info("index: %s", counters)
 
@@ -91,4 +107,11 @@ def run_index(
         and not counters["tr_rate_limited"]
     ):
         raise IndexFailedError("every transcription request failed")
+    # A single subject the model keeps refusing is not a failed job (it is retried every 6 h).
+    if (
+        counters["sum_failed"] >= 3
+        and not (counters["sum_set"] + counters["sum_discarded"])
+        and not counters["sum_rate_limited"]
+    ):
+        raise IndexFailedError("every summary request failed")
     return counters

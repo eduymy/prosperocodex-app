@@ -25,6 +25,7 @@ ANSWER = {"firmware_min": None, "firmware_max": "7.61", "evidence": "works on ps
 def conn(database_url):
     with psycopg.connect(database_url) as c:
         c.execute("delete from public.documents")
+        c.execute("delete from public.alerts")  # no sentences to write (SPEC035)
         yield c
         c.rollback()
 

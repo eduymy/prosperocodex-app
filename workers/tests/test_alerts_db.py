@@ -475,6 +475,10 @@ def test_alerts_build_produces_each_origin_once(conn):
         ).fetchall()
     )
     assert alerts == {"video:v1": "warning", "app:prosperostore:CCCC00003": "new_app"}
+    subject = conn.execute(
+        "select subject_kind, subject_key from public.alerts where origin = 'catalog'"
+    ).fetchone()
+    assert subject == ("app", "prosperostore:CCCC00003")
     url = count(conn, "select source_url from public.alerts where origin = 'catalog'")
     # D11: without a valid source repo, the catalog record on GitHub, never a download.
     assert url == "https://github.com/darkxex/ps5-homebrew-catalog/blob/HEAD/apps/CCCC00003.json"

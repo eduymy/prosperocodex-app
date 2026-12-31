@@ -21,6 +21,7 @@ pytestmark = pytest.mark.db
 def conn(database_url):
     with psycopg.connect(database_url) as c:
         c.execute("delete from public.documents")  # cascades to chunks
+        c.execute("delete from public.alerts")  # no sentences to write (SPEC035)
         yield c
         c.rollback()
 

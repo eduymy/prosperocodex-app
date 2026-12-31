@@ -32,6 +32,9 @@ class Event:
     published_at: datetime
     document_id: str | None = None
     catalog_app_id: str | None = None
+    # Project, app or video the alert is about (SPEC035); radar alerts have none.
+    subject_kind: str | None = None
+    subject_key: str | None = None
     firmware_min: Decimal | None = None
     firmware_max: Decimal | None = None
     active: bool = True
@@ -84,6 +87,8 @@ def release_events(conn: psycopg.Connection, rt: Runtime, since: datetime) -> li
                 source_url=url,
                 published_at=published,
                 document_id=str(doc_id),
+                subject_kind="repo",
+                subject_key=repo.lower(),
                 firmware_min=fmin,
                 firmware_max=fmax,
                 active=status != "deprecated",
@@ -109,6 +114,8 @@ def archived_events(conn: psycopg.Connection, since: datetime) -> list[Event]:
             source_name=full,
             source_url=url or f"https://github.com/{full}",
             published_at=pushed,
+            subject_kind="repo",
+            subject_key=full.lower(),
         )
         for full, url, pushed in rows
     ]
@@ -139,6 +146,8 @@ def catalog_events(conn: psycopg.Connection, since: datetime) -> list[Event]:
                 source_url=repo_url or f"https://github.com/{repo}/blob/HEAD/{record}",
                 published_at=seen,
                 catalog_app_id=str(app_id),
+                subject_kind="app",
+                subject_key=f"{src_id}:{key}",
             )
         )
     return events
@@ -169,6 +178,8 @@ def video_events(conn: psycopg.Connection, rt: Runtime, since: datetime) -> list
                 source_url=url,
                 published_at=published,
                 document_id=str(doc_id),
+                subject_kind="video",
+                subject_key=video_id,
                 firmware_min=fmin,
                 firmware_max=fmax,
                 active=status != "deprecated",
@@ -221,26 +232,40 @@ def radar_events(conn: psycopg.Connection, since: datetime) -> list[Event]:
 
 # ---- storage --------------------------------------------------------------------------------
 
-_UPSERT = """
-insert into public.alerts as a
-  (dedupe_key, type, origin, title, source_name, source_url, published_at, expires_at,
-   document_id, catalog_app_id, firmware_min, firmware_max, active)
-values (%(dedupe_key)s, %(type)s, %(origin)s, %(title)s, %(source_name)s, %(source_url)s,
-        %(published_at)s, %(expires_at)s, %(document_id)s, %(catalog_app_id)s,
-        %(firmware_min)s, %(firmware_max)s, %(active)s)
-on conflict (dedupe_key) do update set
-  type = excluded.type, title = excluded.title, source_name = excluded.source_name,
-  source_url = excluded.source_url, published_at = excluded.published_at,
-  expires_at = excluded.expires_at, document_id = excluded.document_id,
-  catalog_app_id = excluded.catalog_app_id, firmware_min = excluded.firmware_min,
-  firmware_max = excluded.firmware_max, active = excluded.active
-where (a.type, a.title, a.source_name, a.source_url, a.published_at, a.expires_at,
-       a.document_id, a.catalog_app_id, a.firmware_min, a.firmware_max, a.active)
-  is distinct from
-      (excluded.type, excluded.title, excluded.source_name, excluded.source_url,
-       excluded.published_at, excluded.expires_at, excluded.document_id,
-       excluded.catalog_app_id, excluded.firmware_min, excluded.firmware_max, excluded.active)
-"""
+_COLUMNS = (
+    "dedupe_key",
+    "type",
+    "origin",
+    "title",
+    "source_name",
+    "source_url",
+    "published_at",
+    "expires_at",
+    "document_id",
+    "catalog_app_id",
+    "subject_kind",
+    "subject_key",
+    "firmware_min",
+    "firmware_max",
+    "active",
+)
+
+
+def _upsert_sql(conn: psycopg.Connection) -> str:
+    """Insert or update by dedupe_key, writing only what changed."""
+    columns = _COLUMNS
+    # The cron may run this code before the SPEC035 migration is approved in production.
+    if conn.execute("select to_regclass('public.alert_summaries')").fetchone()[0] is None:
+        columns = tuple(c for c in columns if not c.startswith("subject_"))
+    updated = [c for c in columns if c not in ("dedupe_key", "origin")]
+    return (
+        f"insert into public.alerts as a ({', '.join(columns)}) "
+        f"values ({', '.join(f'%({c})s' for c in columns)}) "
+        "on conflict (dedupe_key) do update set "
+        f"{', '.join(f'{c} = excluded.{c}' for c in updated)} "
+        f"where ({', '.join(f'a.{c}' for c in updated)}) "
+        f"is distinct from ({', '.join(f'excluded.{c}' for c in updated)})"
+    )
 
 
 def run_alerts_build(conn: psycopg.Connection, stats: dict, now: datetime | None = None) -> None:
@@ -256,10 +281,11 @@ def run_alerts_build(conn: psycopg.Connection, stats: dict, now: datetime | None
         + radar_events(conn, since)
     )
     changed = 0
+    upsert = _upsert_sql(conn)
     with conn.transaction():
         for e in events:
             changed += conn.execute(
-                _UPSERT,
+                upsert,
                 {
                     **e.__dict__,
                     "expires_at": e.published_at + ttl,

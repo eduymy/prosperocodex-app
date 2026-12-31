@@ -25,6 +25,7 @@ URL = "https://example.com/{}"
 def conn(database_url):
     with psycopg.connect(database_url) as c:
         c.execute("delete from public.documents")  # cascades to chunks and transcripts
+        c.execute("delete from public.alerts")  # no sentences to write (SPEC035)
         c.execute("delete from public.video_transcripts")
         c.execute("delete from public.ai_daily_usage")
         yield c
