@@ -33,18 +33,18 @@ type Props = {
   /** What the link says. */
   trigger: ReactNode;
   /**
-   * What the window holds, rendered by the server: an `EntryDialogForm` for saving and, for a type that can be
+   * What the window holds: an `EntryDialogForm` for saving and, for a type that can be
    * deleted, a `RowForm`.
    */
   children: ReactNode;
 };
 
 /**
- * SPEC033 / RF3, SPEC031 — A link that opens its form in a window over the list. After saving the page does
+ * SPEC033 / RF3, SPEC035 / RF6, SPEC031 — A link that opens its form in a window over the list. After saving the page does
  * not move: the focus goes back to the link, and the outcome is said next to it. A `RowForm` inside (delete)
  * closes the window as it is sent, and the list says what happened.
  */
-export function AlertTypeWindow({ id, title, href, stamp, className, trigger, children }: Props) {
+export function RowWindow({ id, title, href, stamp, className, trigger, children }: Props) {
   const link = useRef<HTMLAnchorElement>(null);
   // Radix is fetched on the first click.
   const [Modal, setModal] = useState<typeof EntryDialog | null>(null);
@@ -89,7 +89,7 @@ export function AlertTypeWindow({ id, title, href, stamp, className, trigger, ch
       if (document.querySelector('[role="dialog"]') && frames++ < 60) return void (frame = requestAnimationFrame(place));
       link.current?.focus({ preventScroll: true });
       setNote(placing.message);
-      // The row may have moved with its new priority.
+      // The row may have moved (a type with a new priority).
       frame = requestAnimationFrame(() => {
         link.current?.scrollIntoView({ block: "nearest", behavior: "instant" });
         setPlacing(null);
@@ -197,7 +197,7 @@ export function AlertTypeWindow({ id, title, href, stamp, className, trigger, ch
         >
           <EntryDialogContext value={context}>
             {/* A form of a row, inside, has taken the send: the window gets out of the way of its outcome. */}
-            <div className="flex flex-col" onInput={() => (dirty.current = true)} onSubmit={(event) => event.defaultPrevented && !busy.current && dismiss()}>
+            <div className="@container flex flex-col" onInput={() => (dirty.current = true)} onSubmit={(event) => event.defaultPrevented && !busy.current && dismiss()}>
               {error && <EntryDialogError key={error.attempt} message={error.message} className="mt-3" />}
               <Suspense fallback={<p className="py-3 text-sm text-muted-foreground">Cargando…</p>}>{children}</Suspense>
             </div>

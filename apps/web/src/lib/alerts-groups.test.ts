@@ -36,6 +36,9 @@ function alert(over: Partial<Alert> = {}): Alert {
     imageUrl: null,
     icon: null,
     tone: null,
+    summary: null,
+    summaryOrigin: null,
+    description: null,
     ...over,
   };
 }

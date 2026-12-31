@@ -1,6 +1,7 @@
 import { isAlertTone, isAlertTypeIcon } from "../alert-type-icons";
 import { format, parse } from "../firmware";
 import { VERIFIED_STATES } from "../radar";
+import { isSummaryKind, SUMMARY_MAX, type SummaryKind } from "./alert-summaries";
 import { alertTypeId } from "./alert-types";
 
 /** SPEC006 / RF11 — Validation of the admin forms (pure; errors name the field, in Spanish). */
@@ -189,6 +190,30 @@ export function parseTextQuery(form: Form): Result<{ query: string; enabled: boo
   const query = text(form, "query");
   if (query.length < 3 || query.length > 200) return fail("Búsqueda: entre 3 y 200 caracteres", "query");
   return ok({ query, enabled: checked(form, "enabled") });
+}
+
+// ---- sentences of the alerts (SPEC035 / RF6) ---------------------------------------------------
+
+export type AlertSummaryForm = { kind: SummaryKind; subjectKey: string; text: string | null };
+
+// The same domains as the check of the automatic sentences (`workers/index/summaries.py`).
+const LINK_IN_TEXT = /https?:|www\.|\b[\w-]+\.(com|net|org|io|nz|to|me|gg|co|dev|app|ru|es|xyz|site|ly|be|tv|info|cc|sh|link|online|top)\b/i;
+const HTML_IN_TEXT = /<[/!a-z]|&#?\w+;/i;
+
+/** `op=auto` goes back to the automatic sentence (`text: null`), whatever the field holds. */
+export function parseAlertSummary(form: Form): Result<AlertSummaryForm> {
+  const kind = text(form, "kind");
+  const subjectKey = text(form, "subject_key");
+  if (!isSummaryKind(kind) || !subjectKey) return fail("Alerta: no válida. Recarga la página.");
+  if (text(form, "op") === "auto") return ok({ kind, subjectKey, text: null });
+  const summary = text(form, "summary");
+  if (!summary) return fail("Descripción: escribe una frase. Para quitar la escrita a mano, usa «Volver a la automática».", "summary");
+  if (/[\p{Cc}\p{Zl}\p{Zp}]/u.test(summary)) return fail("Descripción: tiene que ir en una sola línea.", "summary");
+  // Counted as the database does: by characters, not by UTF-16 units.
+  if ([...summary].length > SUMMARY_MAX) return fail(`Descripción: como máximo ${SUMMARY_MAX} caracteres.`, "summary");
+  if (LINK_IN_TEXT.test(summary)) return fail("Descripción: no puede llevar enlaces ni direcciones web.", "summary");
+  if (HTML_IN_TEXT.test(summary)) return fail("Descripción: no puede llevar HTML.", "summary");
+  return ok({ kind, subjectKey, text: summary });
 }
 
 // ---- alerts (RF16) ---------------------------------------------------------------------------

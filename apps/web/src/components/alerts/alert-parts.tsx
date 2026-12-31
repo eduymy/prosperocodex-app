@@ -61,6 +61,27 @@ export function StretchedTitle({ alert, className }: { alert: Alert; className?:
   );
 }
 
+/**
+ * Thumbnail beside the title. On a phone everything under the title takes the full width, so the lines of
+ * the sentence hold as much as they can (SPEC035); from `sm` it stays beside the thumbnail.
+ */
+export const THUMB_GRID = "grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-1";
+export const BESIDE_THUMB = "col-start-2 min-w-0 max-sm:self-center";
+export const UNDER_THUMB = "col-span-full min-w-0";
+
+/**
+ * What the alert is, under its title (SPEC035); nothing without a sentence. Three lines on a phone (RNF4), except
+ * when the text is so enlarged that three lines would hide most of it: the container is measured in `rem` (1.4.4).
+ */
+export function AlertSummary({ text, className }: { text: string | null; className?: string }) {
+  if (!text) return null;
+  return (
+    <p className={cn("max-w-full text-[0.8125rem] leading-snug wrap-anywhere text-muted-foreground max-sm:@min-[14rem]:line-clamp-3", className)}>
+      {text}
+    </p>
+  );
+}
+
 const BADGE = "h-auto min-h-5 max-w-full shrink py-0.5 text-left whitespace-normal";
 
 export function TypeBadge({ alert }: { alert: Alert }) {
@@ -87,8 +108,9 @@ export const hasVideoThumb = (a: Alert) => resolveAppImage(imageInput(a)).kind =
 /** Small thumbnail next to a title, so decorative: 16/9 for videos, a square for the rest. `lead` grows a video from `md`. */
 export function Thumb({ alert, className, lead }: { alert: Alert; className?: string; lead?: boolean }) {
   const video = hasVideoThumb(alert);
+  // On a phone the text goes under the thumbnail: a square one starts at the same edge, not centred in its column.
   return (
-    <span aria-hidden className={cn("flex shrink-0 justify-center", "w-12 min-[22.5rem]:w-20 sm:w-22", lead && video && "md:w-56", className)}>
+    <span aria-hidden className={cn("flex shrink-0 justify-center", "w-12 min-[22.5rem]:w-20 sm:w-22", !video && "max-sm:!w-auto", lead && video && "md:w-56", className)}>
       <span className={cn("block", video ? "w-full" : "w-12 sm:w-14")}>
         <AppImage {...imageInput(alert)} alt="" compact aspect={video ? "16 / 9" : "1 / 1"} className="rounded-lg" />
       </span>

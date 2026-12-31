@@ -4,6 +4,7 @@ import {
   normalizeTerm,
   text,
   parseAlertSettings,
+  parseAlertSummary,
   parseAlertType,
   parseCatalog,
   parseCategory,
@@ -394,5 +395,44 @@ describe("discovery: queue settings (SPEC030)", () => {
     }
     expect(parse({ sensitive_terms: Array.from({ length: 101 }, (_, i) => `term ${i}`).join("\n") })).toMatchObject({ ok: false, field: "sensitive_terms" });
     expect(normalizeTerm("  Tíenda--Ñandú ")).toBe("tienda nandu");
+  });
+});
+
+describe("alert summary (SPEC035)", () => {
+  const parse = (values: Record<string, string>) => parseAlertSummary(form({ kind: "repo", subject_key: "owner/tool", ...values }));
+
+  it("accepts one sentence, trimmed, up to 140 characters", () => {
+    expect(parse({ summary: "  Herramienta para montar juegos. " })).toEqual({
+      ok: true,
+      value: { kind: "repo", subjectKey: "owner/tool", text: "Herramienta para montar juegos." },
+    });
+    expect(parse({ summary: "a".repeat(140) }).ok).toBe(true);
+    // Characters, as the database counts them: an emoji is one.
+    expect(parse({ summary: `${"a".repeat(139)}🎮` }).ok).toBe(true);
+    expect(parse({ summary: "Cargador para kstuff y Node.js." }).ok).toBe(true);
+  });
+
+  it("goes back to the automatic one with op=auto, whatever the field holds", () => {
+    expect(parse({ op: "auto", summary: "a".repeat(200) })).toEqual({ ok: true, value: { kind: "repo", subjectKey: "owner/tool", text: null } });
+  });
+
+  it("rejects an empty text and says how to remove it", () => {
+    expect(err(parse({ summary: "   " }))).toMatch(/^Descripción:.*Volver a la automática/);
+    expect(err(parse({}))).toMatch(/^Descripción:/);
+  });
+
+  it("rejects more than one line, more than 140 characters, links and HTML", () => {
+    expect(err(parse({ summary: "Una\r\nDos" }))).toMatch(/^Descripción:.*una sola línea/);
+    expect(err(parse({ summary: "Una\tDos" }))).toMatch(/una sola línea/);
+    expect(err(parse({ summary: "a".repeat(141) }))).toMatch(/^Descripción:.*140/);
+    for (const summary of ["Mira https://example.org/x", "Mira www.example.es", "Guía en github.com/a/b"]) {
+      expect(err(parse({ summary })), summary).toMatch(/^Descripción:.*enlaces/);
+    }
+    for (const summary of ["Con <b>negrita</b>", "Uno &amp; dos"]) expect(err(parse({ summary })), summary).toMatch(/^Descripción:.*HTML/);
+  });
+
+  it("rejects a kind or a key that cannot be", () => {
+    expect(err(parse({ kind: "radar", summary: "x" }))).toMatch(/^Alerta:/);
+    expect(err(parse({ subject_key: " ", summary: "x" }))).toMatch(/^Alerta:/);
   });
 });

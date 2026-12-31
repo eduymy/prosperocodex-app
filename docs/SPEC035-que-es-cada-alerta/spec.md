@@ -1,5 +1,5 @@
 # SPEC035 — Qué es cada alerta
-Estado: approved   ·   Depende de: SPEC005, SPEC007, SPEC026, SPEC033
+Estado: in-progress   ·   Depende de: SPEC005, SPEC007, SPEC026, SPEC033
 
 ## Contexto
 Las alertas solo enseñan el título: el nombre del repo con su versión, el de la app o el del vídeo. Quien no sigue la scene a diario no sabe qué es "kstuff-ng-14.23 ElKerninoStuff 0.1.9" ni "OnionHEN v1.1.0".
@@ -16,7 +16,7 @@ Que cualquiera entienda en una línea qué es cada alerta, en español y sin sal
 - **D2 — Una por proyecto, app o vídeo**, no por alerta: todas las releases de un repo comparten la suya, y en un grupo sale una vez.
 - **D3 — Solo a partir del texto guardado**: descripción y README del repo, ficha de la app, y título, descripción y transcripción del vídeo. Si no basta para saber qué es, no se escribe nada.
 - **D4 — Se escribe en el job `index`**, que corre después de cada ingesta y ya tiene la clave. La web no llama a ninguna IA, y una alerta nunca espera a su frase.
-- **D5 — Si no hay frase**, los repos y las apps enseñan su descripción original recortada. Los vídeos, solo el título.
+- **D5 — Si no hay frase**, los repos y las apps enseñan su descripción original recortada, salvo si lleva términos excluidos por contenido legal (RF3). Los vídeos, solo el título.
 - **D6 — Se dice que es automática.** `/alertas` lo explica en una línea. El enlace a la fuente sigue en cada alerta.
 - **D7 — Se corrige en el panel.** Lo escrito a mano manda siempre y ninguna ingesta lo cambia.
 
@@ -38,7 +38,7 @@ Que cualquiera entienda en una línea qué es cada alerta, en español y sin sal
 - **RNF1** — 0 €: plan gratuito de Gemini, sin quitar cuota a las transcripciones.
 - **RNF2** — Migración compatible con la web desplegada, en dos pasos.
 - **RNF3** — RLS: `anon` solo lee las frases; solo el administrador las cambia.
-- **RNF4** — JS por debajo de 177,6 KB por ruta y CLS por debajo de 0,1. En el móvil, dos líneas por frase como mucho.
+- **RNF4** — JS por debajo de 177,6 KB por ruta y CLS por debajo de 0,1. En el móvil, tres líneas por frase como mucho (eran dos; cambiado por el usuario el 31-12-2026 porque se cortaban muchas).
 
 ## Criterios de aceptación
 - **CA1** (pgTAP) — `anon` lee y no escribe. El administrador edita, con auditoría, y una frase manual no la pisa el job.

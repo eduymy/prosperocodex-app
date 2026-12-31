@@ -3,6 +3,7 @@ import { firmwarePath } from "./radar";
 /** Key of `alert_types.type`. The types are created in the panel (SPEC033), so the web holds no list of them. */
 export type AlertType = string;
 export type AlertOrigin = "github" | "catalog" | "youtube" | "radar";
+export type SummaryOrigin = "manual" | "ai";
 
 /** A row of the `active_alerts` view. */
 export type AlertRow = {
@@ -22,6 +23,11 @@ export type AlertRow = {
   /** Icon and tone keys of the type (SPEC033), translated by `alert-type-icons`. */
   icon?: string | null;
   tone?: string | null;
+  /** What the alert is (SPEC035): the hand-written sentence or, without one, the automatic one. */
+  summary?: string | null;
+  summary_origin?: SummaryOrigin | null;
+  /** Original description of the repo or the app, third-party text; null for videos and radar alerts. */
+  description?: string | null;
 };
 
 /** A row of `alert_types`. */
@@ -38,7 +44,7 @@ export type AlertTypeRow = {
 export const ALERT_TYPE_COLUMNS = "type, label, priority, weight, icon, tone, enabled";
 
 export const ALERT_COLUMNS =
-  "type, label, origin, title, source_name, source_url, published_at, expires_at, alert_score, firmware_min, firmware_max, image_url, icon, tone";
+  "type, label, origin, title, source_name, source_url, published_at, expires_at, alert_score, firmware_min, firmware_max, image_url, icon, tone, summary, summary_origin, description";
 
 export type Alert = {
   type: AlertType;
@@ -55,6 +61,9 @@ export type Alert = {
   imageUrl: string | null;
   icon: string | null;
   tone: string | null;
+  summary: string | null;
+  summaryOrigin: SummaryOrigin | null;
+  description: string | null;
 };
 
 /** Number of alerts in the dashboard block (RF12). */
@@ -101,6 +110,9 @@ export function buildAlerts(rows: AlertRow[], type: AlertType | null = null): Al
       imageUrl: r.image_url ?? null,
       icon: r.icon ?? null,
       tone: r.tone ?? null,
+      summary: r.summary ?? null,
+      summaryOrigin: r.summary_origin ?? null,
+      description: r.description ?? null,
     }))
     .sort((a, b) => b.alertScore - a.alertScore || b.publishedAt.localeCompare(a.publishedAt));
 }

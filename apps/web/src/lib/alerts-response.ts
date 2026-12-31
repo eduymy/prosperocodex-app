@@ -1,8 +1,8 @@
 import { buildAlerts, parseAlertType, type Alert } from "./alerts";
 import type { AlertsData } from "./get-alerts";
 
-/** The API item: the web-only `imageUrl`, `icon` and `tone` stay out so the RF13 contract does not change. */
-export type ApiAlert = Omit<Alert, "imageUrl" | "icon" | "tone">;
+/** The API item: what only the web shows (image, icon, tone and SPEC035's sentence) stays out so the RF13 contract does not change. */
+export type ApiAlert = Omit<Alert, "imageUrl" | "icon" | "tone" | "summary" | "summaryOrigin" | "description">;
 
 export type AlertsResponse =
   | { status: 200; body: { generatedAt: string; lastBuildAt: string | null; items: ApiAlert[] } }
@@ -13,6 +13,9 @@ function toApiAlert(alert: Alert): ApiAlert {
   delete item.imageUrl;
   delete item.icon;
   delete item.tone;
+  delete item.summary;
+  delete item.summaryOrigin;
+  delete item.description;
   return item as ApiAlert;
 }
 

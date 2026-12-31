@@ -4,10 +4,12 @@ import { updateTag } from "next/cache";
 import type { EditorResult } from "@/components/admin/firmware/entry-dialog-form";
 import { CACHE_TAGS } from "@/lib/cache-tags";
 import { CATEGORY_ICONS } from "@/lib/category-icons";
+import { SUMMARY_MAX } from "@/lib/admin/alert-summaries";
 import { alertTypeId, typeWithName } from "@/lib/admin/alert-types";
 import { todayMadrid } from "@/lib/admin/firmware";
 import {
   parseAlertSettings,
+  parseAlertSummary,
   parseAlertType,
   parseCatalog,
   parseCategoryForm,
@@ -228,6 +230,30 @@ export async function deleteAlertType(form: FormData) {
   const { data, error } = await supabase.from("alert_types").delete().eq("type", text(form, "type")).select("label");
   if (!error && !data?.length) back(`${ALERTS}#tipos`, { error: TYPE_GONE });
   await finish(`${ALERTS}#tipos`, error, `Tipo «${data?.[0]?.label}» borrado.`, [CACHE_TAGS.alerts]);
+}
+
+// ---- sentences of the alerts (SPEC035 / RF6) -------------------------------------------------
+
+/**
+ * From the window of an alert (SPEC031): saves the sentence written by hand or, with `op=auto`, goes back to
+ * the automatic one. It is the sentence of the subject: every alert that shares it changes.
+ */
+export async function saveAlertSummaryInWindow(form: FormData): Promise<EditorResult> {
+  const supabase = await adminClient();
+  const rejected = (error: string): EditorResult => ({ form: null, error });
+  const r = parseAlertSummary(form);
+  if (!r.ok) return rejected(r.error);
+  const { kind, subjectKey, text: summary } = r.value;
+  // The kind and the key come from the browser: only the subject of an alert gets a sentence.
+  const alert = await supabase.from("alerts").select("dedupe_key").eq("subject_kind", kind).eq("subject_key", subjectKey).limit(1);
+  if (alert.error) return rejected(dbError(alert.error)!);
+  if (!alert.data.length) return rejected("Esa alerta ya no existe. Recarga la página.");
+  const { error } = await supabase.rpc("admin_set_alert_summary", { p_kind: kind, p_subject_key: subjectKey, p_text: summary });
+  if (error?.code === "23514") return rejected(`Descripción: la base de datos la ha rechazado (máximo ${SUMMARY_MAX} caracteres).`);
+  if (error) return rejected(dbError(error)!);
+  updateTag(CACHE_TAGS.alerts);
+  const name = summary === null ? "Se ha quitado la descripción escrita a mano." : "Descripción guardada.";
+  return { form: null, error: null, saved: { id: subjectKey, name } };
 }
 
 export async function requestChannel(form: FormData) {

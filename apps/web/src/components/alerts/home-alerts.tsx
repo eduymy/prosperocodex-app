@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { hasVideoThumb, Thumb, TodayMark } from "@/components/alerts/alert-parts";
+import { AlertSummary, BESIDE_THUMB, hasVideoThumb, Thumb, THUMB_GRID, TodayMark, UNDER_THUMB } from "@/components/alerts/alert-parts";
 import { RowBody, rowClass } from "@/components/alerts/alert-row";
 import { olderVersionsLabel } from "@/components/alerts/older-versions";
 import { Stagger, StaggerItem } from "@/components/motion/reveal";
 import { formatAge } from "@/lib/alerts";
 import { listKey, type AlertUnit, type AppsUnit } from "@/lib/alerts-groups";
+import { alertSummary } from "@/lib/alerts-summary";
 import { cn } from "@/lib/utils";
 
 const linkClass =
@@ -15,23 +16,24 @@ function HomeApps({ unit, now, lead }: { unit: AppsUnit; now: Date; lead: boolea
   const [latest] = unit.items;
   return (
     <StaggerItem as="li" className={cn("@container min-w-0 self-start rounded-2xl p-2", lead && "md:col-span-2")}>
-      <div className="flex items-start gap-3">
-        <Thumb alert={latest} lead={lead} className="@max-[15rem]:hidden" />
-        <div className="flex min-w-0 flex-col items-start gap-1">
+      <div className={cn(THUMB_GRID, "sm:grid-rows-[auto_auto_1fr]")}>
+        <Thumb alert={latest} lead={lead} className="col-start-1 row-start-1 @max-[15rem]:hidden sm:row-span-3" />
+        <div className={cn(BESIDE_THUMB, "flex flex-col items-start gap-1 @max-[15rem]:col-span-full")}>
           <p className="leading-snug font-semibold">
             <Link href="/alertas" className={linkClass}>
               {unit.items.length} apps nuevas en {unit.source}
             </Link>
           </p>
           {unit.todayCount > 0 && <TodayMark />}
-          <p className="text-xs wrap-anywhere text-muted-foreground">
-            La última:{" "}
-            <a href={latest.url} rel="noopener noreferrer" className={linkClass}>
-              {latest.title}
-            </a>{" "}
-            · {unit.source} · <time dateTime={latest.publishedAt}>{formatAge(latest.publishedAt, now)}</time>
-          </p>
         </div>
+        <p className={cn(UNDER_THUMB, "text-xs wrap-anywhere text-muted-foreground sm:@min-[15rem]:col-start-2")}>
+          La última:{" "}
+          <a href={latest.url} rel="noopener noreferrer" className={linkClass}>
+            {latest.title}
+          </a>{" "}
+          · {unit.source} · <time dateTime={latest.publishedAt}>{formatAge(latest.publishedAt, now)}</time>
+        </p>
+        <AlertSummary text={alertSummary(latest)} className={cn(UNDER_THUMB, "sm:@min-[15rem]:col-start-2")} />
       </div>
     </StaggerItem>
   );
@@ -53,7 +55,7 @@ export function HomeAlerts({ units, now }: { units: AlertUnit[]; now: Date }) {
             <RowBody unit={unit} now={now} lead={lead} />
             {unit.kind === "releases" && (
               <p className={cn(
-                "pt-1 text-[0.8125rem] font-semibold text-action @min-[15rem]:min-[22.5rem]:pl-23 @min-[15rem]:sm:pl-25",
+                "pt-1 text-[0.8125rem] font-semibold text-action @min-[15rem]:sm:pl-25",
                 lead && hasVideoThumb(unit.items[0]) && "@min-[15rem]:md:pl-59",
               )}>
                 <Link href="/alertas" className={linkClass}>

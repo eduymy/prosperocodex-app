@@ -1,10 +1,11 @@
-import { imageInput, StretchedTitle, TodayMark, UnitBadges, When } from "@/components/alerts/alert-parts";
+import { AlertSummary, imageInput, StretchedTitle, TodayMark, UnitBadges, When } from "@/components/alerts/alert-parts";
 import { OlderVersions } from "@/components/alerts/older-versions";
 import { AppImage } from "@/components/app-image";
 import { HoverLift } from "@/components/motion/hover-lift";
 import { StaggerItem } from "@/components/motion/reveal";
 import type { CardUnit } from "@/lib/alerts-groups";
 import type { CardSpan } from "@/lib/alerts-layout";
+import { unitSummary } from "@/lib/alerts-summary";
 import { resolveAppImage, type AppImageInfo } from "@/lib/app-image";
 import { cn } from "@/lib/utils";
 
@@ -39,10 +40,17 @@ export function AlertCard({ unit, now, span, priority }: { unit: CardUnit; now: 
             "has-[p>a:focus-visible]:ring-3 has-[p>a:focus-visible]:ring-ring",
           )}
         >
-          <div className={cn("relative flex flex-1 rounded-3xl", big ? "flex-col" : "flex-row sm:flex-col")}>
-            <div className={cn(!big && "w-24 shrink-0 self-start pt-3 pl-2.5 min-[22.5rem]:w-32 min-[22.5rem]:pl-3 max-sm:@max-[16rem]:hidden sm:w-auto sm:self-auto sm:p-0")}>
+          {/* A small card on a phone: image beside badges and title, and the rest below at full width. */}
+          <div className={cn("relative flex flex-1 rounded-3xl", big ? "flex-col" : "flex-row flex-wrap content-start sm:flex-col sm:flex-nowrap")}>
+            <div
+              className={cn(
+                !big && "shrink-0 self-start pt-3 pl-3 max-sm:@max-[16rem]:hidden sm:w-auto sm:self-auto sm:p-0",
+                // An avatar is as wide as itself, so that it lines up with the text under it.
+                !big && (avatarOnPhone ? "max-sm:w-auto" : "max-sm:w-24 max-sm:min-[22.5rem]:w-32"),
+              )}
+            >
               {avatarOnPhone && (
-                <span className="mx-auto block w-20 sm:hidden">
+                <span className="block w-20 sm:hidden">
                   <AppImage {...imageInput(alert)} alt={ALT[kind](alert.title)} aspect="1 / 1" compact sizes="480px" className="rounded-xl" />
                 </span>
               )}
@@ -57,12 +65,15 @@ export function AlertCard({ unit, now, span, priority }: { unit: CardUnit; now: 
                 />
               </span>
             </div>
-            <div className={cn("flex min-w-0 flex-1 flex-col items-start gap-2 px-3 py-3 sm:px-4", !big && "max-sm:py-2.5")}>
+            <div className={cn("flex min-w-0 flex-col items-start gap-2 px-3 pt-3 sm:px-4", !big && "flex-1 sm:flex-none")}>
               <div className="flex flex-wrap items-center gap-1.5">
                 {today && <TodayMark />}
                 <UnitBadges unit={unit} />
               </div>
               <StretchedTitle alert={alert} className={cn("wrap-anywhere [&_a]:after:rounded-3xl [&_a]:focus-visible:after:outline-0", big ? "text-[1.0625rem] sm:text-lg" : "text-[0.9375rem]")} />
+            </div>
+            <div className={cn("flex w-full min-w-0 flex-col items-start gap-2 px-3 pt-2 pb-3 sm:px-4", big ? "flex-1" : "sm:flex-1")}>
+              <AlertSummary text={unitSummary(unit)} />
               <p className="mt-auto flex flex-col text-xs text-muted-foreground">
                 <span className="wrap-anywhere">{alert.source}</span>
                 <When alert={alert} now={now} />

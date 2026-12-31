@@ -66,6 +66,8 @@ export type AlertsView = {
   /** Alerts of the current filter: the ones by day or, in "cards" mode, the cards and app groups. */
   shown: number;
   typeCounts: TypeCount[];
+  /** Whether an alert of the current filter shows an automatic sentence, which the page has to say (SPEC035 / D6). */
+  aiSummaries: boolean;
   /** Over all active alerts, not only the filtered ones. Null without news today. */
   today: TodaySummary | null;
   /** Whether today has its own section in the page without filter, for the link of the summary (D7). */
@@ -278,6 +280,7 @@ export function buildAlertsView(
     total: alerts.length,
     shown: filtered.length,
     typeCounts: typeCounts(alerts, types),
+    aiSummaries: filtered.some((a) => a.summaryOrigin === "ai"),
     today,
     todayListed: today !== null && groupAlerts(alerts, now).length > FEATURED_LIMIT,
     mode: cardsOnly ? "cards" : "days",

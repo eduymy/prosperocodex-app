@@ -3,7 +3,7 @@ import Link from "next/link";
 import { deleteAlertType, saveAlertType, saveAlertTypeInWindow } from "@/app/admin/actions/settings";
 import { EntryDialogCancel, EntryDialogForm, EntryDialogSubmit } from "@/components/admin/firmware/entry-dialog-form";
 import { RowForm, RowList, RowNote } from "@/components/admin/row-actions";
-import { AlertTypeWindow } from "@/components/admin/settings/alert-type-window";
+import { RowWindow } from "@/components/admin/settings/row-window";
 import { CheckField, FormError, RadioChips, TextareaField, TextField } from "@/components/admin/settings/fields";
 import { TONE_CLASSES } from "@/components/status-badge";
 import { Badge } from "@/components/ui/badge";
@@ -212,7 +212,7 @@ export function AlertTypesSection({
           </Card>
         )}
         <div className="flex flex-wrap items-center gap-2">
-          <AlertTypeWindow
+          <RowWindow
             id="alert-type-new"
             title="Nuevo tipo"
             href={`${PAGE}?nuevo=1#${EDITOR}`}
@@ -221,7 +221,7 @@ export function AlertTypesSection({
             trigger="Nuevo tipo"
           >
             <TypeWindowForm nextPriority={nextPriority} />
-          </AlertTypeWindow>
+          </RowWindow>
         </div>
         <ul className="flex flex-col rounded-md border px-3">
           {sorted.map((t) => {
@@ -244,7 +244,7 @@ export function AlertTypesSection({
                     Prioridad {t.priority} · Peso {decimal(t.weight)} · Icono: {iconName} · Tono {toneName}
                   </span>
                 </div>
-                <AlertTypeWindow
+                <RowWindow
                   id={`alert-type-${t.type}`}
                   title={`Editar tipo ${t.label}`}
                   href={`${PAGE}?editar=${encodeURIComponent(t.type)}#${EDITOR}`}
@@ -258,7 +258,7 @@ export function AlertTypesSection({
                 >
                   <TypeWindowForm type={t} nextPriority={nextPriority} />
                   {!t.builtin && <DeleteType type={t} warning={warningOf(t)} />}
-                </AlertTypeWindow>
+                </RowWindow>
                 <RowNote row={t.type} at="end" />
               </li>
             );

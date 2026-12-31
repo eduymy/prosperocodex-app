@@ -142,7 +142,10 @@ describe("alertFirmware and messages", () => {
 describe("alertsResponse", () => {
   const data = {
     ok: true as const,
-    rows: [{ ...row("a", "video", 1), icon: "circle-play", tone: "neutral" }, row("b", "new_app", 2)],
+    rows: [
+      { ...row("a", "video", 1), icon: "circle-play", tone: "neutral" },
+      { ...row("b", "new_app", 2), summary: "Una app.", summary_origin: "ai" as const, description: "An app." },
+    ],
     types: enabledTypes([...TYPES, type("guide", 4), type("games", 5, { enabled: false })]),
     ttlDays: 7,
     lastBuildAt: "2026-12-16T11:17:00Z",

@@ -72,6 +72,11 @@ async function AlertList({ searchParams }: Props) {
         ))}
       {view.total > 0 && <TypeFilter types={view.typeCounts} total={view.total} active={type} />}
       <AlertsStatus count={view.total} ttlDays={data.ttlDays} lastBuildAt={data.lastBuildAt} now={now} />
+      {view.aiSummaries && (
+        <p className="-mt-3 text-xs text-muted-foreground">
+          Las descripciones en español se escriben de forma automática y pueden tener errores. La fuente está en cada alerta.
+        </p>
+      )}
       {view.shown > 0 ? (
         // The key replays the entrance and closes the groups when the filter changes. Only here: the pressed filter keeps the focus.
         <AlertsBoard key={type ?? "all"} view={view} now={now} />

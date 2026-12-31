@@ -46,6 +46,7 @@ export const TABLE_LABELS: Record<string, string> = {
   alert_settings: "Ajustes de alertas",
   alert_types: "Tipos de alerta",
   alerts: "Alertas",
+  alert_summaries: "Descripciones de alertas",
   score_settings: "Pesos del ranking",
   search_settings: "Ajustes de búsqueda",
 };
@@ -74,6 +75,7 @@ const SUBJECT_COLUMNS: Record<string, string[]> = {
   catalog_sources: ["name"],
   alert_types: ["label"],
   alerts: ["title"],
+  alert_summaries: ["subject_key"],
 };
 
 /** Tables with a single row: their key ("1") says nothing. */

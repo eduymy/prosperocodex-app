@@ -1,7 +1,19 @@
-import { FeaturedMark, StretchedTitle, Thumb, TodayMark, UnitBadges, When } from "@/components/alerts/alert-parts";
+import {
+  AlertSummary,
+  BESIDE_THUMB,
+  FeaturedMark,
+  StretchedTitle,
+  Thumb,
+  THUMB_GRID,
+  TodayMark,
+  UNDER_THUMB,
+  UnitBadges,
+  When,
+} from "@/components/alerts/alert-parts";
 import { OlderVersions } from "@/components/alerts/older-versions";
 import { StaggerItem } from "@/components/motion/reveal";
 import type { CardUnit } from "@/lib/alerts-groups";
+import { unitSummary } from "@/lib/alerts-summary";
 import { cn } from "@/lib/utils";
 
 /** Stacked edges under a group, so it reads as more than one alert. */
@@ -12,11 +24,12 @@ const STACK =
 export function RowBody({ unit, now, lead, featured }: { unit: CardUnit; now: Date; lead?: boolean; featured?: boolean }) {
   const [alert] = unit.items;
   return (
-    <div className="relative flex items-start gap-3 rounded-xl">
+    <div className={cn(THUMB_GRID, "relative rounded-xl sm:grid-rows-[auto_auto_1fr]")}>
       {/* With the text enlarged there is no room for both: the thumbnail is decorative and goes. */}
-      <Thumb alert={alert} lead={lead} className="@max-[15rem]:hidden" />
-      <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
-        <StretchedTitle alert={alert} className={cn("wrap-anywhere [&_a]:focus-visible:after:outline-offset-2", lead && "md:text-lg")} />
+      <Thumb alert={alert} lead={lead} className="col-start-1 row-start-1 @max-[15rem]:hidden sm:row-span-3" />
+      <StretchedTitle alert={alert} className={cn(BESIDE_THUMB, "wrap-anywhere @max-[15rem]:col-span-full [&_a]:focus-visible:after:outline-offset-2", lead && "md:text-lg")} />
+      <AlertSummary text={unitSummary(unit)} className={cn(UNDER_THUMB, "sm:@min-[15rem]:col-start-2")} />
+      <div className={cn(UNDER_THUMB, "flex flex-col items-start gap-1 sm:@min-[15rem]:col-start-2")}>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           {unit.todayCount > 0 && <TodayMark />}
           {featured && <FeaturedMark />}
@@ -43,7 +56,7 @@ export function AlertRow({ unit, now, featured }: { unit: CardUnit; now: Date; f
   return (
     <StaggerItem as="li" className={rowClass(unit)}>
       <RowBody unit={unit} now={now} featured={featured} />
-      {unit.kind === "releases" && <OlderVersions unit={unit} now={now} className="pt-1 @min-[15rem]:min-[22.5rem]:pl-23 @min-[15rem]:sm:pl-25" />}
+      {unit.kind === "releases" && <OlderVersions unit={unit} now={now} className="pt-1 @min-[15rem]:sm:pl-25" />}
     </StaggerItem>
   );
 }

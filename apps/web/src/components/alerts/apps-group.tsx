@@ -1,12 +1,14 @@
 import { ChevronDown } from "lucide-react";
 import { createElement } from "react";
-import { StretchedTitle, Thumb, TodayMark, When } from "@/components/alerts/alert-parts";
+import { AlertSummary, BESIDE_THUMB, StretchedTitle, Thumb, THUMB_GRID, TodayMark, UNDER_THUMB, When } from "@/components/alerts/alert-parts";
 import { StaggerItem } from "@/components/motion/reveal";
 import { RemoteImage } from "@/components/remote-image";
 import { alertTypeIcon } from "@/lib/alert-type-icons";
 import { formatAge } from "@/lib/alerts";
 import { isToday, type AppsUnit } from "@/lib/alerts-groups";
+import { alertSummary } from "@/lib/alerts-summary";
 import { ICON_SIZE, isAllowedIconUrl } from "@/lib/app-image";
+import { cn } from "@/lib/utils";
 
 /** Icons shown with the group closed. */
 const STACK_SIZE = 8;
@@ -61,15 +63,18 @@ export function AppsGroup({ unit, now }: { unit: AppsUnit; now: Date }) {
         </summary>
         <ul className="grid grid-cols-1 gap-2 px-3 pb-3 sm:grid-cols-2 min-[56.25rem]:grid-cols-3">
           {unit.items.map((a) => (
-            <li key={a.url + a.title} className="@container relative flex min-w-0 items-center gap-2.5 rounded-2xl bg-card p-2">
-              <Thumb alert={a} className="!w-11 @max-[13rem]:hidden [&>span]:!w-11" />
-              <div className="flex min-w-0 flex-col items-start gap-0.5">
-                <StretchedTitle alert={a} className="wrap-anywhere" />
-                <span className="text-xs wrap-anywhere text-muted-foreground">{a.source}</span>
-                <span className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
-                  <When alert={a} now={now} />
-                  {isToday(a.publishedAt, now) && <TodayMark />}
-                </span>
+            <li key={a.url + a.title} className="@container min-w-0 rounded-2xl bg-card p-2">
+              <div className={cn(THUMB_GRID, "relative h-full content-center gap-x-2.5 gap-y-0.5")}>
+                <Thumb alert={a} className="col-start-1 row-start-1 !w-11 self-center @max-[13rem]:hidden sm:row-span-3 [&>span]:!w-11" />
+                <StretchedTitle alert={a} className={cn(BESIDE_THUMB, "wrap-anywhere @max-[13rem]:col-span-full")} />
+                <AlertSummary text={alertSummary(a)} className={cn(UNDER_THUMB, "sm:@min-[13rem]:col-start-2")} />
+                <div className={cn(UNDER_THUMB, "flex flex-col items-start gap-0.5 sm:@min-[13rem]:col-start-2")}>
+                  <span className="text-xs wrap-anywhere text-muted-foreground">{a.source}</span>
+                  <span className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+                    <When alert={a} now={now} />
+                    {isToday(a.publishedAt, now) && <TodayMark />}
+                  </span>
+                </div>
               </div>
             </li>
           ))}

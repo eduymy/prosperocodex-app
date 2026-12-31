@@ -35,6 +35,7 @@ BANNED_DOMAINS = frozenset(
 
 # Words a generated sentence may not carry (SPEC035 / RF3), matched without accents. Not the
 # discovery `sensitive_terms` of the panel: those include "store", which is legitimate homebrew.
+# The web keeps a copy for the original descriptions (`EXCLUDED` in `lib/alerts-summary.ts`).
 _BANNED_TERMS = re.compile(
     r"\b(pirat\w*|pirac\w*|crack(s|ed|ing|ead[oa]s?|ear)?|warez|torrents?|\w*debrid|"
     r"(descargar?|descargas|download(s|ing)?) (de )?(juegos|games)|"
