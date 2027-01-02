@@ -39,7 +39,7 @@ Si no hay migración, los pasos 2 y 3 se unen en un commit de la web. Y `docs/RE
 
 ## 4. Firma GPG
 - Los commits se firman (configuración global). **Nunca** `--no-gpg-sign` ni `-c commit.gpgsign=false`, ni `--no-verify`.
-- Si la firma falla sin mensaje, el agente GPG está bloqueado. Pide al usuario que ejecute `! echo test | "C:\Program Files\GnuPG\bin\gpg.exe" --clearsign` y reintenta.
+- Si la firma falla o se cuelga, el agente GPG está bloqueado. Lo resuelve el orquestador, sin pedírselo al usuario: `"/c/Program Files/GnuPG/bin/gpgconf.exe" --kill gpg-agent`, después `--launch gpg-agent`, una firma de prueba (`echo test | timeout 150 "/c/Program Files/GnuPG/bin/gpg.exe" --clearsign`) y se repite el commit.
 - No se usa `--amend` en commits ya subidos. Para corregir algo se hace otro commit.
 
 ## 5. Push y despliegue
