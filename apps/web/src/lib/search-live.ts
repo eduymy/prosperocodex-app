@@ -16,9 +16,12 @@ export type SearchControls = {
  * Text fields to overwrite once a new search is on screen. A field is only rewritten when its value in the URL
  * changed (back, forward or a link), so text typed and not sent survives a filter change. After a submit nothing
  * is rewritten: the field already holds what was sent, or something newer typed while waiting.
+ * SPEC034: leaving the page without a query for a search rewrites both. What was typed there and not sent is not
+ * part of the search asked for (a recent one without firmware must leave that field empty).
  */
 export function textToRestore(previous: SearchControls, next: SearchControls, submitted: boolean): { q?: string; fw?: string } {
   if (submitted) return {};
+  if (previous.q === "" && next.q !== "") return { q: next.q, fw: next.fw };
   return {
     ...(previous.q !== next.q && { q: next.q }),
     ...(previous.fw !== next.fw && { fw: next.fw }),

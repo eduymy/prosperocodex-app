@@ -22,6 +22,20 @@ describe("textToRestore", () => {
     expect(textToRestore({ ...base, fw: "10.01" }, base, false)).toEqual({ fw: "" });
   });
 
+  it("rewrites both fields when leaving the page without a query (SPEC034)", () => {
+    const empty = { ...base, q: "" };
+    // Text typed there and not sent goes, even if the URL had no firmware before either.
+    expect(textToRestore(empty, base, false)).toEqual({ q: "kstuff", fw: "" });
+    expect(textToRestore({ ...empty, fw: "9.00" }, { ...base, fw: "9.00" }, false)).toEqual({ q: "kstuff", fw: "9.00" });
+    expect(textToRestore(empty, base, true)).toEqual({});
+  });
+
+  it("keeps typed text between two pages without a query", () => {
+    const empty = { ...base, q: "" };
+    expect(textToRestore(empty, empty, false)).toEqual({});
+    expect(textToRestore(empty, { ...empty, fw: "9.00" }, false)).toEqual({ fw: "9.00" });
+  });
+
   it("never rewrites after a submit", () => {
     expect(textToRestore(base, { ...base, q: "otra", fw: "9.00" }, true)).toEqual({});
   });

@@ -6,6 +6,8 @@ import {
   type SearchFormFilters,
 } from "@/components/search/search-form";
 import { RadarAnswer } from "@/components/search/radar-answer";
+import { RecentSearches } from "@/components/search/recent-searches";
+import { RememberSearch } from "@/components/search/remember-search";
 import { SearchLive } from "@/components/search/search-live";
 import { SearchResults } from "@/components/search/search-results";
 import { SiteHeader } from "@/components/site-header";
@@ -62,6 +64,7 @@ async function SearchBlock({
           otro firmware. Solo se buscan homebrew, exploits públicos y
           documentación.
         </p>
+        <RecentSearches fieldId="buscar-q" />
       </SearchLive>
     );
   }
@@ -140,24 +143,28 @@ async function SearchBlock({
       }
     >
       {data.ok ? (
-        <SearchResults
-          order={filters.filters.order}
-          applied={nameChannelFilters(data.applied, channelNames)}
-          filterWarnings={data.warnings}
-          fw={fw}
-          sinfw={plan.discarded}
-          detectedFirmware={plan.detected}
-          firmwareSuggestions={plan.suggestions}
-          radar={plan.firmware && <RadarAnswer firmware={plan.firmware} query={data.corrected ?? parsed.value.q} />}
-          response={buildSearchResponse({
-            params: searchParamsWithFirmware,
-            rows: data.rows,
-            corrected: data.corrected,
-            staleDays: data.staleDays,
-            now,
-            channelNames,
-          })}
-        />
+        <>
+          {/* SPEC034 / RF1: only searches that got an answer, with or without results. */}
+          <RememberSearch q={parsed.value.q} fw={canonicalFirmware(fw) ?? ""} />
+          <SearchResults
+            order={filters.filters.order}
+            applied={nameChannelFilters(data.applied, channelNames)}
+            filterWarnings={data.warnings}
+            fw={fw}
+            sinfw={plan.discarded}
+            detectedFirmware={plan.detected}
+            firmwareSuggestions={plan.suggestions}
+            radar={plan.firmware && <RadarAnswer firmware={plan.firmware} query={data.corrected ?? parsed.value.q} />}
+            response={buildSearchResponse({
+              params: searchParamsWithFirmware,
+              rows: data.rows,
+              corrected: data.corrected,
+              staleDays: data.staleDays,
+              now,
+              channelNames,
+            })}
+          />
+        </>
       ) : (
         <p data-results-heading tabIndex={-1} className="text-sm text-muted-foreground">
           La búsqueda no está disponible ahora mismo. Inténtalo de nuevo en unos

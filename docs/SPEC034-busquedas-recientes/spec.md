@@ -1,5 +1,5 @@
 # SPEC034 — Búsquedas recientes
-Estado: approved   ·   Depende de: SPEC009, SPEC025
+Estado: in-progress   ·   Depende de: SPEC009, SPEC025
 
 ## Contexto
 `/buscar` sin consulta solo enseña un párrafo de ayuda. SPEC025 dejó fuera el historial de búsquedas.

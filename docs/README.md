@@ -14,7 +14,7 @@ En orden de trabajo.
 
 | Orden | Spec | Título | Estado | Depende de | Qué aporta |
 |---|---|---|---|---|---|
-| 1 | [SPEC034](SPEC034-busquedas-recientes/spec.md) | Búsquedas recientes | approved | SPEC009, SPEC025 | Las 5 últimas búsquedas del visitante en `/buscar`, guardadas solo en su navegador. |
+| 1 | [SPEC034](SPEC034-busquedas-recientes/spec.md) | Búsquedas recientes | in-progress | SPEC009, SPEC025 | Las 5 últimas búsquedas del visitante en `/buscar`, guardadas solo en su navegador. |
 | 2 | [SPEC027](SPEC027-guia-de-uso/spec.md) | Guía de uso | in-progress | SPEC009, SPEC023, SPEC025, SPEC026, SPEC028 | Página `/guia` que enseña a buscar por firmware y a leer la vigencia, el radar, las alertas y el ranking. |
 | 3 | [SPEC018](SPEC018-lanzamiento/spec.md) | Lanzamiento público | draft | SPEC007, SPEC014, SPEC015, SPEC017, SPEC022, SPEC027 | Límite de uso, dominio propio, buscadores, "Acerca de", analítica sin cookies, cabeceras de seguridad y segundo factor en el panel. 0 € más el dominio (~10–15 €/año). |
 
